@@ -12,12 +12,11 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Download,
   Eye,
   FileImage,
   Info,
+  Link2,
   List as ListIcon,
-  Paperclip,
   Pencil,
   Plus,
   Search,
@@ -33,8 +32,26 @@ import {
 
    Isi form disamakan dengan halaman Informasi publik:
    judul, kategori, tanggal, penulis, gambar, isi informasi
-   (blok paragraf / daftar poin / tabel) dan lampiran
-   (file atau tautan).
+   (blok paragraf / daftar poin / tabel / tautan).
+
+   FORMAT TEKS (supaya rapi di admin dan di halaman publik):
+   - Paragraf: enter = baris baru, baris kosong = paragraf baru.
+   - Saat disimpan, spasi berlebih di ujung baris dibuang dan baris
+     kosong berlebih dirapikan (otomatis, lewat cleanText).
+   - Pratinjau di admin memakai aturan yang sama dengan halaman publik.
+
+   TAUTAN: ada blok "Tautan" (selain Paragraf, Daftar Poin, dan Tabel).
+   Satu blok berisi beberapa tautan, tiap tautan punya teks dan alamat.
+   Di halaman publik tampil sebagai daftar poin yang bisa diklik
+   (seperti "Penelitian Tahun 2026" di situs P2M).
+
+   TABEL: jumlah kolom dinamis (1 sampai MAX_TABLE_COLUMNS = 6).
+   Admin bisa menambah/menghapus baris dan kolom. Data dikirim ke API
+   sebagai { type: "table", head: string[], rows: string[][] }.
+   Data lama dengan 2 kolom tetap valid.
+
+   GAMBAR: opsional. Kalau tidak ada gambar, halaman detail publik
+   tidak menampilkan bagian foto sama sekali (langsung ke judul).
 
    KONTRAK API (Laravel, Sanctum):
    GET    /api/admin/informasi        -> { data: ApiInformation[] }
@@ -46,9 +63,8 @@ import {
    Field multipart saat simpan:
    judul, kategori, tanggal (YYYY-MM-DD), penulis (opsional),
    isi (JSON string berisi blok), gambar (gambar apa saja, opsional),
-   hapus_gambar (1 = hapus gambar lama),
-   lampiran[i][label], lampiran[i][url] (tautan) atau
-   lampiran[i][file] (file baru) atau lampiran[i][path] (file lama).
+   hapus_gambar (1 = hapus gambar lama).
+   Lampiran tidak lagi dikirim dari admin (gunakan blok Tautan).
 ========================================================= */
 
 const poppins = Poppins({
@@ -124,42 +140,24 @@ function fileUrl(path: string | null | undefined): string {
   return `${BASE_URL}/storage/${path.replace(/^\/?(storage\/)?/, "")}`;
 }
 
-function fileLabel(url: string): string {
-  const last = url.split("?")[0].split("/").pop() ?? "";
-
-  try {
-    return decodeURIComponent(last);
-  } catch {
-    return last;
-  }
-}
-
 /* =========================================================
    TYPE
 ========================================================= */
 
-/* Blok isi informasi (sama dengan ContentBlock di halaman publik) */
+/* Blok isi informasi (sama dengan ContentBlock di halaman publik).
+   Tabel: jumlah kolom dinamis, head.length = jumlah kolom. */
 type ApiBlock =
   | { type: "p"; text: string }
   | { type: "list"; items: string[] }
-  | { type: "table"; head: [string, string]; rows: [string, string][] };
+  | { type: "link"; items: { label: string; href: string }[] }
+  | { type: "table"; head: string[]; rows: string[][] };
 
 /* Blok di editor. Daftar poin disimpan sebagai teks (satu poin per baris) */
 type Block =
   | { id: string; type: "p"; text: string }
   | { id: string; type: "list"; items: string }
-  | { id: string; type: "table"; head: [string, string]; rows: [string, string][] };
-
-/* Lampiran: tautan (mode "link") atau file (mode "file") */
-type Attachment = {
-  id: string;
-  label: string;
-  mode: "link" | "file";
-  url: string; // mode link
-  path: string; // mode file: path file lama di server ("" kalau file baru)
-  href: string; // URL file lama, untuk ditampilkan
-  file: File | null; // file baru yang dipilih
-};
+  | { id: string; type: "link"; items: { label: string; url: string }[] }
+  | { id: string; type: "table"; head: string[]; rows: string[][] };
 
 type Information = {
   id: number;
@@ -168,7 +166,6 @@ type Information = {
   date: string; // YYYY-MM-DD
   author: string;
   blocks: Block[];
-  attachments: Attachment[];
   image: string; // URL gambar ("" kalau belum ada, blob: kalau baru dipilih)
 };
 
@@ -187,18 +184,90 @@ type ApiInformation = {
 let idCounter = 0;
 const newId = (prefix: string) => `${prefix}-${++idCounter}`;
 
+/* =========================================================
+   MERAPIKAN TEKS
+   - ganti enter Windows (\r\n) menjadi \n
+   - buang spasi di awal/akhir tiap baris dan di awal/akhir teks
+   - baris kosong berturut-turut dijadikan satu baris kosong
+   Hasilnya dipakai saat menyimpan dan saat pratinjau, jadi tampilan
+   di admin sama dengan halaman publik.
+========================================================= */
+
+function cleanText(text: string): string {
+  return text
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/* Pecah teks paragraf menjadi paragraf-paragraf (baris kosong = paragraf baru),
+   sama dengan splitParagraphs di halaman publik. */
+function splitParagraphs(text: string): string[] {
+  return cleanText(text)
+    .split(/\n\s*\n/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+/* =========================================================
+   ALAMAT TAUTAN
+   Merapikan alamat yang diketik admin. Kembali "" kalau tidak valid.
+   Yang diterima: http(s), mailto, tel, atau nama situs tanpa https://
+   (otomatis dilengkapi).
+========================================================= */
+
+function normalizeUrl(input: string): string {
+  const value = input.trim().replace(/\s/g, "%20");
+
+  if (!value) return "";
+  if (/^https?:\/\/\S+\.\S+/i.test(value)) return value;
+  if (/^(mailto|tel):\S+/i.test(value)) return value;
+  if (/^[\w-]+(\.[\w-]+)+(\/|$|\?|#)/.test(value)) return `https://${value}`;
+
+  return "";
+}
+
+/* =========================================================
+   TABEL
+   Jumlah kolom dinamis. Nama kolom cadangan kalau judul dikosongkan.
+========================================================= */
+
+const MAX_TABLE_COLUMNS = 6;
+
+function defaultColumnName(index: number): string {
+  if (index === 0) return "Keterangan";
+  if (index === 1) return "Detail";
+  return `Kolom ${index + 1}`;
+}
+
 function blocksFromApi(blocks: ApiBlock[] | null): Block[] {
   return (blocks ?? []).map((block): Block => {
     if (block.type === "list") {
       return { id: newId("b"), type: "list", items: block.items.join("\n") };
     }
 
+    if (block.type === "link") {
+      return {
+        id: newId("b"),
+        type: "link",
+        items: block.items.map((item) => ({ label: item.label, url: item.href })),
+      };
+    }
+
     if (block.type === "table") {
+      const head = block.head.length > 0 ? [...block.head] : ["", ""];
+
       return {
         id: newId("b"),
         type: "table",
-        head: [block.head[0], block.head[1]],
-        rows: block.rows.map((row) => [row[0], row[1]] as [string, string]),
+        head,
+        // samakan jumlah sel tiap baris dengan jumlah kolom
+        rows: block.rows.map((row) =>
+          Array.from({ length: head.length }, (_, i) => row[i] ?? "")
+        ),
       };
     }
 
@@ -206,28 +275,47 @@ function blocksFromApi(blocks: ApiBlock[] | null): Block[] {
   });
 }
 
-/* Blok kosong dibuang, backend juga membersihkannya */
+/* Blok kosong dibuang, teks dirapikan. Backend juga membersihkannya. */
 function blocksToApi(blocks: Block[]): ApiBlock[] {
   const result: ApiBlock[] = [];
 
   for (const block of blocks) {
     if (block.type === "p") {
-      const text = block.text.trim();
+      const text = cleanText(block.text);
       if (text) result.push({ type: "p", text });
     } else if (block.type === "list") {
       const items = block.items
+        .replace(/\r\n?/g, "\n")
         .split("\n")
         .map((item) => item.trim())
         .filter(Boolean);
       if (items.length) result.push({ type: "list", items });
+    } else if (block.type === "link") {
+      const items = block.items
+        .map((item) => {
+          const href = normalizeUrl(item.url);
+          const label = item.label.trim().replace(/\s+/g, " ");
+          return href ? { label: label || href, href } : null;
+        })
+        .filter(
+          (item): item is { label: string; href: string } => item !== null
+        );
+      if (items.length) result.push({ type: "link", items });
     } else {
+      const cols = block.head.length;
+
       const rows = block.rows
-        .map((row) => [row[0].trim(), row[1].trim()] as [string, string])
-        .filter((row) => row[0] || row[1]);
+        .map((row) =>
+          Array.from({ length: cols }, (_, i) => cleanText(row[i] ?? ""))
+        )
+        .filter((row) => row.some(Boolean));
+
       if (rows.length) {
         result.push({
           type: "table",
-          head: [block.head[0].trim() || "Keterangan", block.head[1].trim() || "Detail"],
+          head: block.head.map(
+            (h, i) => cleanText(h) || defaultColumnName(i)
+          ),
           rows,
         });
       }
@@ -245,23 +333,17 @@ function fromApi(item: ApiInformation): Information {
     date: item.tanggal,
     author: item.penulis ?? "",
     blocks: blocksFromApi(item.isi),
-    attachments: (item.lampiran ?? []).map((l) => ({
-      id: newId("a"),
-      label: l.label,
-      mode: l.path ? "file" : "link",
-      url: l.path ? "" : l.href,
-      path: l.path ?? "",
-      href: l.path ? fileUrl(l.href) : "",
-      file: null,
-    })),
     image: fileUrl(item.gambar),
   };
 }
 
-/* ringkasan = paragraf pertama (untuk tabel dan pencarian) */
+/* ringkasan = paragraf pertama dalam satu baris (untuk tabel dan pencarian) */
 function summaryOf(blocks: Block[]): string {
   const first = blocks.find((block) => block.type === "p" && block.text.trim());
-  return first && first.type === "p" ? first.text.trim() : "";
+
+  return first && first.type === "p"
+    ? first.text.trim().replace(/\s+/g, " ")
+    : "";
 }
 
 type ModalType = "add" | "edit" | "detail" | "delete" | null;
@@ -273,7 +355,6 @@ const emptyForm: Information = {
   date: "",
   author: "",
   blocks: [],
-  attachments: [],
   image: "",
 };
 
@@ -359,15 +440,6 @@ function getPageItems(total: number, current: number): (number | "gap")[] {
   return items;
 }
 
-/* Lampiran valid: ada nama dan tujuan (tautan atau file) */
-function attachmentValid(item: Attachment) {
-  if (item.label.trim() === "") return false;
-
-  return item.mode === "link"
-    ? item.url.trim() !== ""
-    : item.file !== null || item.path !== "";
-}
-
 function buildBody(
   form: Information,
   image: { file: File | null; remove: boolean },
@@ -375,23 +447,11 @@ function buildBody(
 ): FormData {
   const body = new FormData();
 
-  body.append("judul", form.title.trim());
+  body.append("judul", form.title.trim().replace(/\s+/g, " "));
   body.append("kategori", form.category);
   body.append("tanggal", form.date);
   body.append("penulis", form.author.trim());
   body.append("isi", JSON.stringify(blocksToApi(form.blocks)));
-
-  form.attachments.forEach((item, index) => {
-    body.append(`lampiran[${index}][label]`, item.label.trim());
-
-    if (item.mode === "link") {
-      body.append(`lampiran[${index}][url]`, item.url.trim());
-    } else if (item.file) {
-      body.append(`lampiran[${index}][file]`, item.file);
-    } else {
-      body.append(`lampiran[${index}][path]`, item.path);
-    }
-  });
 
   if (image.file) body.append("gambar", image.file);
   if (image.remove && !image.file) body.append("hapus_gambar", "1");
@@ -422,7 +482,7 @@ const btnDanger =
   "inline-flex h-10 items-center justify-center rounded-full bg-[#DC2626] px-5 text-[13px] font-medium text-white transition hover:bg-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-40";
 
 const btnSmall =
-  "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#C8D6CA] bg-white px-4 text-[12px] font-medium text-[#2E7D32] transition hover:bg-[#F1F8F2]";
+  "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#C8D6CA] bg-white px-4 text-[12px] font-medium text-[#2E7D32] transition hover:bg-[#F1F8F2] disabled:cursor-not-allowed disabled:opacity-40";
 
 const thClass =
   "border-b border-dashed border-[#DCE4DE] px-3 py-4 text-[12px] font-medium text-[#7A867F]";
@@ -593,7 +653,6 @@ export default function AdminInformasiPage() {
     setForm({
       ...information,
       blocks: information.blocks.map((block) => ({ ...block })) as Block[],
-      attachments: information.attachments.map((item) => ({ ...item })),
     });
     resetUploads();
     setModal("edit");
@@ -662,13 +721,20 @@ export default function AdminInformasiPage() {
      SAVE (POST ke API)
   ========================================================= */
 
-  const attachmentsOk = form.attachments.every(attachmentValid);
+  /* tautan di blok Tautan: kalau alamat diisi, harus valid */
+  const blocksOk = form.blocks.every(
+    (block) =>
+      block.type !== "link" ||
+      block.items.every(
+        (item) => item.url.trim() === "" || normalizeUrl(item.url) !== ""
+      )
+  );
 
   const canSave =
     form.title.trim() !== "" &&
     form.category !== "" &&
     form.date !== "" &&
-    attachmentsOk;
+    blocksOk;
 
   const handleSave = async () => {
     if (!canSave || saving) return;
@@ -792,14 +858,13 @@ export default function AdminInformasiPage() {
         )}
 
         {/* =====================================================
-            SUMMARY PILLS
+            SUMMARY PILLS (semua sama lebar)
         ===================================================== */}
 
-        <div className="mb-6 flex flex-wrap gap-2 sm:flex-nowrap">
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
           <SummaryPill
             label="Total"
             value={informations.length}
-            grow={Math.max(informations.length, 1)}
             className="bg-[#2E7D32] text-white"
           />
 
@@ -808,7 +873,6 @@ export default function AdminInformasiPage() {
               key={item.label}
               label={item.label}
               value={item.value}
-              grow={Math.max(item.value, 1)}
               className={pillTones[index % pillTones.length]}
             />
           ))}
@@ -1146,10 +1210,11 @@ export default function AdminInformasiPage() {
                         </p>
 
                         <p className="mt-1 text-[11px] leading-5 text-[#929C96]">
-                          Gunakan gambar yang relevan dengan informasi. Semua
-                          jenis gambar dan resolusi bisa dipakai. Di halaman
-                          publik gambar tampil dengan rasio 16:9, jadi tepi
-                          gambar bisa terpotong.
+                          Opsional. Kalau tidak ada gambar, halaman detail
+                          langsung menampilkan judul dan isi informasi tanpa
+                          bagian foto. Semua jenis gambar dan resolusi bisa
+                          dipakai. Di halaman publik gambar tampil dengan rasio
+                          16:9, jadi tepi gambar bisa terpotong.
                         </p>
 
                         <div className="mt-2.5 flex flex-wrap gap-2">
@@ -1199,24 +1264,11 @@ export default function AdminInformasiPage() {
                     blocks={form.blocks}
                     onChange={(blocks) => updateForm("blocks", blocks)}
                   />
-                </FormField>
 
-                {/* LAMPIRAN */}
-
-                <FormField
-                  label="Lampiran"
-                  hint="Opsional. File maks. 20 MB"
-                  className="md:col-span-2"
-                >
-                  <AttachmentEditor
-                    items={form.attachments}
-                    onChange={(items) => updateForm("attachments", items)}
-                  />
-
-                  {!attachmentsOk && (
+                  {!blocksOk && (
                     <p className="mt-1.5 text-[11.5px] font-medium leading-5 text-[#D34B4B]">
-                      Lengkapi nama dan tautan/file setiap lampiran, atau hapus
-                      lampiran yang belum lengkap.
+                      Ada alamat tautan yang tidak valid. Perbaiki atau hapus
+                      tautan tersebut.
                     </p>
                   )}
                 </FormField>
@@ -1273,13 +1325,16 @@ export default function AdminInformasiPage() {
             />
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-              <Thumb
-                src={selectedInformation.image}
-                className="mb-5 aspect-video w-full !rounded-2xl"
-                iconSize={32}
-              />
+              {/* gambar hanya tampil kalau ada, sama dengan halaman publik */}
+              {selectedInformation.image && (
+                <Thumb
+                  src={selectedInformation.image}
+                  className="mb-5 aspect-video w-full !rounded-2xl"
+                  iconSize={32}
+                />
+              )}
 
-              <h3 className="text-[17px] font-semibold leading-[1.45] text-[#26352D] sm:text-[19px]">
+              <h3 className="break-words text-[17px] font-semibold leading-[1.45] text-[#26352D] sm:text-[19px]">
                 {selectedInformation.title}
               </h3>
 
@@ -1302,32 +1357,6 @@ export default function AdminInformasiPage() {
                   <BlockPreview blocks={selectedInformation.blocks} />
                 </div>
               </div>
-
-              {selectedInformation.attachments.length > 0 && (
-                <div className="mt-5">
-                  <p className="text-[12px] font-medium text-[#536059]">Lampiran</p>
-
-                  <ul className="mt-2 space-y-2">
-                    {selectedInformation.attachments.map((item) => {
-                      const href = item.mode === "file" ? item.href : item.url;
-
-                      return (
-                        <li key={item.id}>
-                          <a
-                            href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-start gap-2.5 rounded-xl bg-[#F6F9F6] px-4 py-3 text-[13px] font-medium leading-5 text-[#2E7D32] transition hover:bg-[#EEF5EE]"
-                          >
-                            <Download size={15} strokeWidth={1.8} className="mt-0.5 shrink-0" />
-                            <span className="break-words">{item.label}</span>
-                          </a>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
             </div>
           </div>
         </ModalShell>
@@ -1383,13 +1412,14 @@ function Thumb({
 
 /* =========================================================
    EDITOR ISI INFORMASI
-   Tiga jenis blok, sama dengan yang ditampilkan halaman publik:
-   paragraf, daftar poin, dan tabel dua kolom (mis. jadwal).
+   Empat jenis blok, sama dengan yang ditampilkan halaman publik:
+   paragraf, daftar poin, tautan, dan tabel (kolom dinamis).
 ========================================================= */
 
 const blockMeta = {
   p: { label: "Paragraf", icon: AlignLeft },
   list: { label: "Daftar Poin", icon: ListIcon },
+  link: { label: "Tautan", icon: Link2 },
   table: { label: "Tabel", icon: TableIcon },
 } as const;
 
@@ -1420,18 +1450,22 @@ function BlockEditor({
 
   const add = (type: Block["type"]) => {
     const id = newId("b");
+    let block: Block;
 
-    const block: Block =
-      type === "p"
-        ? { id, type: "p", text: "" }
-        : type === "list"
-          ? { id, type: "list", items: "" }
-          : {
-              id,
-              type: "table",
-              head: ["Tahapan", "Tanggal"],
-              rows: [["", ""]],
-            };
+    if (type === "p") {
+      block = { id, type: "p", text: "" };
+    } else if (type === "list") {
+      block = { id, type: "list", items: "" };
+    } else if (type === "link") {
+      block = { id, type: "link", items: [{ label: "", url: "" }] };
+    } else {
+      block = {
+        id,
+        type: "table",
+        head: ["Tahapan", "Tanggal"],
+        rows: [["", ""]],
+      };
+    }
 
     onChange([...blocks, block]);
   };
@@ -1440,8 +1474,8 @@ function BlockEditor({
     <div className="space-y-3">
       {blocks.length === 0 && (
         <p className="rounded-xl border border-dashed border-[#C9D7CB] bg-[#FAFCFA] px-4 py-5 text-center text-[12px] leading-5 text-[#929C96]">
-          Belum ada isi. Tambahkan paragraf, daftar poin, atau tabel di bawah.
-          Kalau dikosongkan, halaman publik menampilkan &quot;sedang
+          Belum ada isi. Tambahkan paragraf, daftar poin, tautan, atau tabel di
+          bawah. Kalau dikosongkan, halaman publik menampilkan &quot;sedang
           disiapkan&quot;.
         </p>
       )}
@@ -1474,13 +1508,19 @@ function BlockEditor({
             </div>
 
             {block.type === "p" && (
-              <textarea
-                value={block.text}
-                onChange={(e) => update(block.id, { text: e.target.value })}
-                rows={4}
-                placeholder="Tulis paragraf informasi..."
-                className={textareaClass}
-              />
+              <>
+                <textarea
+                  value={block.text}
+                  onChange={(e) => update(block.id, { text: e.target.value })}
+                  rows={5}
+                  placeholder="Tulis paragraf informasi..."
+                  className={textareaClass}
+                />
+                <p className="mt-1 text-[11px] leading-5 text-[#9AA49F]">
+                  Enter = baris baru, baris kosong = paragraf baru. Spasi
+                  berlebih dirapikan otomatis saat disimpan.
+                </p>
+              </>
             )}
 
             {block.type === "list" && (
@@ -1496,6 +1536,13 @@ function BlockEditor({
                   Tulis satu poin per baris.
                 </p>
               </>
+            )}
+
+            {block.type === "link" && (
+              <LinkBlockEditor
+                block={block}
+                onChange={(patch) => update(block.id, patch)}
+              />
             )}
 
             {block.type === "table" && (
@@ -1521,10 +1568,99 @@ function BlockEditor({
           <Plus size={14} strokeWidth={1.8} />
           Tabel
         </button>
+        <button type="button" onClick={() => add("link")} className={btnSmall}>
+          <Plus size={14} strokeWidth={1.8} />
+          Tautan
+        </button>
       </div>
     </div>
   );
 }
+
+/* =========================================================
+   EDITOR BLOK TAUTAN
+   Satu blok berisi beberapa tautan (teks + alamat). Di halaman publik
+   tiap tautan tampil sebagai satu poin yang bisa diklik.
+========================================================= */
+
+function LinkBlockEditor({
+  block,
+  onChange,
+}: {
+  block: Extract<Block, { type: "link" }>;
+  onChange: (patch: Partial<Extract<Block, { type: "link" }>>) => void;
+}) {
+  const setItem = (index: number, field: "label" | "url", value: string) =>
+    onChange({
+      items: block.items.map((item, i) =>
+        i === index ? { ...item, [field]: value } : item
+      ),
+    });
+
+  const addItem = () =>
+    onChange({ items: [...block.items, { label: "", url: "" }] });
+
+  const removeItem = (index: number) =>
+    onChange({ items: block.items.filter((_, i) => i !== index) });
+
+  return (
+    <div className="space-y-2">
+      {block.items.map((item, index) => {
+        const invalid = item.url.trim() !== "" && normalizeUrl(item.url) === "";
+
+        return (
+          <div key={index}>
+            <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[1fr_1fr_32px]">
+              <input
+                value={item.label}
+                onChange={(e) => setItem(index, "label", e.target.value)}
+                placeholder="Teks tautan, contoh: Penelitian Tahun 2026"
+                className={inputClass}
+              />
+
+              <input
+                value={item.url}
+                onChange={(e) => setItem(index, "url", e.target.value)}
+                placeholder="https://..."
+                className={`${inputClass} ${invalid ? "!border-[#D34B4B]" : ""}`}
+              />
+
+              <IconButton
+                label="Hapus tautan"
+                danger
+                onClick={() => removeItem(index)}
+              >
+                <X size={15} strokeWidth={1.8} />
+              </IconButton>
+            </div>
+
+            {invalid && (
+              <p role="alert" className="mt-1 text-[11.5px] font-medium text-[#D34B4B]">
+                Alamat tautan tidak valid. Contoh: https://p2m.polibatam.ac.id
+              </p>
+            )}
+          </div>
+        );
+      })}
+
+      <button type="button" onClick={addItem} className={btnSmall}>
+        <Plus size={14} strokeWidth={1.8} />
+        Tambah Tautan
+      </button>
+
+      <p className="text-[11px] leading-5 text-[#9AA49F]">
+        Tiap tautan tampil sebagai satu poin yang bisa diklik di halaman
+        publik. Baris yang alamatnya kosong diabaikan.
+      </p>
+    </div>
+  );
+}
+
+/* =========================================================
+   EDITOR BLOK TABEL
+   Baris dan kolom bisa ditambah/dihapus. Maksimal MAX_TABLE_COLUMNS kolom,
+   minimal 1 kolom. Menghapus kolom ikut menghapus isinya di semua baris.
+========================================================= */
 
 function TableBlockEditor({
   block,
@@ -1533,70 +1669,144 @@ function TableBlockEditor({
   block: Extract<Block, { type: "table" }>;
   onChange: (patch: Partial<Extract<Block, { type: "table" }>>) => void;
 }) {
-  const setHead = (col: 0 | 1, value: string) => {
-    const head: [string, string] = [...block.head];
-    head[col] = value;
-    onChange({ head });
+  const colCount = block.head.length;
+
+  const gridStyle = {
+    gridTemplateColumns: `repeat(${colCount}, minmax(150px, 1fr)) 32px`,
   };
 
-  const setCell = (row: number, col: 0 | 1, value: string) => {
-    const rows = block.rows.map((r) => [...r] as [string, string]);
-    rows[row][col] = value;
-    onChange({ rows });
-  };
+  const setHead = (col: number, value: string) =>
+    onChange({ head: block.head.map((h, i) => (i === col ? value : h)) });
 
-  const addRow = () => onChange({ rows: [...block.rows, ["", ""]] });
+  const setCell = (row: number, col: number, value: string) =>
+    onChange({
+      rows: block.rows.map((r, i) =>
+        i === row ? r.map((c, j) => (j === col ? value : c)) : r
+      ),
+    });
+
+  const addRow = () =>
+    onChange({
+      rows: [...block.rows, Array.from({ length: colCount }, () => "")],
+    });
 
   const removeRow = (row: number) =>
     onChange({ rows: block.rows.filter((_, i) => i !== row) });
 
+  const addColumn = () => {
+    if (colCount >= MAX_TABLE_COLUMNS) return;
+
+    onChange({
+      head: [...block.head, ""],
+      rows: block.rows.map((r) => [...r, ""]),
+    });
+  };
+
+  const removeColumn = (col: number) => {
+    if (colCount <= 1) return;
+
+    onChange({
+      head: block.head.filter((_, i) => i !== col),
+      rows: block.rows.map((r) => r.filter((_, i) => i !== col)),
+    });
+  };
+
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-[1fr_1fr_32px] gap-2">
-        <input
-          value={block.head[0]}
-          onChange={(e) => setHead(0, e.target.value)}
-          placeholder="Judul kolom 1"
-          className={`${inputClass} font-medium`}
-        />
-        <input
-          value={block.head[1]}
-          onChange={(e) => setHead(1, e.target.value)}
-          placeholder="Judul kolom 2"
-          className={`${inputClass} font-medium`}
-        />
-        <span />
+      <div className="overflow-x-auto pb-1">
+        <div className="space-y-2">
+          {/* tombol hapus kolom (hanya kalau kolom lebih dari 1) */}
+          {colCount > 1 && (
+            <div className="grid items-center gap-2" style={gridStyle}>
+              {block.head.map((_, col) => (
+                <div
+                  key={col}
+                  className="flex items-center justify-between px-1 text-[11px] text-[#9AA49F]"
+                >
+                  <span>Kolom {col + 1}</span>
+
+                  <button
+                    type="button"
+                    onClick={() => removeColumn(col)}
+                    className="text-[#D34B4B] hover:underline"
+                  >
+                    Hapus kolom
+                  </button>
+                </div>
+              ))}
+              <span />
+            </div>
+          )}
+
+          {/* judul kolom */}
+          <div className="grid gap-2" style={gridStyle}>
+            {block.head.map((h, col) => (
+              <input
+                key={col}
+                value={h}
+                onChange={(e) => setHead(col, e.target.value)}
+                placeholder={`Judul kolom ${col + 1}`}
+                className={`${inputClass} font-medium`}
+              />
+            ))}
+            <span />
+          </div>
+
+          {/* baris */}
+          {block.rows.map((row, index) => (
+            <div key={index} className="grid items-center gap-2" style={gridStyle}>
+              {block.head.map((_, col) => (
+                <input
+                  key={col}
+                  value={row[col] ?? ""}
+                  onChange={(e) => setCell(index, col, e.target.value)}
+                  placeholder={
+                    col === 0
+                      ? "Contoh: Pengumuman Program Hibah"
+                      : col === 1
+                        ? "Contoh: 29 April 2026"
+                        : "Isi kolom"
+                  }
+                  className={inputClass}
+                />
+              ))}
+
+              <IconButton label="Hapus baris" danger onClick={() => removeRow(index)}>
+                <X size={15} strokeWidth={1.8} />
+              </IconButton>
+            </div>
+          ))}
+        </div>
       </div>
 
-      {block.rows.map((row, index) => (
-        <div key={index} className="grid grid-cols-[1fr_1fr_32px] items-center gap-2">
-          <input
-            value={row[0]}
-            onChange={(e) => setCell(index, 0, e.target.value)}
-            placeholder="Contoh: Pengumuman Program Hibah"
-            className={inputClass}
-          />
-          <input
-            value={row[1]}
-            onChange={(e) => setCell(index, 1, e.target.value)}
-            placeholder="Contoh: 29 April 2026"
-            className={inputClass}
-          />
-          <IconButton label="Hapus baris" danger onClick={() => removeRow(index)}>
-            <X size={15} strokeWidth={1.8} />
-          </IconButton>
-        </div>
-      ))}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={addRow} className={btnSmall}>
+          <Plus size={14} strokeWidth={1.8} />
+          Tambah Baris
+        </button>
 
-      <button type="button" onClick={addRow} className={btnSmall}>
-        <Plus size={14} strokeWidth={1.8} />
-        Tambah Baris
-      </button>
+        <button
+          type="button"
+          onClick={addColumn}
+          disabled={colCount >= MAX_TABLE_COLUMNS}
+          className={btnSmall}
+        >
+          <Plus size={14} strokeWidth={1.8} />
+          Tambah Kolom
+        </button>
+      </div>
+
+      <p className="text-[11px] leading-5 text-[#9AA49F]">
+        Maksimal {MAX_TABLE_COLUMNS} kolom. Menghapus kolom ikut menghapus
+        isinya di semua baris.
+      </p>
     </div>
   );
 }
 
-/* Pratinjau isi informasi di modal detail */
+/* Pratinjau isi informasi di modal detail.
+   Aturannya sama dengan halaman publik (baris kosong = paragraf baru,
+   enter = baris baru), jadi yang terlihat di sini sama dengan di publik. */
 function BlockPreview({ blocks }: { blocks: Block[] }) {
   const apiBlocks = blocksToApi(blocks);
 
@@ -1617,7 +1827,27 @@ function BlockPreview({ blocks }: { blocks: Block[] }) {
               {block.items.map((item, i) => (
                 <li key={i} className="flex gap-2.5 text-[13px] leading-6 text-[#6E7A73]">
                   <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#2E7D32]" />
-                  {item}
+                  <span className="min-w-0 break-words">{item}</span>
+                </li>
+              ))}
+            </ul>
+          );
+        }
+
+        if (block.type === "link") {
+          return (
+            <ul key={index} className="space-y-1.5">
+              {block.items.map((item, i) => (
+                <li key={i} className="flex gap-2.5 text-[13px] leading-6">
+                  <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#2E7D32]" />
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-w-0 break-words font-medium text-[#2E7D32] underline decoration-[#A5D6A7] decoration-2 underline-offset-[3px] hover:text-[#1B5E20]"
+                  >
+                    {item.label}
+                  </a>
                 </li>
               ))}
             </ul>
@@ -1627,18 +1857,34 @@ function BlockPreview({ blocks }: { blocks: Block[] }) {
         if (block.type === "table") {
           return (
             <div key={index} className="overflow-x-auto rounded-xl border border-[#E3EAE4]">
-              <table className="w-full min-w-[360px] text-left text-[12.5px]">
+              <table
+                className="w-full text-left text-[12.5px]"
+                style={{ minWidth: `${Math.max(360, block.head.length * 140)}px` }}
+              >
                 <thead className="bg-[#F1F8F2] text-[#2E7D32]">
                   <tr>
-                    <th className="px-3.5 py-2.5 font-medium">{block.head[0]}</th>
-                    <th className="px-3.5 py-2.5 font-medium">{block.head[1]}</th>
+                    {block.head.map((h, i) => (
+                      <th key={i} className="px-3.5 py-2.5 font-medium">
+                        {h}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
                   {block.rows.map((row, i) => (
                     <tr key={i} className="border-t border-[#EEF2EF]">
-                      <td className="px-3.5 py-2.5 font-medium text-[#3B4A41]">{row[0]}</td>
-                      <td className="px-3.5 py-2.5 text-[#6E7A73]">{row[1]}</td>
+                      {row.map((cell, j) => (
+                        <td
+                          key={j}
+                          className={`break-words px-3.5 py-2.5 ${
+                            j === 0
+                              ? "font-medium text-[#3B4A41]"
+                              : "text-[#6E7A73]"
+                          }`}
+                        >
+                          {cell}
+                        </td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>
@@ -1648,160 +1894,43 @@ function BlockPreview({ blocks }: { blocks: Block[] }) {
         }
 
         return (
-          <p key={index} className="whitespace-pre-line text-[13px] leading-7 text-[#6E7A73]">
-            {block.text}
-          </p>
-        );
-      })}
-    </div>
-  );
-}
-
-/* =========================================================
-   EDITOR LAMPIRAN (file atau tautan)
-========================================================= */
-
-function AttachmentEditor({
-  items,
-  onChange,
-}: {
-  items: Attachment[];
-  onChange: (items: Attachment[]) => void;
-}) {
-  const update = (id: string, patch: Partial<Attachment>) =>
-    onChange(items.map((item) => (item.id === id ? { ...item, ...patch } : item)));
-
-  const add = () =>
-    onChange([
-      ...items,
-      {
-        id: newId("a"),
-        label: "",
-        mode: "link",
-        url: "",
-        path: "",
-        href: "",
-        file: null,
-      },
-    ]);
-
-  const pickFile = (id: string, event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.target;
-    const file = input.files?.[0];
-
-    // reset supaya file yang sama bisa dipilih ulang
-    input.value = "";
-
-    if (file) update(id, { file });
-  };
-
-  return (
-    <div className="space-y-2.5">
-      {items.map((item) => {
-        const currentFile =
-          item.file?.name ?? (item.path ? fileLabel(item.href || item.path) : "");
-
-        return (
-          <div
-            key={item.id}
-            className="rounded-2xl border border-[#DCE4DE] bg-[#FAFCFA] p-3"
-          >
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
-              <input
-                value={item.label}
-                onChange={(e) => update(item.id, { label: e.target.value })}
-                placeholder="Nama lampiran, contoh: Buku Panduan 2026"
-                className={inputClass}
-              />
-
-              <div className="flex items-center gap-2">
-                <div className="inline-flex h-10 rounded-full border border-[#DCE4DE] bg-white p-1 text-[12px] font-medium">
-                  {(["link", "file"] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => update(item.id, { mode })}
-                      className={`rounded-full px-3.5 transition ${
-                        item.mode === mode
-                          ? "bg-[#2E7D32] text-white"
-                          : "text-[#5B675F] hover:bg-[#F1F8F2]"
-                      }`}
-                    >
-                      {mode === "link" ? "Tautan" : "File"}
-                    </button>
-                  ))}
-                </div>
-
-                <IconButton
-                  label="Hapus lampiran"
-                  danger
-                  onClick={() => onChange(items.filter((i) => i.id !== item.id))}
-                >
-                  <Trash2 size={16} strokeWidth={1.8} />
-                </IconButton>
-              </div>
-            </div>
-
-            <div className="mt-2">
-              {item.mode === "link" ? (
-                <input
-                  value={item.url}
-                  onChange={(e) => update(item.id, { url: e.target.value })}
-                  placeholder="https://..."
-                  className={inputClass}
-                />
-              ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className={btnSmall}>
-                    <Paperclip size={14} strokeWidth={1.8} />
-                    {currentFile ? "Ganti File" : "Pilih File"}
-                    <input
-                      type="file"
-                      accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png"
-                      onChange={(e) => pickFile(item.id, e)}
-                      className="hidden"
-                    />
-                  </label>
-
-                  <span className="min-w-0 max-w-full truncate text-[12px] text-[#7C8881]">
-                    {currentFile || "Belum ada file dipilih"}
-                  </span>
-                </div>
-              )}
-            </div>
+          <div key={index} className="space-y-3">
+            {splitParagraphs(block.text).map((text, pIndex) => (
+              <p
+                key={pIndex}
+                className="whitespace-pre-line break-words text-[13px] leading-7 text-[#6E7A73]"
+              >
+                {text}
+              </p>
+            ))}
           </div>
         );
       })}
-
-      <button type="button" onClick={add} className={btnSmall}>
-        <Plus size={14} strokeWidth={1.8} />
-        Tambah Lampiran
-      </button>
     </div>
   );
 }
 
 /* =========================================================
    SUMMARY PILL
+   Lebar ditentukan oleh grid induk (kolom sama lebar),
+   jadi tidak bergantung pada nilai angkanya.
 ========================================================= */
 
 function SummaryPill({
   label,
   value,
-  grow,
   className = "",
 }: {
   label: string;
   value: number;
-  grow: number;
   className?: string;
 }) {
   return (
-    <div className="min-w-[110px] sm:min-w-0" style={{ flexGrow: grow, flexBasis: 0 }}>
-      <p className="mb-1.5 pl-1 text-[12px] text-[#7A867F]">{label}</p>
+    <div className="min-w-0">
+      <p className="mb-1.5 truncate pl-1 text-[12px] text-[#7A867F]">{label}</p>
 
       <div
-        className={`flex h-10 items-center rounded-full px-4 text-[13px] font-medium ${className}`}
+        className={`flex h-10 w-full items-center rounded-full px-4 text-[13px] font-medium ${className}`}
       >
         {value}
       </div>
@@ -1866,7 +1995,7 @@ function IconButton({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${
         danger
           ? "text-[#D34B4B] hover:bg-[#FFF1F1]"
           : "text-[#6F7B74] hover:bg-[#EEF3EF] hover:text-[#26352D]"
@@ -2038,7 +2167,6 @@ function FormField({
     </div>
   );
 }
-
 
 /* =========================================================
    DETAIL ITEM

@@ -66,18 +66,23 @@ const PER_PAGE = 6;
 
 /* Data informasi diambil dari API Laravel (diisi lewat halaman admin).
    - id      : dipakai sebagai alamat detail (/informasi#detail-<id>)
-   - image   : gambar dari admin (opsional); kalau kosong tampil latar hijau
+   - image   : gambar dari admin (opsional). Di daftar, kalau kosong tampil
+               latar hijau. Di halaman detail, kalau kosong bagian foto
+               dihilangkan sehingga langsung ke judul dan deskripsi.
    - author  : opsional, penulis (default "P3M")
    - content : isi informasi berupa blok:
                { type: "p", text }              paragraf
                { type: "list", items: [...] }   daftar poin
-               { type: "table", head, rows }    tabel (mis. jadwal)
+               { type: "link", items: [{label, href}] }  daftar tautan
+               { type: "table", head, rows }    tabel (mis. jadwal),
+                                                jumlah kolom dinamis
                Kalau kosong, detail menampilkan "sedang disiapkan".
    - files   : opsional, lampiran / tautan (buku panduan, pdf, dll) */
 type ContentBlock =
   | { type: "p"; text: string }
   | { type: "list"; items: string[] }
-  | { type: "table"; head: [string, string]; rows: [string, string][] };
+  | { type: "link"; items: { label: string; href: string }[] }
+  | { type: "table"; head: string[]; rows: string[][] };
 
 type InfoFile = { label: string; href: string };
 
@@ -199,6 +204,30 @@ function makeExcerpt(blocks: ContentBlock[] | undefined, max = 90) {
   const text = first.text.trim().replace(/\s+/g, " ");
 
   return text.length > max ? `${text.slice(0, max - 3).trimEnd()}...` : text;
+}
+
+/* Hanya alamat http(s), mailto, dan tel yang boleh jadi tautan */
+function safeHref(url: string): string {
+  const value = url.trim();
+  return /^(https?:\/\/|mailto:|tel:)/i.test(value) ? value : "";
+}
+
+/* Pecah teks paragraf menjadi paragraf-paragraf rapi:
+   - baris kosong = paragraf baru
+   - enter tunggal = baris baru di dalam paragraf (lewat whitespace-pre-line)
+   - spasi di ujung baris dan baris kosong berlebih dibuang */
+function splitParagraphs(text: string): string[] {
+  return text
+    .replace(/\r\n?/g, "\n")
+    .split(/\n\s*\n/)
+    .map((part) =>
+      part
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .join("\n")
+    )
+    .filter(Boolean);
 }
 
 const DETAIL_HASH = "#detail-";
@@ -791,7 +820,7 @@ function InformationDetail({
 
   return (
     <>
-      {/* TOMBOL KEMBALI, FOTO, JUDUL */}
+      {/* TOMBOL KEMBALI, FOTO (kalau ada), JUDUL */}
       <section className="bg-white pt-8 md:pt-10">
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <button
@@ -808,20 +837,23 @@ function InformationDetail({
             Kembali ke Daftar Informasi
           </button>
 
-          <Reveal className="mt-5">
-            {/* FOTO (tampil 16:9; gambar dari admin bebas format dan resolusi) */}
-            <div className="relative aspect-[16/9] max-h-[420px] w-full overflow-hidden rounded-2xl border border-[#D9E2D3] bg-[#EEF4EA] shadow-[0_8px_30px_rgba(31,42,26,0.05)]">
-              <Photo
-                src={item.image}
-                alt={item.title}
-                priority
-                sizes="(max-width: 1120px) 100vw, 1120px"
-                className="object-cover"
-              />
-            </div>
-          </Reveal>
+          {/* FOTO: hanya tampil kalau admin mengunggah gambar
+              (tampil 16:9; gambar bebas format dan resolusi) */}
+          {item.image && (
+            <Reveal className="mt-5">
+              <div className="relative aspect-[16/9] max-h-[420px] w-full overflow-hidden rounded-2xl border border-[#D9E2D3] bg-[#EEF4EA] shadow-[0_8px_30px_rgba(31,42,26,0.05)]">
+                <Photo
+                  src={item.image}
+                  alt={item.title}
+                  priority
+                  sizes="(max-width: 1120px) 100vw, 1120px"
+                  className="object-cover"
+                />
+              </div>
+            </Reveal>
+          )}
 
-          <Reveal delay={80} className="mt-8">
+          <Reveal delay={80} className={item.image ? "mt-8" : "mt-6"}>
             <div className="flex flex-wrap items-center gap-3">
               <span className="rounded-lg bg-[#31551F] px-3 py-1 text-[11.5px] font-semibold text-white">
                 {item.category}
@@ -838,7 +870,7 @@ function InformationDetail({
               </span>
             </div>
 
-            <h1 className="mt-4 max-w-[900px] text-[19px] font-semibold leading-[1.4] tracking-[-0.015em] text-[#1F2A1A] sm:text-[21px] md:text-[24px]">
+            <h1 className="mt-4 max-w-[900px] break-words text-[19px] font-semibold leading-[1.4] tracking-[-0.015em] text-[#1F2A1A] sm:text-[21px] md:text-[24px]">
               {item.title}
             </h1>
           </Reveal>
@@ -851,7 +883,7 @@ function InformationDetail({
           {/* DESKRIPSI: tulisan biasa tanpa kartu */}
           <div className="border-t border-[#D9E2D3] pt-10 md:pt-12">
             <Reveal>
-              <div className="max-w-[860px]">
+              <div className="w-full">
                 {item.content && item.content.length > 0 ? (
                   <div className="space-y-4">
                     {item.content.map((block, index) => {
@@ -864,7 +896,38 @@ function InformationDetail({
                                 className="flex gap-3 text-[14px] leading-[1.8] text-[#667360]"
                               >
                                 <span className="mt-[10px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#31551F]" />
-                                {li}
+                                <span className="min-w-0 whitespace-pre-line break-words">
+                                  {li.trim()}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        );
+                      }
+
+                      if (block.type === "link") {
+                        const links = block.items.filter((link) =>
+                          safeHref(link.href)
+                        );
+
+                        if (links.length === 0) return null;
+
+                        return (
+                          <ul key={index} className="space-y-2">
+                            {links.map((link, linkIndex) => (
+                              <li
+                                key={linkIndex}
+                                className="flex gap-3 text-[14px] leading-[1.8]"
+                              >
+                                <span className="mt-[10px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#31551F]" />
+                                <a
+                                  href={safeHref(link.href)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="min-w-0 break-words font-medium text-[#31551F] underline decoration-[#8DC26F] decoration-2 underline-offset-[3px] transition-colors duration-300 hover:text-[#3F6B28]"
+                                >
+                                  {link.label}
+                                </a>
                               </li>
                             ))}
                           </ul>
@@ -872,12 +935,21 @@ function InformationDetail({
                       }
 
                       if (block.type === "table") {
+                        /* jumlah kolom mengikuti judul kolom; sel yang
+                           kurang diisi kosong supaya baris tetap rata */
+                        const colCount = block.head.length;
+
                         return (
                           <div
                             key={index}
                             className="overflow-x-auto rounded-xl border border-[#D9E2D3]"
                           >
-                            <table className="w-full min-w-[420px] text-left text-[13px]">
+                            <table
+                              className="w-full text-left text-[13px]"
+                              style={{
+                                minWidth: `${Math.max(420, colCount * 150)}px`,
+                              }}
+                            >
                               <thead className="bg-[#EEF4EA] text-[#31551F]">
                                 <tr>
                                   {block.head.map((h, hIndex) => (
@@ -896,12 +968,18 @@ function InformationDetail({
                                     key={rowIndex}
                                     className="border-t border-[#E7EDE3]"
                                   >
-                                    <td className="px-4 py-3 font-medium text-[#1F2A1A]">
-                                      {row[0]}
-                                    </td>
-                                    <td className="px-4 py-3 text-[#667360]">
-                                      {row[1]}
-                                    </td>
+                                    {block.head.map((_, colIndex) => (
+                                      <td
+                                        key={colIndex}
+                                        className={`whitespace-pre-line break-words px-4 py-3 ${
+                                          colIndex === 0
+                                            ? "font-medium text-[#1F2A1A]"
+                                            : "text-[#667360]"
+                                        }`}
+                                      >
+                                        {row[colIndex] ?? ""}
+                                      </td>
+                                    ))}
                                   </tr>
                                 ))}
                               </tbody>
@@ -910,13 +988,19 @@ function InformationDetail({
                         );
                       }
 
+                      /* paragraf: baris kosong = paragraf baru,
+                         enter tunggal = baris baru */
                       return (
-                        <p
-                          key={index}
-                          className="text-[14px] leading-[1.9] text-[#667360]"
-                        >
-                          {block.text}
-                        </p>
+                        <div key={index} className="space-y-4">
+                          {splitParagraphs(block.text).map((text, pIndex) => (
+                            <p
+                              key={pIndex}
+                              className="whitespace-pre-line break-words text-[14px] leading-[1.9] text-[#667360]"
+                            >
+                              {text}
+                            </p>
+                          ))}
+                        </div>
                       );
                     })}
                   </div>
@@ -931,7 +1015,7 @@ function InformationDetail({
             {/* LAMPIRAN */}
             {item.files && item.files.length > 0 && (
               <Reveal delay={100} className="mt-10">
-                <div className="max-w-[860px]">
+                <div className="w-full">
                   <h2 className="text-[16px] font-semibold text-[#1F2A1A]">
                     Lampiran
                   </h2>
@@ -951,7 +1035,9 @@ function InformationDetail({
                             aria-hidden
                             className="mt-0.5 shrink-0 text-[#31551F]"
                           />
-                          {file.label}
+                          <span className="min-w-0 break-words">
+                            {file.label}
+                          </span>
                         </a>
                       </li>
                     ))}

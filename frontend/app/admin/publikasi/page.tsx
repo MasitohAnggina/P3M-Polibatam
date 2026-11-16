@@ -125,6 +125,10 @@ type FormState = {
   source_name: string;
   source_detail: string;
   indeks: string;
+  book_category: string;
+  pages: string;
+  isbn: string;
+  eisbn: string;
   description: string;
   href: string;
 };
@@ -148,6 +152,62 @@ const publicationCategories = [
   "Prosiding",
 ];
 
+/* Field khusus E-Book hanya tampil kalau jenisnya "E-Book".
+   Isinya TIDAK punya kolom sendiri di database: digabung jadi satu teks
+   di source_detail, contoh:
+   "Kategori e-book referensi, 109 halaman, ISBN: 9786235971308" */
+const BOOK_CATEGORY = "E-Book";
+
+/* E-Book tidak punya Penerbit / nama jurnal di form. Kolom source_name wajib
+   terisi di database, jadi untuk E-Book selalu dipakai nilai ini. */
+const DEFAULT_BOOK_SOURCE = "E-Book";
+const bookCategoryOptions = ["E-Book Referensi", "E-Book Ajar"];
+const bookFields: (keyof FormState)[] = [
+  "book_category",
+  "pages",
+  "isbn",
+  "eisbn",
+];
+
+/* field e-book -> teks source_detail */
+function composeBookDetail(
+  f: Pick<FormState, "book_category" | "pages" | "isbn" | "eisbn">
+): string {
+  const parts: string[] = [];
+
+  if (f.book_category) parts.push(`Kategori ${f.book_category.toLowerCase()}`);
+  if (f.pages.trim()) parts.push(`${f.pages.trim()} halaman`);
+
+  const isbn = f.isbn.trim();
+  const eisbn = f.eisbn.trim();
+
+  if (isbn && eisbn) parts.push(`ISBN: ${isbn} dan e-ISBN: ${eisbn}`);
+  else if (isbn) parts.push(`ISBN: ${isbn}`);
+  else if (eisbn) parts.push(`e-ISBN: ${eisbn}`);
+
+  return parts.join(", ");
+}
+
+/* teks source_detail -> field e-book (dipakai saat edit) */
+function parseBookDetail(detail: string | null) {
+  const text = detail ?? "";
+  const kategori = text
+    .match(/Kategori (?:e-book|buku) (referensi|ajar)/i)?.[1]
+    ?.toLowerCase();
+
+  return {
+    book_category:
+      kategori === "referensi"
+        ? "E-Book Referensi"
+        : kategori === "ajar"
+        ? "E-Book Ajar"
+        : "",
+    pages: text.match(/(\d+)\s*halaman/i)?.[1] ?? "",
+    isbn: text.match(/(?:^|[\s,])ISBN:\s*([\dXx-]+)/i)?.[1] ?? "",
+    eisbn: text.match(/e-ISBN:\s*([\dXx-]+)/i)?.[1] ?? "",
+  };
+}
+
 const categoryFilters = [ALL_CATEGORIES, ...publicationCategories];
 
 const currentYear = new Date().getFullYear();
@@ -168,19 +228,9 @@ const pillTones = [
    FILE
 ========================================================= */
 
-const MAX_EVIDENCE_SIZE = 5 * 1024 * 1024;
 const MAX_COVER_SIZE = 2 * 1024 * 1024;
 
-const evidenceTypes = ["application/pdf", "image/jpeg", "image/png"];
 const coverTypes = ["image/jpeg", "image/png", "image/webp"];
-
-function validateEvidence(file: File): string {
-  if (!evidenceTypes.includes(file.type)) {
-    return "Format file harus PDF, JPG, atau PNG.";
-  }
-  if (file.size > MAX_EVIDENCE_SIZE) return "Ukuran file maksimal 5 MB.";
-  return "";
-}
 
 function validateCover(file: File): string {
   if (!coverTypes.includes(file.type)) {
@@ -205,6 +255,10 @@ const emptyForm: FormState = {
   source_name: "",
   source_detail: "",
   indeks: "",
+  book_category: "",
+  pages: "",
+  isbn: "",
+  eisbn: "",
   description: "",
   href: "",
 };
@@ -274,9 +328,7 @@ export default function PublikasiPage() {
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverName, setCoverName] = useState("");
   const [coverError, setCoverError] = useState("");
-  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
-  const [evidenceName, setEvidenceName] = useState("");
-  const [evidenceError, setEvidenceError] = useState("");
+  const [removeCover, setRemoveCover] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -384,9 +436,7 @@ export default function PublikasiPage() {
     setCoverFile(null);
     setCoverName("");
     setCoverError("");
-    setEvidenceFile(null);
-    setEvidenceName("");
-    setEvidenceError("");
+    setRemoveCover(false);
     setFormError("");
   };
 
@@ -422,14 +472,15 @@ export default function PublikasiPage() {
       category: publication.category,
       year: String(publication.year),
       authors: publication.authors,
-      source_name: publication.source_name,
+      source_name:
+        publication.category === BOOK_CATEGORY ? "" : publication.source_name,
       source_detail: publication.source_detail ?? "",
       indeks: publication.indeks ?? "",
+      ...parseBookDetail(publication.source_detail),
       description: publication.description ?? "",
       href: publication.href ?? "",
     });
     setCoverName(baseName(publication.cover_url));
-    setEvidenceName(baseName(publication.file_url));
     setModal("edit");
   };
 
@@ -467,47 +518,59 @@ export default function PublikasiPage() {
     setCoverError("");
     setCoverFile(file);
     setCoverName(file.name);
+    setRemoveCover(false);
   };
 
-  const handleEvidenceChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.target;
-    const file = input.files?.[0];
-    input.value = "";
-    if (!file) return;
-
-    const error = validateEvidence(file);
-    if (error) {
-      setEvidenceError(error);
-      return;
-    }
-
-    setEvidenceError("");
-    setEvidenceFile(file);
-    setEvidenceName(file.name);
+  /* hapus sampul: kosongkan pilihan & tandai agar file lama dihapus di server */
+  const handleCoverRemove = () => {
+    setCoverFile(null);
+    setCoverName("");
+    setCoverError("");
+    setRemoveCover(true);
   };
 
   /* =========================================================
      SAVE
   ========================================================= */
 
+  const isBook = form.category === BOOK_CATEGORY;
+
+  /* E-Book tidak butuh nama jurnal / penerbit */
   const canSave =
     form.title.trim() !== "" &&
     form.category !== "" &&
     form.year !== "" &&
     form.authors.trim() !== "" &&
-    form.source_name.trim() !== "";
+    (isBook || form.source_name.trim() !== "");
 
   const handleSave = async () => {
     if (!canSave || saving) return;
 
     const body = new FormData();
 
+    /* E-Book: field e-book digabung ke source_detail */
+    const composed = isBook ? composeBookDetail(form) : "";
+
     (Object.keys(form) as (keyof FormState)[]).forEach((key) => {
+      /* field e-book tidak dikirim sendiri-sendiri */
+      if (bookFields.includes(key)) return;
+
+      if (key === "source_detail") {
+        body.append(key, isBook ? composed : form.source_detail.trim());
+        return;
+      }
+
+      /* E-Book tanpa penerbit: pakai nilai bawaan agar tidak ditolak server */
+      if (key === "source_name") {
+        body.append(key, isBook ? DEFAULT_BOOK_SOURCE : form.source_name.trim());
+        return;
+      }
+
       body.append(key, form[key].trim());
     });
 
     if (coverFile) body.append("cover", coverFile);
-    if (evidenceFile) body.append("file", evidenceFile);
+    if (removeCover && !coverFile) body.append("hapus_cover", "1");
 
     setSaving(true);
     setFormError("");
@@ -713,7 +776,7 @@ export default function PublikasiPage() {
                         </td>
 
                         <td className={`px-3 py-3.5 text-center align-middle text-[13px] leading-[20px] text-[#5D6861] transition-colors ${cell}`}>
-                          {item.source_name}
+                          {item.category === BOOK_CATEGORY ? "-" : item.source_name}
                         </td>
 
                         <td className={`px-3 py-3.5 text-center align-middle transition-colors ${cell}`}>
@@ -925,23 +988,80 @@ export default function PublikasiPage() {
                   />
                 </FormField>
 
-                <FormField label="Nama Jurnal / Prosiding" required>
-                  <input
-                    value={form.source_name}
-                    onChange={(e) => updateForm("source_name", e.target.value)}
-                    placeholder="Masukkan nama jurnal / prosiding"
-                    className={inputClass}
-                  />
-                </FormField>
+                {/* Nama Jurnal / Prosiding: tidak tampil untuk E-Book */}
 
-                <FormField label="Rincian Terbitan" hint="Opsional">
-                  <input
-                    value={form.source_detail}
-                    onChange={(e) => updateForm("source_detail", e.target.value)}
-                    placeholder="Vol. 12, No. 1, 2024 | ISSN: 2548-8838"
-                    className={inputClass}
-                  />
-                </FormField>
+                {!isBook && (
+                  <FormField
+                    label="Nama Jurnal / Prosiding"
+                    required
+                    className="md:col-span-2"
+                  >
+                    <input
+                      value={form.source_name}
+                      onChange={(e) => updateForm("source_name", e.target.value)}
+                      placeholder="Masukkan nama jurnal / prosiding"
+                      className={inputClass}
+                    />
+                  </FormField>
+                )}
+
+                {isBook && (
+                  <>
+                    {/* FIELD KHUSUS E-BOOK (menggantikan Rincian Terbitan) */}
+
+                    <FormField label="Kategori E-Book" hint="Opsional">
+                      <SelectInput
+                        value={form.book_category}
+                        onChange={(value) => updateForm("book_category", value)}
+                        placeholder="Pilih kategori e-book"
+                        options={bookCategoryOptions}
+                      />
+                    </FormField>
+
+                    <FormField label="Jumlah Halaman" hint="Opsional">
+                      <input
+                        value={form.pages}
+                        onChange={(e) =>
+                          updateForm(
+                            "pages",
+                            e.target.value.replace(/\D/g, "").slice(0, 5)
+                          )
+                        }
+                        inputMode="numeric"
+                        placeholder="Contoh: 109"
+                        className={inputClass}
+                      />
+                    </FormField>
+
+                    <FormField label="ISBN" hint="Opsional">
+                      <input
+                        value={form.isbn}
+                        onChange={(e) =>
+                          updateForm(
+                            "isbn",
+                            e.target.value.replace(/[^\dXx-]/g, "").slice(0, 20)
+                          )
+                        }
+                        placeholder="Contoh: 9786235971308"
+                        className={inputClass}
+                      />
+                    </FormField>
+
+                    <FormField label="e-ISBN" hint="Opsional">
+                      <input
+                        value={form.eisbn}
+                        onChange={(e) =>
+                          updateForm(
+                            "eisbn",
+                            e.target.value.replace(/[^\dXx-]/g, "").slice(0, 20)
+                          )
+                        }
+                        placeholder="Contoh: 9786233183024"
+                        className={inputClass}
+                      />
+                    </FormField>
+                  </>
+                )}
 
                 <FormField
                   label="Penulis"
@@ -977,7 +1097,11 @@ export default function PublikasiPage() {
 
                 {/* SAMPUL */}
 
-                <FormField label="Sampul Publikasi" hint="JPG, PNG, WEBP (maks. 2 MB)">
+                <FormField
+                  label="Sampul Publikasi"
+                  hint="JPG, PNG, WEBP (maks. 2 MB)"
+                  className="md:col-span-2"
+                >
                   <FileDrop
                     id="publication-cover"
                     accept=".jpg,.jpeg,.png,.webp"
@@ -985,21 +1109,9 @@ export default function PublikasiPage() {
                     error={coverError}
                     emptyLabel="Klik untuk mengunggah sampul"
                     emptyHint="JPG, PNG, atau WEBP"
+                    removeLabel="Hapus Sampul"
                     onChange={handleCoverChange}
-                  />
-                </FormField>
-
-                {/* FILE BUKTI */}
-
-                <FormField label="File Bukti Publikasi" hint="PDF, JPG, PNG (maks. 5 MB)">
-                  <FileDrop
-                    id="publication-file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    name={evidenceName}
-                    error={evidenceError}
-                    emptyLabel="Klik untuk mengunggah file"
-                    emptyHint="PDF, JPG, atau PNG"
-                    onChange={handleEvidenceChange}
+                    onRemove={handleCoverRemove}
                   />
                 </FormField>
 
@@ -1018,7 +1130,7 @@ export default function PublikasiPage() {
                 <Info size={16} strokeWidth={1.8} className="mt-0.5 shrink-0" />
                 <span>
                   Data publikasi yang disimpan akan langsung tampil di halaman
-                  Publikasi publik. File bukti hanya terlihat oleh admin.
+                  Publikasi publik.
                 </span>
               </div>
 
@@ -1091,16 +1203,17 @@ export default function PublikasiPage() {
                 <DetailItem label="Jenis Publikasi" value={selectedPublication.category} />
                 <DetailItem label="Tahun Terbit" value={String(selectedPublication.year)} />
                 <DetailItem label="Penulis" value={selectedPublication.authors} full />
-                <DetailItem
-                  label="Nama Jurnal / Prosiding"
-                  value={selectedPublication.source_name}
-                />
+
+                {/* Nama Jurnal / Prosiding: tidak tampil untuk E-Book */}
+
+                {selectedPublication.category !== BOOK_CATEGORY && (
+                  <DetailItem
+                    label="Nama Jurnal / Prosiding"
+                    value={selectedPublication.source_name}
+                  />
+                )}
+
                 <DetailItem label="Indeks" value={selectedPublication.indeks || "-"} />
-                <DetailItem
-                  label="Rincian Terbitan"
-                  value={selectedPublication.source_detail || "-"}
-                  full
-                />
 
                 {/* Link sebagai tautan kalau berupa URL */}
 
@@ -1127,24 +1240,6 @@ export default function PublikasiPage() {
                   )}
                 </div>
 
-                <div className="rounded-2xl bg-[#F6F9F6] px-4 py-3 sm:col-span-2">
-                  <p className="text-[11px] text-[#89948D]">File Bukti Publikasi</p>
-
-                  {selectedPublication.file_url ? (
-                    <a
-                      href={selectedPublication.file_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-1 block break-all text-[13px] font-medium leading-5 text-[#2E7D32] underline-offset-2 hover:underline"
-                    >
-                      {baseName(selectedPublication.file_url)}
-                    </a>
-                  ) : (
-                    <p className="mt-1 text-[13px] font-medium leading-5 text-[#3B4A41]">
-                      Tidak ada file
-                    </p>
-                  )}
-                </div>
               </div>
 
               <div className="mt-5">
@@ -1258,6 +1353,9 @@ function CoverThumb({
 
 /* =========================================================
    FILE DROP
+   Tombol hapus muncul kalau sudah ada file (lama atau baru).
+   Letaknya di luar <label> supaya klik hapus tidak membuka
+   dialog pilih file.
 ========================================================= */
 
 function FileDrop({
@@ -1267,7 +1365,9 @@ function FileDrop({
   error,
   emptyLabel,
   emptyHint,
+  removeLabel,
   onChange,
+  onRemove,
 }: {
   id: string;
   accept: string;
@@ -1275,7 +1375,9 @@ function FileDrop({
   error: string;
   emptyLabel: string;
   emptyHint: string;
+  removeLabel: string;
   onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onRemove: () => void;
 }) {
   return (
     <>
@@ -1305,6 +1407,17 @@ function FileDrop({
         className="hidden"
         onChange={onChange}
       />
+
+      {name && (
+        <button
+          type="button"
+          onClick={onRemove}
+          className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium text-[#D34B4B] transition hover:bg-[#FFF1F1]"
+        >
+          <Trash2 size={13} strokeWidth={1.8} />
+          {removeLabel}
+        </button>
+      )}
 
       {error && (
         <p

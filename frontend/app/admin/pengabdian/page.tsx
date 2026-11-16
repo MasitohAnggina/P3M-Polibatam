@@ -31,6 +31,14 @@ import {
    halaman publik (arah pengabdian, kartu program, tahapan)
    adalah konten tetap di kode, jadi tidak perlu dikelola di sini.
 
+   YANG WAJIB DIISI HANYA:
+   - Judul Pengabdian
+   - Ketua Pengusul
+   Semua field lain (mitra, bidang fokus, kelompok, program, tahun,
+   ringkasan, anggota, kata kunci, gambar) opsional, karena data
+   asli di p2m.polibatam.ac.id sering hanya berisi nama pengusul
+   dan judul.
+
    KATEGORI mengikuti menu Publikasi di p2m.polibatam.ac.id
    (daftar per tahun, 2010 s.d. sekarang):
    - Program Internal  = "Penguatan Budaya Riset Dosen Politeknik
@@ -39,10 +47,11 @@ import {
    - Program Eksternal = Kemendikbud/Kemdiktisaintek (Simlitabmas,
                           BIMA) dan hibah luar lainnya
 
-   BIDANG FOKUS dipilih dari 8 bidang prioritas riset (dropdown),
-   sama dengan halaman publik app/pengabdian/page.tsx. Halaman publik
-   mengelompokkan pengabdian lewat kolom `bidang`, jadi judulnya HARUS
-   sama persis dengan `focusAreas` di halaman publik.
+   BIDANG FOKUS (opsional) dipilih dari 8 bidang prioritas riset
+   (dropdown), sama dengan halaman publik app/pengabdian/page.tsx.
+   Halaman publik mengelompokkan pengabdian lewat kolom `bidang`, jadi
+   judulnya HARUS sama persis dengan `focusAreas` di halaman publik.
+   Pengabdian tanpa bidang tidak tampil di 8 card bidang.
 
    KONTRAK API (Laravel, Sanctum):
    GET    /api/admin/pengabdian        -> { data: ApiService[] }
@@ -52,10 +61,16 @@ import {
    Publik: GET /api/pengabdian         -> { data: ApiService[] }
 
    Field multipart saat simpan:
-   judul, ketua, mitra, bidang (salah satu dari 8 prioritas riset),
-   kelompok (Internal/Eksternal, dipilih admin), program (diketik bebas),
-   tahun, abstrak, anggota[], kata_kunci[],
-   gambar (file gambar apa saja, opsional), hapus_gambar (1 = hapus gambar lama).
+   judul (wajib), ketua (wajib), mitra, bidang, kelompok
+   (Internal/Eksternal), program (diketik bebas), tahun, abstrak,
+   anggota[], kata_kunci[], gambar (file gambar apa saja),
+   hapus_gambar (1 = hapus gambar lama).
+   Field opsional yang kosong dikirim sebagai string kosong.
+
+   CATATAN LARAVEL: validasi di PengabdianController harus
+   `required` hanya untuk judul dan ketua; mitra, bidang, kelompok,
+   program, tahun, dan abstrak diubah menjadi `nullable`, dan kolom
+   di database juga harus boleh NULL (migration).
 ========================================================= */
 
 const poppins = Poppins({
@@ -165,20 +180,20 @@ function matchFocusArea(value: string): string {
 
 /* =========================================================
    PROGRAM (skema pengabdian)
-   Program diisi dengan KETIK BEBAS. Daftar di bawah hanya SARAN
-   yang muncul saat mengetik (mengikuti menu Publikasi
+   Program diisi dengan KETIK BEBAS (opsional). Daftar di bawah
+   hanya SARAN yang muncul saat mengetik (mengikuti menu Publikasi
    p2m.polibatam.ac.id), supaya program baru dari panduan tahun
    berikutnya tidak perlu mengubah kode.
 
-   Kelompok (Internal/Eksternal) dipilih admin sendiri, karena
-   program baru tidak bisa ditebak kelompoknya. Kalau admin memilih
-   salah satu saran, kelompoknya terisi otomatis.
+   Kelompok (Internal/Eksternal) dipilih admin sendiri (opsional).
+   Kalau admin memilih salah satu saran program, kelompoknya terisi
+   otomatis.
 
    Catatan untuk halaman publik: kartu program di
    app/pengabdian/page.tsx mencocokkan lewat judul, jadi program
    yang tidak ada di daftar kartu itu hanya muncul di kelompoknya
    (Internal/Eksternal). Kalau Laravel memakai aturan `in:` untuk
-   `program`, ganti menjadi `required|string|max:150`.
+   `program`, ganti menjadi `nullable|string|max:150`.
 ========================================================= */
 
 type GroupId = "Internal" | "Eksternal";
@@ -234,7 +249,7 @@ type Service = {
   image: string;
 };
 
-/* Bentuk data dari API Laravel */
+/* Bentuk data dari API Laravel (semua selain judul & ketua boleh kosong) */
 type ApiService = {
   id: number;
   judul: string;
@@ -242,8 +257,8 @@ type ApiService = {
   mitra: string | null;
   bidang: string | null;
   kelompok: string | null;
-  program: string;
-  tahun: string | number;
+  program: string | null;
+  tahun: string | number | null;
   abstrak: string | null;
   anggota: string[] | null;
   kata_kunci: string[] | null;
@@ -251,15 +266,17 @@ type ApiService = {
 };
 
 function fromApi(item: ApiService): Service {
+  const program = item.program ?? "";
+
   return {
     id: item.id,
     title: item.judul,
     leader: item.ketua,
     partner: item.mitra ?? "",
     field: item.bidang ?? "",
-    group: item.kelompok ?? groupOfProgram(item.program),
-    program: item.program,
-    year: String(item.tahun),
+    group: item.kelompok ?? groupOfProgram(program),
+    program,
+    year: item.tahun ? String(item.tahun) : "",
     abstract: item.abstrak ?? "",
     members: item.anggota ?? [],
     keywords: item.kata_kunci ?? [],
@@ -277,7 +294,7 @@ const emptyForm: Service = {
   field: "",
   group: "",
   program: "",
-  year: String(new Date().getFullYear()),
+  year: "",
   abstract: "",
   members: [],
   keywords: [],
@@ -485,7 +502,7 @@ export default function AdminPengabdianPage() {
 
   /* filter tahun: tahun standar + tahun yang ada di data */
   const yearFilterOptions = useMemo(() => {
-    const fromData = services.map((r) => r.year);
+    const fromData = services.map((r) => r.year).filter(Boolean);
     const all = Array.from(new Set([...YEAR_OPTIONS, ...fromData])).sort(
       (a, b) => Number(b) - Number(a)
     );
@@ -639,17 +656,10 @@ export default function AdminPengabdianPage() {
 
   /* =========================================================
      SAVE (POST ke API)
+     Wajib: judul dan ketua pengusul saja.
   ========================================================= */
 
-  /* bidang wajib dipilih, karena pengabdian tanpa bidang tidak
-     tampil di 8 card bidang pada halaman publik */
-  const canSave =
-    form.title.trim() !== "" &&
-    form.leader.trim() !== "" &&
-    form.field.trim() !== "" &&
-    form.group.trim() !== "" &&
-    form.program.trim() !== "" &&
-    form.year.trim() !== "";
+  const canSave = form.title.trim() !== "" && form.leader.trim() !== "";
 
   const handleSave = async () => {
     if (!canSave || saving) return;
@@ -770,26 +780,23 @@ export default function AdminPengabdianPage() {
         )}
 
         {/* =====================================================
-            SUMMARY PILLS
+            SUMMARY PILLS (3 kolom sama lebar)
         ===================================================== */}
 
-        <div className="mb-6 flex flex-wrap gap-2 sm:flex-nowrap">
+        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <SummaryPill
             label="Total"
             value={summary.total}
-            grow={Math.max(summary.total, 1)}
             className="bg-[#2E7D32] text-white"
           />
           <SummaryPill
             label="Program Internal"
             value={summary.internal}
-            grow={Math.max(summary.internal, 1)}
             className="bg-[#A5D6A7] text-[#1B5E20]"
           />
           <SummaryPill
             label="Program Eksternal"
             value={summary.eksternal}
-            grow={Math.max(summary.eksternal, 1)}
             className="bg-[#DDEBDD] text-[#1F5A23]"
           />
         </div>
@@ -908,19 +915,25 @@ export default function AdminPengabdianPage() {
                         </td>
 
                         <td className={`px-3 py-3.5 text-center align-middle transition-colors ${cell}`}>
-                          <span className="inline-flex max-w-[200px] items-center gap-1.5 rounded-full bg-[#E3F1E4] px-3 py-1.5 text-[11px] font-medium leading-[15px] text-[#2E7D32]">
-                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2E7D32]" />
-                            <span className="truncate">{service.program}</span>
-                          </span>
-                          {service.group && (
-                            <p className="mt-1 text-[11px] text-[#8A948E]">
-                              {service.group}
-                            </p>
+                          {service.program ? (
+                            <>
+                              <span className="inline-flex max-w-[200px] items-center gap-1.5 rounded-full bg-[#E3F1E4] px-3 py-1.5 text-[11px] font-medium leading-[15px] text-[#2E7D32]">
+                                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2E7D32]" />
+                                <span className="truncate">{service.program}</span>
+                              </span>
+                              {service.group && (
+                                <p className="mt-1 text-[11px] text-[#8A948E]">
+                                  {service.group}
+                                </p>
+                              )}
+                            </>
+                          ) : (
+                            <span className="text-[#A0AAA4]">—</span>
                           )}
                         </td>
 
                         <td className={`px-3 py-3.5 text-center align-middle text-[13px] text-[#46544B] transition-colors ${cell}`}>
-                          {service.year}
+                          {service.year || <span className="text-[#A0AAA4]">—</span>}
                         </td>
 
                         <td className={`rounded-r-2xl px-3 py-3.5 align-middle transition-colors ${cell}`}>
@@ -1026,7 +1039,7 @@ export default function AdminPengabdianPage() {
           <div className="flex max-h-[92vh] flex-col">
             <ModalHeader
               title={modal === "add" ? "Tambah Pengabdian" : "Edit Pengabdian"}
-              subtitle="Isi data pengabdian sesuai informasi yang akan ditampilkan."
+              subtitle="Hanya judul dan ketua pengusul yang wajib diisi."
               onClose={closeModal}
             />
 
@@ -1050,7 +1063,7 @@ export default function AdminPengabdianPage() {
                   />
                 </FormField>
 
-                <FormField label="Mitra">
+                <FormField label="Mitra" hint="Opsional">
                   <input
                     value={form.partner}
                     onChange={(e) => updateField("partner", e.target.value)}
@@ -1062,8 +1075,7 @@ export default function AdminPengabdianPage() {
                 {/* BIDANG FOKUS: dropdown 8 prioritas riset */}
                 <FormField
                   label="Bidang Fokus"
-                  required
-                  hint="Prioritas riset"
+                  hint="Opsional, prioritas riset"
                   className="md:col-span-2"
                 >
                   <div className="relative">
@@ -1096,15 +1108,22 @@ export default function AdminPengabdianPage() {
                     />
                   </div>
 
-                  {form.field && !FOCUS_AREAS.includes(form.field) && (
+                  {form.field && !FOCUS_AREAS.includes(form.field) ? (
                     <p className="mt-1.5 text-[11px] leading-5 text-[#D97706]">
                       Bidang ini belum sesuai 8 prioritas riset, jadi belum
                       tampil di halaman publik. Pilih salah satu dari daftar.
                     </p>
+                  ) : (
+                    !form.field && (
+                      <p className="mt-1.5 text-[11px] leading-5 text-[#8A948E]">
+                        Kalau dikosongkan, pengabdian tidak tampil di card
+                        bidang pada halaman publik.
+                      </p>
+                    )
                   )}
                 </FormField>
 
-                <FormField label="Kelompok Program" required>
+                <FormField label="Kelompok Program" hint="Opsional">
                   <div className="relative">
                     <select
                       value={form.group}
@@ -1127,13 +1146,14 @@ export default function AdminPengabdianPage() {
                   </div>
                 </FormField>
 
-                <FormField label="Tahun" required>
+                <FormField label="Tahun" hint="Opsional">
                   <div className="relative">
                     <select
                       value={form.year}
                       onChange={(e) => updateField("year", e.target.value)}
                       className={`${inputClass} appearance-none pr-9`}
                     >
+                      <option value="">Pilih tahun</option>
                       {!YEAR_OPTIONS.includes(form.year) && form.year && (
                         <option value={form.year}>{form.year}</option>
                       )}
@@ -1154,8 +1174,7 @@ export default function AdminPengabdianPage() {
 
                 <FormField
                   label="Program"
-                  required
-                  hint="Ketik atau pilih dari saran"
+                  hint="Opsional, ketik atau pilih saran"
                   className="md:col-span-2"
                 >
                   <input
@@ -1178,7 +1197,11 @@ export default function AdminPengabdianPage() {
                   </datalist>
                 </FormField>
 
-                <FormField label="Ringkasan Kegiatan" className="md:col-span-2">
+                <FormField
+                  label="Ringkasan Kegiatan"
+                  hint="Opsional"
+                  className="md:col-span-2"
+                >
                   <textarea
                     value={form.abstract}
                     onChange={(e) => updateField("abstract", e.target.value)}
@@ -1190,7 +1213,7 @@ export default function AdminPengabdianPage() {
 
                 <FormField
                   label="Anggota Tim"
-                  hint="Ketik nama lalu tekan Enter"
+                  hint="Opsional, ketik nama lalu tekan Enter"
                   className="md:col-span-2"
                 >
                   <TagInput
@@ -1203,7 +1226,7 @@ export default function AdminPengabdianPage() {
 
                 <FormField
                   label="Kata Kunci"
-                  hint="Tekan Enter atau koma untuk menambah"
+                  hint="Opsional, tekan Enter atau koma"
                   className="md:col-span-2"
                 >
                   <TagInput
@@ -1222,7 +1245,7 @@ export default function AdminPengabdianPage() {
                     </label>
 
                     <span className="text-[11px] text-[#9AA49F]">
-                      Semua format gambar
+                      Opsional, semua format gambar
                     </span>
                   </div>
 
@@ -1341,11 +1364,13 @@ export default function AdminPengabdianPage() {
             />
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-              <Thumb
-                src={selected.image}
-                className="mb-5 aspect-video w-full rounded-2xl"
-                iconSize={30}
-              />
+              {selected.image && (
+                <Thumb
+                  src={selected.image}
+                  className="mb-5 aspect-video w-full rounded-2xl"
+                  iconSize={30}
+                />
+              )}
 
               <h3 className="text-[17px] font-semibold leading-[1.45] text-[#26352D] sm:text-[19px]">
                 {selected.title}
@@ -1353,29 +1378,25 @@ export default function AdminPengabdianPage() {
 
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <DetailItem label="Ketua Pengusul" value={selected.leader} />
-                <DetailItem
-                  label="Mitra"
-                  value={selected.partner || "Belum dicantumkan"}
-                />
-                <DetailItem
-                  label="Bidang Fokus"
-                  value={selected.field || "Belum dicantumkan"}
-                />
-                <DetailItem label="Program" value={selected.program} />
+                <DetailItem label="Mitra" value={selected.partner || "-"} />
+                <DetailItem label="Bidang Fokus" value={selected.field || "-"} />
+                <DetailItem label="Program" value={selected.program || "-"} />
                 <DetailItem
                   label="Kelompok"
                   value={selected.group ? `Program ${selected.group}` : "-"}
                 />
-                <DetailItem label="Tahun" value={selected.year} />
+                <DetailItem label="Tahun" value={selected.year || "-"} />
               </div>
 
-              <div className="mt-5">
-                <p className="text-[12px] font-medium text-[#536059]">Ringkasan</p>
+              {selected.abstract && (
+                <div className="mt-5">
+                  <p className="text-[12px] font-medium text-[#536059]">Ringkasan</p>
 
-                <p className="mt-2 whitespace-pre-line text-[13px] leading-7 text-[#6E7A73]">
-                  {selected.abstract || "Belum ada ringkasan pengabdian."}
-                </p>
-              </div>
+                  <p className="mt-2 whitespace-pre-line text-[13px] leading-7 text-[#6E7A73]">
+                    {selected.abstract}
+                  </p>
+                </div>
+              )}
 
               {selected.members.length > 0 && (
                 <div className="mt-5">
@@ -1534,25 +1555,25 @@ function TagInput({
 
 /* =========================================================
    SUMMARY PILL
+   Lebar ditentukan oleh grid induk (3 kolom sama lebar),
+   jadi tidak bergantung pada nilai angkanya.
 ========================================================= */
 
 function SummaryPill({
   label,
   value,
-  grow,
   className = "",
 }: {
   label: string;
   value: number;
-  grow: number;
   className?: string;
 }) {
   return (
-    <div className="min-w-[110px] sm:min-w-0" style={{ flexGrow: grow, flexBasis: 0 }}>
-      <p className="mb-1.5 pl-1 text-[12px] text-[#7A867F]">{label}</p>
+    <div className="min-w-0">
+      <p className="mb-1.5 truncate pl-1 text-[12px] text-[#7A867F]">{label}</p>
 
       <div
-        className={`flex h-10 items-center rounded-full px-4 text-[13px] font-medium ${className}`}
+        className={`flex h-10 w-full items-center rounded-full px-4 text-[13px] font-medium ${className}`}
       >
         {value}
       </div>

@@ -57,6 +57,10 @@ class PublikasiController extends Controller
      * PUT /api/admin/publikasi/{publikasi}
      * Dari frontend dikirim sebagai POST + field _method=PUT,
      * karena PHP tidak membaca multipart pada request PUT asli.
+     *
+     * Field tambahan dari frontend:
+     *  - hapus_cover = 1 : hapus sampul lama (kalau tidak ada sampul baru)
+     *  - hapus_file  = 1 : hapus file bukti lama (kalau tidak ada file baru)
      */
     public function update(Request $request, Publikasi $publikasi): JsonResponse
     {
@@ -66,14 +70,24 @@ class PublikasiController extends Controller
             $data['slug'] = Publikasi::makeSlug($data['title'], $publikasi->id);
         }
 
+        /* ---- SAMPUL ---- */
         if ($request->hasFile('cover')) {
+            // diganti dengan file baru
             $this->deleteFile($publikasi->cover_path);
             $data['cover_path'] = $request->file('cover')->store('publikasi/cover', 'public');
+        } elseif ($request->boolean('hapus_cover')) {
+            // dihapus tanpa pengganti
+            $this->deleteFile($publikasi->cover_path);
+            $data['cover_path'] = null;
         }
 
+        /* ---- FILE BUKTI ---- */
         if ($request->hasFile('file')) {
             $this->deleteFile($publikasi->file_path);
             $data['file_path'] = $request->file('file')->store('publikasi/bukti', 'public');
+        } elseif ($request->boolean('hapus_file')) {
+            $this->deleteFile($publikasi->file_path);
+            $data['file_path'] = null;
         }
 
         $publikasi->update($data);

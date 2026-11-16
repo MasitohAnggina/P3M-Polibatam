@@ -32,10 +32,18 @@ import {
    halaman publik (arah penelitian, kartu program, tahapan)
    adalah konten tetap di kode, jadi tidak perlu dikelola di sini.
 
-   BIDANG FOKUS wajib diisi dan dipilih dari 8 prioritas riset
+   YANG WAJIB DIISI HANYA:
+   - Judul Penelitian
+   - Ketua Pengusul
+   Semua field lain (bidang fokus, kelompok, program, tahun,
+   ringkasan, anggota, kata kunci, gambar) opsional, karena data
+   asli di p2m.polibatam.ac.id sering hanya berisi nama pengusul
+   dan judul.
+
+   BIDANG FOKUS opsional, tapi dipilih dari 8 prioritas riset
    (dropdown). Halaman publik mengelompokkan penelitian ke 8 box
    berdasarkan bidang ini, jadi penelitian yang bidangnya kosong
-   atau tidak sesuai tidak akan tampil di halaman publik.
+   atau tidak sesuai tidak akan tampil di box halaman publik.
    Daftar 8 bidang harus sama persis dengan:
    - focusAreas di app/penelitian/page.tsx
    - BIDANG di PenelitianController.php
@@ -56,10 +64,15 @@ import {
    Publik: GET /api/penelitian         -> { data: ApiResearch[] }
 
    Field multipart saat simpan:
-   judul, ketua, bidang (salah satu dari 8 bidang fokus), kelompok
-   (Internal/Eksternal, otomatis dari program), program, tahun,
-   abstrak, anggota[], kata_kunci[], gambar (file gambar apa saja,
-   opsional), hapus_gambar (1 = hapus gambar lama).
+   judul (wajib), ketua (wajib), bidang, kelompok (Internal/Eksternal),
+   program, tahun, abstrak, anggota[], kata_kunci[], gambar (file
+   gambar apa saja), hapus_gambar (1 = hapus gambar lama).
+   Field opsional yang kosong dikirim sebagai string kosong.
+
+   CATATAN LARAVEL: validasi di PenelitianController harus
+   `required` hanya untuk judul dan ketua; bidang, kelompok,
+   program, tahun, dan abstrak diubah menjadi `nullable`, dan kolom
+   di database juga harus boleh NULL (migration).
 ========================================================= */
 
 const poppins = Poppins({
@@ -164,19 +177,14 @@ const isFocusArea = (value: string) => canonicalFocus(value) !== "";
 
 /* =========================================================
    PROGRAM (skema penelitian)
-   Program diisi dengan KETIK BEBAS. Daftar di bawah hanya SARAN
-   yang muncul saat mengetik (mengikuti menu Publikasi
+   Program diisi dengan KETIK BEBAS (opsional). Daftar di bawah
+   hanya SARAN yang muncul saat mengetik (mengikuti menu Publikasi
    p2m.polibatam.ac.id), supaya program baru dari panduan tahun
    berikutnya tidak perlu mengubah kode.
 
-   Kelompok (Internal/Eksternal) dipilih admin sendiri, karena
-   program baru tidak bisa ditebak kelompoknya. Kalau admin memilih
-   salah satu saran, kelompoknya terisi otomatis.
-
-   Catatan untuk halaman publik: kartu program di
-   app/penelitian/page.tsx hanya informasi (tidak lagi menjadi
-   filter daftar). Kalau Laravel memakai aturan `in:` untuk
-   `program`, ganti menjadi `required|string|max:150`.
+   Kelompok (Internal/Eksternal) dipilih admin sendiri (opsional).
+   Kalau admin memilih salah satu saran program, kelompoknya terisi
+   otomatis.
 ========================================================= */
 
 type GroupId = "Internal" | "Eksternal";
@@ -233,15 +241,15 @@ type Research = {
   image: string;
 };
 
-/* Bentuk data dari API Laravel */
+/* Bentuk data dari API Laravel (semua selain judul & ketua boleh kosong) */
 type ApiResearch = {
   id: number;
   judul: string;
   ketua: string;
   bidang: string | null;
   kelompok: string | null;
-  program: string;
-  tahun: string | number;
+  program: string | null;
+  tahun: string | number | null;
   abstrak: string | null;
   anggota: string[] | null;
   kata_kunci: string[] | null;
@@ -249,14 +257,16 @@ type ApiResearch = {
 };
 
 function fromApi(item: ApiResearch): Research {
+  const program = item.program ?? "";
+
   return {
     id: item.id,
     title: item.judul,
     leader: item.ketua,
     field: item.bidang ?? "",
-    group: item.kelompok ?? groupOfProgram(item.program),
-    program: item.program,
-    year: String(item.tahun),
+    group: item.kelompok ?? groupOfProgram(program),
+    program,
+    year: item.tahun ? String(item.tahun) : "",
     abstract: item.abstrak ?? "",
     members: item.anggota ?? [],
     keywords: item.kata_kunci ?? [],
@@ -273,7 +283,7 @@ const emptyForm: Research = {
   field: "",
   group: "",
   program: "",
-  year: String(new Date().getFullYear()),
+  year: "",
   abstract: "",
   members: [],
   keywords: [],
@@ -365,7 +375,7 @@ function buildBody(
   body.append("ketua", form.leader.trim());
   body.append("bidang", canonicalFocus(form.field) || form.field.trim());
   body.append("kelompok", form.group);
-  body.append("program", form.program);
+  body.append("program", form.program.trim());
   body.append("tahun", form.year);
   body.append("abstrak", form.abstract.trim());
 
@@ -483,7 +493,7 @@ export default function AdminPenelitianPage() {
 
   /* filter tahun: tahun standar + tahun yang ada di data */
   const yearFilterOptions = useMemo(() => {
-    const fromData = researches.map((r) => r.year);
+    const fromData = researches.map((r) => r.year).filter(Boolean);
     const all = Array.from(new Set([...YEAR_OPTIONS, ...fromData])).sort(
       (a, b) => Number(b) - Number(a)
     );
@@ -510,7 +520,7 @@ export default function AdminPenelitianPage() {
   }, [researches]);
 
   /* penelitian yang bidangnya kosong / tidak termasuk 8 bidang
-     tidak akan tampil di halaman publik */
+     tidak akan tampil di box halaman publik */
   const unmatchedCount = useMemo(
     () => researches.filter((r) => !isFocusArea(r.field)).length,
     [researches]
@@ -641,15 +651,15 @@ export default function AdminPenelitianPage() {
 
   /* =========================================================
      SAVE (POST ke API)
+     Wajib: judul dan ketua pengusul saja. Bidang fokus boleh
+     kosong, tapi kalau diisi harus salah satu dari 8 bidang
+     (nilai lama yang tidak sesuai harus dipilih ulang / dikosongkan).
   ========================================================= */
 
   const canSave =
     form.title.trim() !== "" &&
     form.leader.trim() !== "" &&
-    isFocusArea(form.field) &&
-    form.group.trim() !== "" &&
-    form.program.trim() !== "" &&
-    form.year.trim() !== "";
+    (form.field.trim() === "" || isFocusArea(form.field));
 
   const handleSave = async () => {
     if (!canSave || saving) return;
@@ -769,7 +779,7 @@ export default function AdminPenelitianPage() {
           </div>
         )}
 
-        {/* PERINGATAN: bidang fokus belum sesuai (tidak tampil di halaman publik) */}
+        {/* INFO: bidang fokus kosong / belum sesuai (tidak tampil di box halaman publik) */}
 
         {!loading && unmatchedCount > 0 && (
           <div
@@ -785,8 +795,8 @@ export default function AdminPenelitianPage() {
               <span>
                 <strong className="font-semibold">{unmatchedCount} penelitian</strong>{" "}
                 belum memiliki bidang fokus yang sesuai, sehingga tidak tampil di
-                halaman publik. Edit datanya dan pilih salah satu dari 8 bidang
-                fokus.
+                box bidang pada halaman publik. Isi bidang fokus (salah satu dari 8
+                bidang) kalau ingin ditampilkan di sana.
               </span>
             </span>
 
@@ -921,7 +931,9 @@ export default function AdminPenelitianPage() {
                         </td>
 
                         <td className={`px-3 py-3.5 text-center align-middle transition-colors ${cell}`}>
-                          {fieldOk ? (
+                          {!research.field ? (
+                            <span className="text-[13px] text-[#A3ADA7]">-</span>
+                          ) : fieldOk ? (
                             <span className="line-clamp-2 text-[12.5px] leading-[18px] text-[#5D6861]">
                               {canonicalFocus(research.field)}
                             </span>
@@ -932,29 +944,33 @@ export default function AdminPenelitianPage() {
                                 Perlu diperbarui
                               </span>
 
-                              {research.field && (
-                                <p className="mt-1 line-clamp-1 text-[11px] text-[#8A948E]">
-                                  {research.field}
-                                </p>
-                              )}
+                              <p className="mt-1 line-clamp-1 text-[11px] text-[#8A948E]">
+                                {research.field}
+                              </p>
                             </>
                           )}
                         </td>
 
                         <td className={`px-3 py-3.5 text-center align-middle transition-colors ${cell}`}>
-                          <span className="inline-flex max-w-[190px] items-center gap-1.5 rounded-full bg-[#E3F1E4] px-3 py-1.5 text-[11px] font-medium leading-[15px] text-[#2E7D32]">
-                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2E7D32]" />
-                            <span className="truncate">{research.program}</span>
-                          </span>
-                          {research.group && (
-                            <p className="mt-1 text-[11px] text-[#8A948E]">
-                              {research.group}
-                            </p>
+                          {research.program ? (
+                            <>
+                              <span className="inline-flex max-w-[190px] items-center gap-1.5 rounded-full bg-[#E3F1E4] px-3 py-1.5 text-[11px] font-medium leading-[15px] text-[#2E7D32]">
+                                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2E7D32]" />
+                                <span className="truncate">{research.program}</span>
+                              </span>
+                              {research.group && (
+                                <p className="mt-1 text-[11px] text-[#8A948E]">
+                                  {research.group}
+                                </p>
+                              )}
+                            </>
+                          ) : (
+                            <span className="text-[13px] text-[#A3ADA7]">-</span>
                           )}
                         </td>
 
                         <td className={`px-3 py-3.5 text-center align-middle text-[13px] text-[#46544B] transition-colors ${cell}`}>
-                          {research.year}
+                          {research.year || "-"}
                         </td>
 
                         <td className={`rounded-r-2xl px-3 py-3.5 align-middle transition-colors ${cell}`}>
@@ -1060,7 +1076,7 @@ export default function AdminPenelitianPage() {
           <div className="flex max-h-[92vh] flex-col">
             <ModalHeader
               title={modal === "add" ? "Tambah Penelitian" : "Edit Penelitian"}
-              subtitle="Isi data penelitian sesuai informasi yang akan ditampilkan."
+              subtitle="Hanya judul dan ketua pengusul yang wajib diisi."
               onClose={closeModal}
             />
 
@@ -1084,13 +1100,14 @@ export default function AdminPenelitianPage() {
                   />
                 </FormField>
 
-                <FormField label="Tahun" required>
+                <FormField label="Tahun" hint="Opsional">
                   <div className="relative">
                     <select
                       value={form.year}
                       onChange={(e) => updateField("year", e.target.value)}
                       className={`${inputClass} appearance-none pr-9`}
                     >
+                      <option value="">Pilih tahun</option>
                       {!YEAR_OPTIONS.includes(form.year) && form.year && (
                         <option value={form.year}>{form.year}</option>
                       )}
@@ -1113,8 +1130,7 @@ export default function AdminPenelitianPage() {
 
                 <FormField
                   label="Bidang Fokus Riset"
-                  required
-                  hint="Menentukan box tempat penelitian tampil"
+                  hint="Opsional, menentukan box di halaman publik"
                   className="md:col-span-2"
                 >
                   <div className="relative">
@@ -1146,16 +1162,23 @@ export default function AdminPenelitianPage() {
                     />
                   </div>
 
-                  {form.field && !isFocusArea(form.field) && (
+                  {form.field && !isFocusArea(form.field) ? (
                     <p className="mt-1.5 text-[11.5px] font-medium leading-5 text-[#B45309]">
                       Bidang lama &ldquo;{form.field}&rdquo; tidak termasuk 8
-                      bidang fokus. Pilih salah satu bidang di atas agar
-                      penelitian ini tampil di halaman publik.
+                      bidang fokus. Pilih salah satu bidang di atas, atau pilih
+                      &ldquo;Pilih bidang fokus&rdquo; untuk mengosongkannya.
                     </p>
+                  ) : (
+                    !form.field && (
+                      <p className="mt-1.5 text-[11.5px] leading-5 text-[#8A948E]">
+                        Kalau dikosongkan, penelitian tidak tampil di box bidang
+                        pada halaman publik.
+                      </p>
+                    )
                   )}
                 </FormField>
 
-                <FormField label="Kelompok Program" required>
+                <FormField label="Kelompok Program" hint="Opsional">
                   <div className="relative">
                     <select
                       value={form.group}
@@ -1178,11 +1201,7 @@ export default function AdminPenelitianPage() {
                   </div>
                 </FormField>
 
-                <FormField
-                  label="Program"
-                  required
-                  hint="Ketik atau pilih dari saran"
-                >
+                <FormField label="Program" hint="Opsional, ketik atau pilih saran">
                   <input
                     list="program-suggestions"
                     value={form.program}
@@ -1203,7 +1222,11 @@ export default function AdminPenelitianPage() {
                   </datalist>
                 </FormField>
 
-                <FormField label="Ringkasan Penelitian" className="md:col-span-2">
+                <FormField
+                  label="Ringkasan Penelitian"
+                  hint="Opsional"
+                  className="md:col-span-2"
+                >
                   <textarea
                     value={form.abstract}
                     onChange={(e) => updateField("abstract", e.target.value)}
@@ -1215,7 +1238,7 @@ export default function AdminPenelitianPage() {
 
                 <FormField
                   label="Anggota Peneliti"
-                  hint="Ketik nama lalu tekan Enter"
+                  hint="Opsional, ketik nama lalu tekan Enter"
                   className="md:col-span-2"
                 >
                   <TagInput
@@ -1228,7 +1251,7 @@ export default function AdminPenelitianPage() {
 
                 <FormField
                   label="Kata Kunci"
-                  hint="Tekan Enter atau koma untuk menambah"
+                  hint="Opsional, tekan Enter atau koma"
                   className="md:col-span-2"
                 >
                   <TagInput
@@ -1366,11 +1389,13 @@ export default function AdminPenelitianPage() {
             />
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-              <Thumb
-                src={selected.image}
-                className="mb-5 aspect-video w-full rounded-2xl"
-                iconSize={30}
-              />
+              {selected.image && (
+                <Thumb
+                  src={selected.image}
+                  className="mb-5 aspect-video w-full rounded-2xl"
+                  iconSize={30}
+                />
+              )}
 
               <h3 className="text-[17px] font-semibold leading-[1.45] text-[#26352D] sm:text-[19px]">
                 {selected.title}
@@ -1378,32 +1403,34 @@ export default function AdminPenelitianPage() {
 
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <DetailItem label="Ketua Pengusul" value={selected.leader} />
-                <DetailItem label="Tahun" value={selected.year} />
+                <DetailItem label="Tahun" value={selected.year || "-"} />
                 <DetailItem
                   label="Bidang Fokus Riset"
                   value={
                     isFocusArea(selected.field)
                       ? canonicalFocus(selected.field)
                       : selected.field
-                        ? `${selected.field} (belum sesuai, tidak tampil di halaman publik)`
-                        : "Belum dicantumkan (tidak tampil di halaman publik)"
+                        ? `${selected.field} (belum sesuai, tidak tampil di box halaman publik)`
+                        : "Belum dicantumkan (tidak tampil di box halaman publik)"
                   }
                   full
                 />
-                <DetailItem label="Program" value={selected.program} />
+                <DetailItem label="Program" value={selected.program || "-"} />
                 <DetailItem
                   label="Kelompok"
                   value={selected.group ? `Program ${selected.group}` : "-"}
                 />
               </div>
 
-              <div className="mt-5">
-                <p className="text-[12px] font-medium text-[#536059]">Ringkasan</p>
+              {selected.abstract && (
+                <div className="mt-5">
+                  <p className="text-[12px] font-medium text-[#536059]">Ringkasan</p>
 
-                <p className="mt-2 whitespace-pre-line text-[13px] leading-7 text-[#6E7A73]">
-                  {selected.abstract || "Belum ada ringkasan penelitian."}
-                </p>
-              </div>
+                  <p className="mt-2 whitespace-pre-line text-[13px] leading-7 text-[#6E7A73]">
+                    {selected.abstract}
+                  </p>
+                </div>
+              )}
 
               {selected.members.length > 0 && (
                 <div className="mt-5">

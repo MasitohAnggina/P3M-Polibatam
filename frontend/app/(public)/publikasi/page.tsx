@@ -466,7 +466,29 @@ function SelectField({
   );
 }
 
-/* Pagination sederhana: Sebelumnya, nomor halaman, Berikutnya.
+/* Nomor halaman ringkas: halaman aktif + 1 halaman berikutnya, lalu "…",
+   lalu halaman terakhir, jadi jumlah halaman selalu terlihat.
+   Contoh (8 halaman): aktif 1 -> 1 2 … 8 | aktif 2 -> 2 3 … 8
+                       aktif 5 -> 5 6 … 8 | aktif 6 -> 6 7 8
+                       aktif 8 -> 7 8 */
+function getPageItems(total: number, current: number): (number | "gap")[] {
+  if (total <= 3) return Array.from({ length: total }, (_, i) => i + 1);
+
+  /* di halaman terakhir, tampilkan halaman sebelumnya */
+  const first = current === total ? total - 1 : current;
+  const numbers = [first, first + 1];
+
+  if (!numbers.includes(total)) {
+    const items: (number | "gap")[] = [...numbers];
+    if (total - numbers[1] > 1) items.push("gap");
+    items.push(total);
+    return items;
+  }
+
+  return numbers;
+}
+
+/* Pagination ringkas: Sebelumnya, beberapa nomor halaman, Berikutnya.
    Hanya dirender kalau totalPages lebih dari 1. */
 function Pagination({
   page,
@@ -500,16 +522,27 @@ function Pagination({
         <span className="sr-only sm:hidden">Sebelumnya</span>
       </button>
 
-      {Array.from({ length: totalPages }, (_, index) => {
-        const number = index + 1;
-        const isActive = number === page;
+      {getPageItems(totalPages, page).map((item, index) => {
+        if (item === "gap") {
+          return (
+            <span
+              key={`gap-${index}`}
+              aria-hidden
+              className="px-1 text-[12.5px] text-[#667360]"
+            >
+              …
+            </span>
+          );
+        }
+
+        const isActive = item === page;
 
         return (
           <button
-            key={number}
+            key={item}
             type="button"
-            onClick={() => onChange(number)}
-            aria-label={`Halaman ${number}`}
+            onClick={() => onChange(item)}
+            aria-label={`Halaman ${item}`}
             aria-current={isActive ? "page" : undefined}
             className={`h-9 min-w-9 rounded-lg border px-3 text-[12.5px] font-semibold transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] ${
               isActive
@@ -517,7 +550,7 @@ function Pagination({
                 : "border-[#D9E2D3] bg-white text-[#4A5646] hover:border-[#8DC26F] hover:bg-[#F6F9F3] hover:text-[#31551F]"
             }`}
           >
-            {number}
+            {item}
           </button>
         );
       })}

@@ -20,6 +20,10 @@ class InformasiController extends Controller
     /* Harus sama dengan pilihan kategori di halaman admin dan publik */
     private const KATEGORI = ['Informasi', 'Kegiatan', 'Penelitian', 'Pengabdian', 'Panduan', 'Pengumuman', 'Agenda'];
 
+    /* Jumlah kolom tabel maksimal. Harus sama dengan MAX_TABLE_COLUMNS
+       di halaman admin. */
+    private const MAKS_KOLOM_TABEL = 6;
+
     /* Publik (/api/informasi) dan admin (/api/admin/informasi):
        terbaru di atas */
     public function index(): JsonResponse
@@ -65,11 +69,19 @@ class InformasiController extends Controller
         $data['isi'] = $this->bacaIsi($request);
         $data['penulis'] = $this->rapikanTeks($request->input('penulis'));
 
-        // lampiran: file lama yang tidak dipertahankan dihapus dari disk
-        $lama = $informasi->lampiran ?? [];
-        $baru = $this->susunLampiran($request, $lama);
-        $this->hapusLampiranYangTidakDipakai($lama, $baru);
-        $data['lampiran'] = $baru;
+        /* Lampiran hanya diubah kalau request memang mengirimnya.
+           Halaman admin sekarang tidak mengirim lampiran (diganti blok
+           "Tautan"), jadi lampiran lama yang sudah ada tetap aman dan
+           tidak terhapus saat informasi diedit. */
+        if ($request->has('lampiran')) {
+            // file lama yang tidak dipertahankan dihapus dari disk
+            $lama = $informasi->lampiran ?? [];
+            $baru = $this->susunLampiran($request, $lama);
+            $this->hapusLampiranYangTidakDipakai($lama, $baru);
+            $data['lampiran'] = $baru;
+        } else {
+            unset($data['lampiran']);
+        }
 
         // gambar
         if ($request->hasFile('gambar')) {
@@ -145,10 +157,44 @@ class InformasiController extends Controller
         return $value === '' ? null : $value;
     }
 
+    /* Tautan di blok "link" hanya boleh http(s), mailto, atau tel
+       (menolak javascript:, data:, dan sejenisnya). */
+    private function urlAman(string $url): bool
+    {
+        if ($url === '' || strlen($url) > 1000) {
+            return false;
+        }
+
+        if (preg_match('#^https?://#i', $url)) {
+            return filter_var($url, FILTER_VALIDATE_URL) !== false;
+        }
+
+        return (bool) preg_match('#^(mailto|tel):\S+$#i', $url);
+    }
+
+    /* Nama kolom cadangan kalau judul kolom dikosongkan.
+       Harus sama dengan defaultColumnName di halaman admin. */
+    private function namaKolom(int $index): string
+    {
+        return match ($index) {
+            0       => 'Keterangan',
+            1       => 'Detail',
+            default => 'Kolom ' . ($index + 1),
+        };
+    }
+
     /* =========================================================
-       ISI (blok): { type: p | list | table }
+       ISI (blok): { type: p | list | link | table }
        Frontend mengirim JSON string pada field "isi".
        Blok yang kosong dibuang.
+
+       Bentuk blok:
+         { type: "p",     text: "..." }
+         { type: "list",  items: ["...", "..."] }
+         { type: "link",  items: [{ label: "...", href: "https://..." }] }
+         { type: "table", head: ["...", ...], rows: [["...", ...], ...] }
+           Tabel: jumlah kolom dinamis (1 sampai MAKS_KOLOM_TABEL),
+           jumlah sel tiap baris selalu sama dengan jumlah kolom.
     ========================================================= */
 
     private function bacaIsi(Request $request): array
@@ -191,21 +237,68 @@ class InformasiController extends Controller
                     }
                     break;
 
+                case 'link':
+                    $links = [];
+                    foreach ((array) ($block['items'] ?? []) as $item) {
+                        $item  = (array) $item;
+                        $href  = $teks($item['href'] ?? '');
+                        $label = $teks($item['label'] ?? '');
+
+                        // alamat tidak valid / tidak aman: tautan dibuang
+                        if (! $this->urlAman($href)) {
+                            continue;
+                        }
+
+                        $links[] = [
+                            'label' => $label !== '' ? mb_substr($label, 0, 255) : $href,
+                            'href'  => $href,
+                        ];
+                    }
+                    if ($links) {
+                        $hasil[] = ['type' => 'link', 'items' => $links];
+                    }
+                    break;
+
                 case 'table':
-                    $head = array_values((array) ($block['head'] ?? []));
+                    // judul kolom: dibatasi MAKS_KOLOM_TABEL, minimal 1 kolom
+                    $head = array_slice(
+                        array_map($teks, array_values((array) ($block['head'] ?? []))),
+                        0,
+                        self::MAKS_KOLOM_TABEL
+                    );
+
+                    if (count($head) === 0) {
+                        $head = ['', ''];
+                    }
+
+                    $jumlahKolom = count($head);
+
+                    foreach ($head as $i => $judulKolom) {
+                        $head[$i] = $judulKolom !== ''
+                            ? mb_substr($judulKolom, 0, 255)
+                            : $this->namaKolom($i);
+                    }
+
+                    // baris: jumlah sel disamakan dengan jumlah kolom,
+                    // baris yang semua selnya kosong dibuang
                     $rows = [];
                     foreach ((array) ($block['rows'] ?? []) as $row) {
-                        $row = array_values((array) $row);
-                        $a = $teks($row[0] ?? '');
-                        $b = $teks($row[1] ?? '');
-                        if ($a !== '' || $b !== '') {
-                            $rows[] = [$a, $b];
+                        $row  = array_values((array) $row);
+                        $sels = [];
+
+                        for ($i = 0; $i < $jumlahKolom; $i++) {
+                            $sels[] = $teks($row[$i] ?? '');
+                        }
+
+                        if (array_filter($sels, fn ($v) => $v !== '')) {
+                            $rows[] = $sels;
                         }
                     }
+
                     if ($rows) {
                         $hasil[] = [
                             'type' => 'table',
-                            'head' => [$teks($head[0] ?? '') ?: 'Keterangan', $teks($head[1] ?? '') ?: 'Detail'],
+                            'head' => $head,
                             'rows' => $rows,
                         ];
                     }
@@ -221,6 +314,8 @@ class InformasiController extends Controller
        - file baru   : lampiran[i][file]
        - file lama   : lampiran[i][path] (harus ada di lampiran lama)
        - tautan      : lampiran[i][url]
+       Halaman admin sudah tidak mengirim lampiran; bagian ini dipertahankan
+       supaya data lampiran lama tetap bisa dibaca dan dibersihkan.
     ========================================================= */
 
     private function susunLampiran(Request $request, array $lama): array
