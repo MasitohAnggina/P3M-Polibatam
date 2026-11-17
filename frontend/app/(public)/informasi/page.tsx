@@ -82,7 +82,8 @@ type ContentBlock =
   | { type: "p"; text: string }
   | { type: "list"; items: string[] }
   | { type: "link"; items: { label: string; href: string }[] }
-  | { type: "table"; head: string[]; rows: string[][] };
+  | { type: "table"; head: string[]; rows: string[][] }
+  | { type: "image"; images: { src?: string; path?: string }[] };
 
 type InfoFile = { label: string; href: string };
 
@@ -794,6 +795,68 @@ function AnnouncementAgendaSection({
 }
 
 /* =========================================================
+   BARIS GAMBAR DI ISI INFORMASI
+   Gambar tampil sesuai ukuran asli (tidak dipotong).
+   - 1 gambar : ukuran aslinya, dibatasi lebar halaman dan tinggi layar
+   - 2-4 gambar: bersebelahan; lebar tiap gambar mengikuti rasio aslinya
+     (setelah gambar termuat) sehingga tingginya sama dalam satu baris.
+     Di HP: tersusun ke bawah (4 gambar menjadi 2 x 2).
+========================================================= */
+
+function ImageRow({ images, title }: { images: string[]; title: string }) {
+  /* rasio lebar/tinggi tiap gambar, diisi saat gambar selesai dimuat */
+  const [ratios, setRatios] = useState<number[]>(() => images.map(() => 1));
+
+  if (images.length === 1) {
+    return (
+      <div className="flex justify-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={imageUrl(images[0])}
+          alt={`Gambar - ${title}`}
+          decoding="async"
+          className="block h-auto max-h-[85vh] w-auto max-w-full rounded-xl border border-[#D9E2D3] bg-[#F6F9F3]"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`grid gap-3 ${
+        images.length === 4 ? "grid-cols-2" : "grid-cols-1"
+      } sm:flex sm:items-start`}
+    >
+      {images.map((src, i) => (
+        <div
+          key={i}
+          style={{ flex: `${ratios[i] ?? 1} 1 0%` }}
+          className="min-w-0 overflow-hidden rounded-xl border border-[#D9E2D3] bg-[#F6F9F3]"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={imageUrl(src)}
+            alt={`Gambar ${i + 1} - ${title}`}
+            decoding="async"
+            onLoad={(e) => {
+              const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+              if (!w || !h) return;
+
+              setRatios((current) =>
+                current[i] === w / h
+                  ? current
+                  : current.map((r, j) => (j === i ? w / h : r))
+              );
+            }}
+            className="block h-auto w-full"
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* =========================================================
    TAMPILAN DETAIL INFORMASI
    Dibuka dari kartu di daftar: /informasi#detail-<slug>
 ========================================================= */
@@ -932,6 +995,18 @@ function InformationDetail({
                             ))}
                           </ul>
                         );
+                      }
+
+                      if (block.type === "image") {
+                        /* satu blok = satu baris: 1 sampai 4 gambar bersebelahan */
+                        const images = block.images
+                          .map((img) => img.src || img.path || "")
+                          .filter(Boolean)
+                          .slice(0, 4);
+
+                        if (images.length === 0) return null;
+
+                        return <ImageRow key={index} images={images} title={item.title} />;
                       }
 
                       if (block.type === "table") {

@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Eye,
   FileImage,
+  ImagePlus,
   Info,
   Link2,
   List as ListIcon,
@@ -50,6 +51,12 @@ import {
    sebagai { type: "table", head: string[], rows: string[][] }.
    Data lama dengan 2 kolom tetap valid.
 
+   GAMBAR DI DALAM ISI: blok "Gambar". Satu blok = satu baris gambar,
+   isinya 1 sampai 4 gambar bersebelahan. Untuk
+   gambar di baris berikutnya, tambahkan blok Gambar baru di bawahnya.
+   File dikirim sebagai isi_gambar[<id>] dan blok isi memakai
+   { type: "image", images: [{ upload: "<id>" } | { path: "..." }] }.
+
    GAMBAR: opsional. Kalau tidak ada gambar, halaman detail publik
    tidak menampilkan bagian foto sama sekali (langsung ke judul).
 
@@ -63,7 +70,8 @@ import {
    Field multipart saat simpan:
    judul, kategori, tanggal (YYYY-MM-DD), penulis (opsional),
    isi (JSON string berisi blok), gambar (gambar apa saja, opsional),
-   hapus_gambar (1 = hapus gambar lama).
+   hapus_gambar (1 = hapus gambar lama),
+   isi_gambar[<id>] (file gambar baru untuk blok Gambar).
    Lampiran tidak lagi dikirim dari admin (gunakan blok Tautan).
 ========================================================= */
 
@@ -150,14 +158,37 @@ type ApiBlock =
   | { type: "p"; text: string }
   | { type: "list"; items: string[] }
   | { type: "link"; items: { label: string; href: string }[] }
-  | { type: "table"; head: string[]; rows: string[][] };
+  | { type: "table"; head: string[]; rows: string[][] }
+  | { type: "image"; images: ApiImageItem[] };
+
+/* Gambar di blok Gambar.
+   - dari server : src (URL lengkap) + path (lokasi file di storage)
+   - dikirim     : path (gambar lama) atau upload (id file baru) */
+type ApiImageItem = { src?: string; path?: string; upload?: string };
+
+/* Gambar di editor: src = URL tampilan (URL server atau blob: untuk file baru),
+   path = lokasi file lama di server, file = file baru yang dipilih. */
+type EditorImage = { id: string; src: string; path: string; file: File | null };
+
+/* Satu baris gambar: 1 sampai 4 gambar bersebelahan */
+const MAX_IMAGES_PER_ROW = 4;
+
+/* Kolom grid sesuai jumlah gambar di satu baris.
+   Ditulis utuh supaya terbaca oleh Tailwind. Di HP, 4 gambar jadi 2x2. */
+const IMAGE_GRID_COLS: Record<number, string> = {
+  1: "grid-cols-1",
+  2: "grid-cols-1 sm:grid-cols-2",
+  3: "grid-cols-1 sm:grid-cols-3",
+  4: "grid-cols-2 sm:grid-cols-4",
+};
 
 /* Blok di editor. Daftar poin disimpan sebagai teks (satu poin per baris) */
 type Block =
   | { id: string; type: "p"; text: string }
   | { id: string; type: "list"; items: string }
   | { id: string; type: "link"; items: { label: string; url: string }[] }
-  | { id: string; type: "table"; head: string[]; rows: string[][] };
+  | { id: string; type: "table"; head: string[]; rows: string[][] }
+  | { id: string; type: "image"; images: EditorImage[] };
 
 type Information = {
   id: number;
@@ -257,6 +288,22 @@ function blocksFromApi(blocks: ApiBlock[] | null): Block[] {
       };
     }
 
+    if (block.type === "image") {
+      return {
+        id: newId("b"),
+        type: "image",
+        images: (block.images ?? [])
+          .slice(0, MAX_IMAGES_PER_ROW)
+          .map((img) => ({
+            id: newId("i"),
+            src: fileUrl(img.src || img.path),
+            path: img.path ?? "",
+            file: null,
+          }))
+          .filter((img) => img.src !== ""),
+      };
+    }
+
     if (block.type === "table") {
       const head = block.head.length > 0 ? [...block.head] : ["", ""];
 
@@ -301,6 +348,17 @@ function blocksToApi(blocks: Block[]): ApiBlock[] {
           (item): item is { label: string; href: string } => item !== null
         );
       if (items.length) result.push({ type: "link", items });
+    } else if (block.type === "image") {
+      const images = block.images
+        .filter((img) => img.file || img.path)
+        .slice(0, MAX_IMAGES_PER_ROW)
+        .map((img) => ({
+          src: img.src,
+          path: img.file ? undefined : img.path,
+          upload: img.file ? img.id : undefined,
+        }));
+
+      if (images.length) result.push({ type: "image", images });
     } else {
       const cols = block.head.length;
 
@@ -323,6 +381,27 @@ function blocksToApi(blocks: Block[]): ApiBlock[] {
   }
 
   return result;
+}
+
+/* Untuk dikirim ke server: src (URL tampilan / blob:) tidak ikut dikirim */
+function blocksForSubmit(blocks: Block[]): ApiBlock[] {
+  return blocksToApi(blocks).map((block) =>
+    block.type === "image"
+      ? {
+          type: "image",
+          images: block.images.map(({ path, upload }) => ({ path, upload })),
+        }
+      : block
+  );
+}
+
+/* Lepas URL blob: milik gambar baru di blok Gambar */
+function revokeBlockImages(blocks: Block[]) {
+  blocks.forEach((block) => {
+    if (block.type === "image") {
+      block.images.forEach((img) => revokeIfBlob(img.src));
+    }
+  });
 }
 
 function fromApi(item: ApiInformation): Information {
@@ -451,7 +530,16 @@ function buildBody(
   body.append("kategori", form.category);
   body.append("tanggal", form.date);
   body.append("penulis", form.author.trim());
-  body.append("isi", JSON.stringify(blocksToApi(form.blocks)));
+  body.append("isi", JSON.stringify(blocksForSubmit(form.blocks)));
+
+  // file gambar baru di blok Gambar, dicocokkan lewat id
+  form.blocks.forEach((block) => {
+    if (block.type !== "image") return;
+
+    block.images.forEach((img) => {
+      if (img.file) body.append(`isi_gambar[${img.id}]`, img.file);
+    });
+  });
 
   if (image.file) body.append("gambar", image.file);
   if (image.remove && !image.file) body.append("hapus_gambar", "1");
@@ -622,6 +710,7 @@ export default function AdminInformasiPage() {
 
   const closeModal = () => {
     revokeIfBlob(form.image);
+    revokeBlockImages(form.blocks);
     setModal(null);
     setSelectedInformation(null);
     setForm(emptyForm);
@@ -639,7 +728,7 @@ export default function AdminInformasiPage() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modal, saving, form.image]);
+  }, [modal, saving, form.image, form.blocks]);
 
   const openAddModal = () => {
     setSelectedInformation(null);
@@ -1412,8 +1501,9 @@ function Thumb({
 
 /* =========================================================
    EDITOR ISI INFORMASI
-   Empat jenis blok, sama dengan yang ditampilkan halaman publik:
-   paragraf, daftar poin, tautan, dan tabel (kolom dinamis).
+   Lima jenis blok, sama dengan yang ditampilkan halaman publik:
+   paragraf, daftar poin, tautan, tabel (kolom dinamis), dan gambar
+   (1 sampai 4 gambar per baris).
 ========================================================= */
 
 const blockMeta = {
@@ -1421,7 +1511,15 @@ const blockMeta = {
   list: { label: "Daftar Poin", icon: ListIcon },
   link: { label: "Tautan", icon: Link2 },
   table: { label: "Tabel", icon: TableIcon },
+  image: { label: "Gambar", icon: ImagePlus },
 } as const;
+
+const emptyImage = (): EditorImage => ({
+  id: newId("i"),
+  src: "",
+  path: "",
+  file: null,
+});
 
 function BlockEditor({
   blocks,
@@ -1437,7 +1535,12 @@ function BlockEditor({
       )
     );
 
-  const remove = (id: string) => onChange(blocks.filter((b) => b.id !== id));
+  const remove = (id: string) => {
+    const target = blocks.find((b) => b.id === id);
+    if (target) revokeBlockImages([target]);
+
+    onChange(blocks.filter((b) => b.id !== id));
+  };
 
   const move = (index: number, direction: -1 | 1) => {
     const target = index + direction;
@@ -1458,6 +1561,8 @@ function BlockEditor({
       block = { id, type: "list", items: "" };
     } else if (type === "link") {
       block = { id, type: "link", items: [{ label: "", url: "" }] };
+    } else if (type === "image") {
+      block = { id, type: "image", images: [emptyImage()] };
     } else {
       block = {
         id,
@@ -1474,8 +1579,8 @@ function BlockEditor({
     <div className="space-y-3">
       {blocks.length === 0 && (
         <p className="rounded-xl border border-dashed border-[#C9D7CB] bg-[#FAFCFA] px-4 py-5 text-center text-[12px] leading-5 text-[#929C96]">
-          Belum ada isi. Tambahkan paragraf, daftar poin, tautan, atau tabel di
-          bawah. Kalau dikosongkan, halaman publik menampilkan &quot;sedang
+          Belum ada isi. Tambahkan paragraf, daftar poin, tautan, tabel, atau
+          gambar di bawah. Kalau dikosongkan, halaman publik menampilkan &quot;sedang
           disiapkan&quot;.
         </p>
       )}
@@ -1551,6 +1656,13 @@ function BlockEditor({
                 onChange={(patch) => update(block.id, patch)}
               />
             )}
+
+            {block.type === "image" && (
+              <ImageBlockEditor
+                block={block}
+                onChange={(patch) => update(block.id, patch)}
+              />
+            )}
           </div>
         );
       })}
@@ -1572,7 +1684,163 @@ function BlockEditor({
           <Plus size={14} strokeWidth={1.8} />
           Tautan
         </button>
+        <button type="button" onClick={() => add("image")} className={btnSmall}>
+          <Plus size={14} strokeWidth={1.8} />
+          Gambar
+        </button>
       </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   EDITOR BLOK GAMBAR
+   Satu blok = satu baris gambar. Isi 1 gambar (selebar penuh) atau
+   tambahkan gambar di sebelahnya (maksimal 4 per baris). Gambar di
+   baris berikutnya = tambahkan blok Gambar baru di bawahnya.
+========================================================= */
+
+function ImageBlockEditor({
+  block,
+  onChange,
+}: {
+  block: Extract<Block, { type: "image" }>;
+  onChange: (patch: Partial<Extract<Block, { type: "image" }>>) => void;
+}) {
+  const [error, setError] = useState("");
+
+  const setImages = (images: EditorImage[]) => onChange({ images });
+
+  const pick = (id: string, event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.target;
+    const file = input.files?.[0];
+
+    // reset supaya file yang sama bisa dipilih ulang
+    input.value = "";
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setError("File yang dipilih bukan gambar.");
+      return;
+    }
+
+    setError("");
+
+    setImages(
+      block.images.map((img) => {
+        if (img.id !== id) return img;
+
+        revokeIfBlob(img.src);
+        return { ...img, src: URL.createObjectURL(file), path: "", file };
+      })
+    );
+  };
+
+  /* gambar kedua dihapus dari baris; kalau tinggal satu slot, slot dikosongkan */
+  const removeSlot = (id: string) => {
+    const target = block.images.find((img) => img.id === id);
+    if (target) revokeIfBlob(target.src);
+
+    setError("");
+
+    setImages(
+      block.images.length > 1
+        ? block.images.filter((img) => img.id !== id)
+        : [emptyImage()]
+    );
+  };
+
+  const addImage = () => {
+    if (block.images.length >= MAX_IMAGES_PER_ROW) return;
+    setImages([...block.images, emptyImage()]);
+  };
+
+  const pair = block.images.length > 1;
+
+  return (
+    <div className="space-y-2">
+      <div
+        className={`grid gap-3 ${
+          IMAGE_GRID_COLS[block.images.length] ?? "grid-cols-1"
+        }`}
+      >
+        {block.images.map((img, index) => (
+          <div
+            key={img.id}
+            className="rounded-xl border border-dashed border-[#C9D7CB] bg-white p-2.5"
+          >
+            <div className="flex min-h-[110px] items-center justify-center overflow-hidden rounded-lg bg-[#EEF3EF]">
+              {img.src ? (
+                // ukuran asli: tidak dipotong, tinggi mengikuti rasio gambar
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={img.src}
+                  alt={`Pratinjau gambar ${index + 1}`}
+                  className="block h-auto max-h-[240px] w-full object-contain"
+                />
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center py-6 text-[#9AA49F]">
+                  <FileImage size={22} strokeWidth={1.5} />
+                  <span className="mt-1 text-[11px]">Belum ada gambar</span>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-2 flex flex-wrap gap-2">
+              <label className={btnSmall}>
+                <Upload size={14} strokeWidth={1.8} />
+                {img.src ? "Ganti" : "Pilih Gambar"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => pick(img.id, e)}
+                  className="hidden"
+                />
+              </label>
+
+              {(img.src || pair) && (
+                <button
+                  type="button"
+                  onClick={() => removeSlot(img.id)}
+                  className={btnSmall}
+                >
+                  <Trash2 size={14} strokeWidth={1.8} />
+                  Hapus
+                </button>
+              )}
+            </div>
+
+            {img.file && (
+              <p className="mt-1.5 truncate text-[11px] text-[#7C8881]">
+                {img.file.name}
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {error && (
+        <p role="alert" className="text-[12px] font-medium text-[#B91C1C]">
+          {error}
+        </p>
+      )}
+
+      {block.images.length < MAX_IMAGES_PER_ROW && (
+        <button type="button" onClick={addImage} className={btnSmall}>
+          <Plus size={14} strokeWidth={1.8} />
+          Tambah gambar di sebelahnya ({block.images.length}/{MAX_IMAGES_PER_ROW})
+        </button>
+      )}
+
+      <p className="text-[11px] leading-5 text-[#9AA49F]">
+        1 gambar tampil selebar penuh. 2 sampai 4 gambar tampil bersebelahan
+        dalam satu baris (di HP: 2 gambar tersusun ke bawah, 3 gambar ke bawah,
+        4 gambar menjadi 2 x 2). Untuk gambar di baris berikutnya, tambahkan
+        blok Gambar baru di bawah blok ini. Gambar tidak dipotong: tampil
+        sesuai ukuran asli (rasio aslinya), dan gambar yang bersebelahan
+        disamakan tingginya di halaman publik.
+      </p>
     </div>
   );
 }
@@ -1851,6 +2119,31 @@ function BlockPreview({ blocks }: { blocks: Block[] }) {
                 </li>
               ))}
             </ul>
+          );
+        }
+
+        if (block.type === "image") {
+          return (
+            <div
+              key={index}
+              className={`grid items-start gap-2.5 ${
+                IMAGE_GRID_COLS[block.images.length] ?? "grid-cols-1"
+              }`}
+            >
+              {block.images.map((img, i) => (
+                <div
+                  key={i}
+                  className="overflow-hidden rounded-xl border border-[#E3EAE4] bg-[#F6F9F6]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={img.src ?? ""}
+                    alt=""
+                    className="block h-auto w-full"
+                  />
+                </div>
+              ))}
+            </div>
           );
         }
 

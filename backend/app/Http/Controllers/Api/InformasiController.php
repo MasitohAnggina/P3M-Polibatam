@@ -16,6 +16,11 @@ class InformasiController extends Controller
 {
     private const GAMBAR_DIR   = 'informasi/gambar';
     private const LAMPIRAN_DIR = 'informasi/lampiran';
+    private const ISI_GAMBAR_DIR = 'informasi/isi';
+
+    /* Gambar per baris di blok "image" (1 = penuh, 2-4 = bersebelahan).
+       Harus sama dengan MAX_IMAGES_PER_ROW di halaman admin. */
+    private const MAKS_GAMBAR_PER_BARIS = 4;
 
     /* Harus sama dengan pilihan kategori di halaman admin dan publik */
     private const KATEGORI = ['Informasi', 'Kegiatan', 'Penelitian', 'Pengabdian', 'Panduan', 'Pengumuman', 'Agenda'];
@@ -47,7 +52,7 @@ class InformasiController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $this->validasi($request);
-        $isi  = $this->bacaIsi($request);
+        $isi  = $this->bacaIsi($request, []);
 
         $data['isi'] = $isi;
         $data['penulis'] = $this->rapikanTeks($request->input('penulis'));
@@ -66,7 +71,11 @@ class InformasiController extends Controller
     {
         $data = $this->validasi($request);
 
-        $data['isi'] = $this->bacaIsi($request);
+        // gambar di isi: hanya path milik informasi ini yang boleh dipertahankan
+        $isiLama = $informasi->isi ?? [];
+        $isiBaru = $this->bacaIsi($request, $this->pathGambarIsi($isiLama));
+
+        $data['isi'] = $isiBaru;
         $data['penulis'] = $this->rapikanTeks($request->input('penulis'));
 
         /* Lampiran hanya diubah kalau request memang mengirimnya.
@@ -94,6 +103,9 @@ class InformasiController extends Controller
 
         $informasi->update($data);
 
+        // gambar isi yang tidak dipakai lagi dihapus dari disk
+        $this->hapusGambarIsiYangTidakDipakai($isiLama, $isiBaru);
+
         return response()->json(['data' => $this->format($informasi->fresh())]);
     }
 
@@ -101,6 +113,10 @@ class InformasiController extends Controller
     public function destroy(Informasi $informasi): JsonResponse
     {
         $this->hapus($informasi->gambar);
+
+        foreach ($this->pathGambarIsi($informasi->isi ?? []) as $path) {
+            $this->hapus($path);
+        }
 
         foreach ($informasi->lampiran ?? [] as $lampiran) {
             $this->hapus($lampiran['path'] ?? null);
@@ -117,13 +133,17 @@ class InformasiController extends Controller
 
     private function validasi(Request $request): array
     {
-        return $request->validate([
+        $valid = $request->validate([
             'judul'    => ['required', 'string', 'max:500'],
             'kategori' => ['required', 'in:' . implode(',', self::KATEGORI)],
             'tanggal'  => ['required', 'date_format:Y-m-d'],
             'penulis'  => ['nullable', 'string', 'max:255'],
             // Semua jenis gambar diterima, tanpa batas resolusi
             'gambar'   => ['nullable', 'image'],
+
+            // gambar di dalam isi (blok "image"), kuncinya id dari frontend
+            'isi_gambar'   => ['nullable', 'array'],
+            'isi_gambar.*' => ['nullable', 'image'],
 
             'lampiran'              => ['nullable', 'array', 'max:20'],
             'lampiran.*.label'      => ['required', 'string', 'max:255'],
@@ -141,6 +161,8 @@ class InformasiController extends Controller
             'tanggal.date_format' => 'Format tanggal tidak valid.',
             'gambar.image'      => 'File gambar harus berupa gambar.',
             'gambar.uploaded'   => 'Gambar gagal diunggah. Ukuran file melebihi batas server (upload_max_filesize).',
+            'isi_gambar.*.image'    => 'File gambar di isi informasi harus berupa gambar.',
+            'isi_gambar.*.uploaded' => 'Gambar di isi informasi gagal diunggah. Ukuran file melebihi batas server (upload_max_filesize).',
             'lampiran.max'      => 'Lampiran maksimal 20 item.',
             'lampiran.*.label.required' => 'Nama lampiran wajib diisi.',
             'lampiran.*.url.url'        => 'Tautan lampiran harus berupa URL yang valid (https://...).',
@@ -148,6 +170,12 @@ class InformasiController extends Controller
             'lampiran.*.file.max'       => 'Ukuran file lampiran maksimal 20 MB.',
             'lampiran.*.file.uploaded'  => 'File lampiran gagal diunggah. Ukuran file melebihi batas server (upload_max_filesize).',
         ]);
+
+        // file gambar isi diproses di bacaIsi(), bukan kolom tabel:
+        // dibuang supaya tidak ikut masuk ke create()/update() model
+        unset($valid['isi_gambar']);
+
+        return $valid;
     }
 
     private function rapikanTeks(mixed $value): ?string
@@ -184,7 +212,7 @@ class InformasiController extends Controller
     }
 
     /* =========================================================
-       ISI (blok): { type: p | list | link | table }
+       ISI (blok): { type: p | list | link | table | image }
        Frontend mengirim JSON string pada field "isi".
        Blok yang kosong dibuang.
 
@@ -195,9 +223,14 @@ class InformasiController extends Controller
          { type: "table", head: ["...", ...], rows: [["...", ...], ...] }
            Tabel: jumlah kolom dinamis (1 sampai MAKS_KOLOM_TABEL),
            jumlah sel tiap baris selalu sama dengan jumlah kolom.
+         { type: "image", images: [{ path: "..." } | { upload: "<id>" }] }
+           Satu blok = satu baris gambar (1 sampai 4 gambar).
+           - upload : id file baru di field isi_gambar[<id>]
+           - path   : gambar lama (harus ada di isi lama informasi ini)
+           Yang disimpan hanya: { type: "image", images: [{ path }] }
     ========================================================= */
 
-    private function bacaIsi(Request $request): array
+    private function bacaIsi(Request $request, array $pathLama = []): array
     {
         $raw = $request->input('isi');
 
@@ -259,6 +292,42 @@ class InformasiController extends Controller
                     }
                     break;
 
+                case 'image':
+                    $gambar = [];
+
+                    foreach (array_slice((array) ($block['images'] ?? []), 0, self::MAKS_GAMBAR_PER_BARIS) as $item) {
+                        $item = (array) $item;
+
+                        // file baru
+                        $kunci = $item['upload'] ?? null;
+                        if (is_string($kunci) && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $kunci)) {
+                            $file = $request->file('isi_gambar.' . $kunci);
+
+                            if ($file instanceof UploadedFile && $file->isValid()) {
+                                $gambar[] = ['path' => $file->store(self::ISI_GAMBAR_DIR, 'public')];
+                                continue;
+                            }
+
+                            // ada gambar baru yang dirujuk tapi filenya tidak sampai:
+                            // beri tahu admin, jangan dibuang diam-diam
+                            throw ValidationException::withMessages([
+                                'isi' => 'Gambar di isi informasi tidak terkirim ke server. '
+                                    . 'Coba pilih ulang gambarnya, atau periksa batas upload_max_filesize dan post_max_size di PHP.',
+                            ]);
+                        }
+
+                        // gambar lama: hanya path yang memang milik informasi ini
+                        $path = $item['path'] ?? null;
+                        if (is_string($path) && in_array($path, $pathLama, true)) {
+                            $gambar[] = ['path' => $path];
+                        }
+                    }
+
+                    if ($gambar) {
+                        $hasil[] = ['type' => 'image', 'images' => $gambar];
+                    }
+                    break;
+
                 case 'table':
                     // judul kolom: dibatasi MAKS_KOLOM_TABEL, minimal 1 kolom
                     $head = array_slice(
@@ -307,6 +376,55 @@ class InformasiController extends Controller
         }
 
         return $hasil;
+    }
+
+    /* Semua path gambar di blok "image" pada isi */
+    private function pathGambarIsi(array $isi): array
+    {
+        $paths = [];
+
+        foreach ($isi as $block) {
+            if (($block['type'] ?? null) !== 'image') {
+                continue;
+            }
+
+            foreach ((array) ($block['images'] ?? []) as $img) {
+                if (! empty($img['path']) && is_string($img['path'])) {
+                    $paths[] = $img['path'];
+                }
+            }
+        }
+
+        return $paths;
+    }
+
+    private function hapusGambarIsiYangTidakDipakai(array $lama, array $baru): void
+    {
+        $dipakai = $this->pathGambarIsi($baru);
+
+        foreach ($this->pathGambarIsi($lama) as $path) {
+            if (! in_array($path, $dipakai, true)) {
+                $this->hapus($path);
+            }
+        }
+    }
+
+    /* Blok "image": tambahkan src (URL lengkap) untuk ditampilkan */
+    private function formatIsi(array $isi): array
+    {
+        return array_map(function ($block) {
+            if (($block['type'] ?? null) === 'image') {
+                $block['images'] = array_values(array_map(fn ($img) => [
+                    'path' => $img['path'],
+                    'src'  => asset('storage/' . $img['path']),
+                ], array_filter(
+                    (array) ($block['images'] ?? []),
+                    fn ($img) => ! empty($img['path'])
+                )));
+            }
+
+            return $block;
+        }, $isi);
     }
 
     /* =========================================================
@@ -379,7 +497,7 @@ class InformasiController extends Controller
             'kategori' => $item->kategori,
             'tanggal'  => $item->tanggal?->format('Y-m-d'),
             'penulis'  => $item->penulis,
-            'isi'      => $item->isi ?? [],
+            'isi'      => $this->formatIsi($item->isi ?? []),
             'lampiran' => collect($item->lampiran ?? [])->map(fn ($l) => [
                 'label' => $l['label'],
                 'href'  => ! empty($l['path'])

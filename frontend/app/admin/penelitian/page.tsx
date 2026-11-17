@@ -817,23 +817,20 @@ export default function AdminPenelitianPage() {
             SUMMARY PILLS
         ===================================================== */}
 
-        <div className="mb-6 flex flex-wrap gap-2 sm:flex-nowrap">
+        <div className="mb-6 grid grid-cols-1 gap-2 sm:grid-cols-3">
           <SummaryPill
             label="Total"
             value={summary.total}
-            grow={Math.max(summary.total, 1)}
             className="bg-[#2E7D32] text-white"
           />
           <SummaryPill
             label="Program Internal"
             value={summary.internal}
-            grow={Math.max(summary.internal, 1)}
             className="bg-[#A5D6A7] text-[#1B5E20]"
           />
           <SummaryPill
             label="Program Eksternal"
             value={summary.eksternal}
-            grow={Math.max(summary.eksternal, 1)}
             className="bg-[#DDEBDD] text-[#1F5A23]"
           />
         </div>
@@ -1589,21 +1586,21 @@ function TagInput({
 
 /* =========================================================
    SUMMARY PILL
+   Lebar ditentukan oleh grid induk (3 kolom sama lebar),
+   jadi ukurannya tetap sama walaupun angkanya 0.
 ========================================================= */
 
 function SummaryPill({
   label,
   value,
-  grow,
   className = "",
 }: {
   label: string;
   value: number;
-  grow: number;
   className?: string;
 }) {
   return (
-    <div className="min-w-[110px] sm:min-w-0" style={{ flexGrow: grow, flexBasis: 0 }}>
+    <div className="min-w-0">
       <p className="mb-1.5 pl-1 text-[12px] text-[#7A867F]">{label}</p>
 
       <div
