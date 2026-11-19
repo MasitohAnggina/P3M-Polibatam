@@ -368,12 +368,14 @@ function Reveal({
   children,
   delay = 0,
   className = "",
+  threshold = 0.15,
 }: {
   children: ReactNode;
   delay?: number;
   className?: string;
+  threshold?: number;
 }) {
-  const { ref, inView } = useInView<HTMLDivElement>();
+  const { ref, inView } = useInView<HTMLDivElement>(threshold);
 
   return (
     <div
@@ -945,8 +947,8 @@ function InformationDetail({
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           {/* DESKRIPSI: tulisan biasa tanpa kartu */}
           <div className="border-t border-[#D9E2D3] pt-10 md:pt-12">
-            <Reveal>
-              <div className="w-full">
+  <Reveal threshold={0}>
+    <div className="w-full">
                 {item.content && item.content.length > 0 ? (
                   <div className="space-y-4">
                     {item.content.map((block, index) => {

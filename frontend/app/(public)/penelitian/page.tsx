@@ -28,7 +28,6 @@ import {
   HeartPulse,
   Layers,
   ShieldCheck,
-  Tag,
   Users,
   WalletCards,
   Wheat,
@@ -1363,58 +1362,18 @@ function FocusListing({
 
 /* =========================================================
    TAMPILAN DETAIL PENELITIAN
+   Seluruh detail (foto, judul, dan keterangan) berada di SATU
+   kartu, ditulis sebagai teks biasa: label di kiri, isi di kanan.
+   Anggota dan kata kunci ditulis berurutan dipisah koma.
 ========================================================= */
 
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join("")
-    .toUpperCase();
-}
-
-function PanelHeader({
-  icon: Icon,
-  title,
-}: {
-  icon: LucideIcon;
-  title: string;
-}) {
+function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="mb-5 flex items-center gap-3 border-b border-[#D9E2D3] pb-4">
-      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F]">
-        <Icon size={19} strokeWidth={1.8} aria-hidden />
-      </span>
-      <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1F2A1A]">
-        {title}
-      </h2>
-    </div>
-  );
-}
-
-function InfoRow({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex items-start gap-3.5 border-b border-[#E7EDE3] py-4 first:pt-0 last:border-b-0 last:pb-0">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EEF4EA] text-[#31551F]">
-        <Icon size={16} strokeWidth={1.8} aria-hidden />
-      </span>
-
-      <div className="min-w-0">
-        <p className="text-[11.5px] font-medium text-[#5E6B58]">{label}</p>
-        <p className="mt-0.5 text-[13.5px] font-semibold leading-snug text-[#1F2A1A]">
-          {value}
-        </p>
-      </div>
+    <div className="grid gap-1 py-3.5 sm:grid-cols-[190px_1fr] sm:gap-4">
+      <dt className="font-medium text-[#5E6B58]">{label}</dt>
+      <dd className="break-words font-medium leading-[1.8] text-[#1F2A1A]">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -1439,35 +1398,31 @@ function ResearchDetail({
     )
     .slice(0, 3);
 
-  const team = [
-    { name: research.leader, role: "Ketua Pengusul" },
-    ...research.members.map((name) => ({ name, role: "Anggota" })),
-  ];
-
   return (
-    <>
-      {/* FOTO BESAR (selebar konten, sama dengan lebar bagian isi di bawahnya)
-          Rasio 16:9, minimal 1920 x 1080 px, PNG atau JPG.
-          Hanya tampil kalau penelitian punya gambar. */}
-      <section className="bg-white pt-8 md:pt-10">
-        <div className="mx-auto max-w-[1120px] px-5 md:px-7">
-          <button
-            type="button"
-            onClick={onBack}
-            className="group inline-flex items-center gap-2 rounded-lg text-[13px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
-          >
-            <ArrowLeft
-              size={15}
-              strokeWidth={2}
-              aria-hidden
-              className="transition-transform duration-300 group-hover:-translate-x-1"
-            />
-            Kembali ke Daftar Penelitian
-          </button>
+    <section className="bg-white pb-14 pt-8 md:pb-20 md:pt-10">
+      <div className="mx-auto max-w-[1120px] px-5 md:px-7">
+        {/* TOMBOL KEMBALI */}
+        <button
+          type="button"
+          onClick={onBack}
+          className="group inline-flex items-center gap-2 rounded-lg text-[13px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
+        >
+          <ArrowLeft
+            size={15}
+            strokeWidth={2}
+            aria-hidden
+            className="transition-transform duration-300 group-hover:-translate-x-1"
+          />
+          Kembali ke Daftar Penelitian
+        </button>
 
-          {research.image && (
-            <Reveal className="mt-5">
-              <div className="relative aspect-[16/9] max-h-[420px] w-full overflow-hidden rounded-2xl border border-[#D9E2D3] bg-[#EEF4EA] shadow-[0_8px_30px_rgba(31,42,26,0.05)]">
+        {/* SATU KARTU: foto, judul, dan seluruh keterangan */}
+        <Reveal className="mt-5">
+          <article className="overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white shadow-[0_8px_30px_rgba(31,42,26,0.05)]">
+            {/* FOTO (16:9), hanya jika ada.
+                Rasio 16:9, minimal 1920 x 1080 px, PNG atau JPG. */}
+            {research.image && (
+              <div className="relative aspect-[16/9] max-h-[420px] w-full overflow-hidden bg-[#EEF4EA]">
                 <Image
                   src={research.image}
                   unoptimized
@@ -1479,189 +1434,125 @@ function ResearchDetail({
                   className="object-cover"
                 />
               </div>
-            </Reveal>
-          )}
+            )}
 
-          {/* JUDUL DAN INFORMASI RINGKAS (di bawah foto) */}
-          <Reveal delay={80} className={research.image ? "mt-8" : "mt-6"}>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="rounded-lg bg-[#31551F] px-3 py-1 text-[11.5px] font-semibold text-white">
-                {research.group}
-              </span>
+            <div className="p-6 md:p-8">
+              {/* LABEL + JUDUL */}
+              <div className="flex flex-wrap items-center gap-3">
+                {research.group && (
+                  <span className="rounded-lg bg-[#31551F] px-3 py-1 text-[11.5px] font-semibold text-white">
+                    {research.group}
+                  </span>
+                )}
 
-              <span className="rounded-lg bg-[#EEF4EA] px-3 py-1 text-[11.5px] font-semibold text-[#3F6B28]">
-                {research.program}
-              </span>
+                <span className="rounded-lg bg-[#EEF4EA] px-3 py-1 text-[11.5px] font-semibold text-[#3F6B28]">
+                  {research.program}
+                </span>
 
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#5E6B58]">
-                <CalendarDays size={14} strokeWidth={2} aria-hidden />
-                {research.year}
-              </span>
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#5E6B58]">
+                  <CalendarDays size={14} strokeWidth={2} aria-hidden />
+                  {research.year}
+                </span>
+              </div>
+
+              <h1 className="mt-4 max-w-[900px] text-[19px] font-semibold leading-[1.4] tracking-[-0.015em] text-[#1F2A1A] sm:text-[21px] md:text-[24px]">
+                {research.title}
+              </h1>
+
+              {/* DETAIL (teks biasa, satu baris per keterangan) */}
+              <dl className="mt-6 divide-y divide-[#E7EDE3] border-t border-[#E7EDE3] text-[13.5px]">
+                <DetailRow label="Ketua Pengusul" value={research.leader} />
+
+                {research.members.length > 0 && (
+                  <DetailRow
+                    label="Anggota"
+                    value={research.members.join(", ")}
+                  />
+                )}
+
+                {research.group && (
+                  <DetailRow
+                    label="Kelompok Program"
+                    value={`Program ${research.group}`}
+                  />
+                )}
+
+                <DetailRow label="Skema" value={research.program} />
+
+                <DetailRow label="Tahun" value={research.year} />
+
+                {research.field && (
+                  <DetailRow label="Bidang" value={research.field} />
+                )}
+
+                {research.keywords.length > 0 && (
+                  <DetailRow
+                    label="Kata Kunci"
+                    value={research.keywords.join(", ")}
+                  />
+                )}
+
+                <DetailRow
+                  label="Ringkasan"
+                  value={
+                    research.abstract || "Ringkasan penelitian belum tersedia."
+                  }
+                />
+              </dl>
             </div>
+          </article>
+        </Reveal>
 
-            <h1 className="mt-4 max-w-[900px] text-[19px] font-semibold leading-[1.4] tracking-[-0.015em] text-[#1F2A1A] sm:text-[21px] md:text-[24px]">
-              {research.title}
-            </h1>
+        {/* PENELITIAN LAINNYA */}
+        {others.length > 0 && (
+          <div className="mt-14 border-t border-[#D9E2D3] pt-10 md:mt-16 md:pt-12">
+            <Reveal>
+              <h2 className="text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#31551F] sm:text-[24px]">
+                Penelitian Lainnya
+              </h2>
+            </Reveal>
 
-            <p className="mt-4 text-[13.5px] text-[#5E6B58]">
-              Ketua Pengusul:{" "}
-              <span className="font-semibold text-[#1F2A1A]">
-                {research.leader}
-              </span>
-            </p>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ISI */}
-      <section className="bg-white pb-14 pt-10 md:pb-20 md:pt-12">
-        <div className="mx-auto max-w-[1120px] px-5 md:px-7">
-          <div className="grid gap-6 lg:grid-cols-[1.7fr_1fr] lg:gap-8">
-            {/* KOLOM KIRI */}
-            <div className="space-y-6">
-              <Reveal delay={80}>
-                <div className="rounded-2xl border border-[#D9E2D3] bg-white p-6 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-8">
-                  <PanelHeader icon={FileText} title="Ringkasan Penelitian" />
-
-                  <p className="text-[14px] leading-[1.9] text-[#5E6B58]">
-                    {research.abstract || "Ringkasan penelitian belum tersedia."}
-                  </p>
-
-                  {research.keywords.length > 0 && (
-                    <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-[#E7EDE3] pt-5">
-                      <span className="mr-1 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#2F3B2A]">
-                        <Tag size={14} strokeWidth={2} aria-hidden />
-                        Kata kunci:
+            <ul className="mt-6 grid gap-4 md:grid-cols-3">
+              {others.map((item, index) => (
+                <li key={item.id}>
+                  <Reveal delay={index * 90} className="h-full">
+                    <a
+                      href={`${DETAIL_HASH}${encodeURIComponent(item.id)}`}
+                      className="group flex h-full flex-col rounded-2xl border border-[#D9E2D3] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#8DC26F] hover:shadow-[0_14px_32px_rgba(49,85,31,0.10)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
+                    >
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 text-[11px] font-semibold text-[#3F6B28]">
+                          {item.program}
+                        </span>
+                        <span className="text-[11.5px] font-medium text-[#5E6B58]">
+                          {item.year}
+                        </span>
                       </span>
 
-                      {research.keywords.map((keyword) => (
-                        <span
-                          key={keyword}
-                          className="rounded-md bg-[#EEF4EA] px-2.5 py-1 text-[11.5px] font-medium text-[#3F6B28]"
-                        >
-                          {keyword}
+                      <span className="mt-3 line-clamp-3 block text-[14px] font-semibold leading-[1.55] text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]">
+                        {item.title}
+                      </span>
+
+                      <span className="mt-auto flex items-center justify-between gap-3 pt-4">
+                        <span className="truncate text-[12.5px] text-[#5E6B58]">
+                          {item.leader}
                         </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </Reveal>
-
-              <Reveal delay={160}>
-                <div className="rounded-2xl border border-[#D9E2D3] bg-white p-6 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-8">
-                  <PanelHeader icon={Users} title="Tim Peneliti" />
-
-                  <ul>
-                    {team.map((member) => (
-                      <li
-                        key={`${member.role}-${member.name}`}
-                        className="flex items-center gap-4 border-b border-[#E7EDE3] py-3.5 first:pt-0 last:border-b-0 last:pb-0"
-                      >
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#31551F] text-[12.5px] font-semibold text-white">
-                          {getInitials(member.name)}
-                        </span>
-
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[13.5px] font-medium leading-snug text-[#2F3B2A]">
-                            {member.name}
-                          </span>
-                          <span className="mt-0.5 block text-[11.5px] text-[#5E6B58]">
-                            {member.role}
-                          </span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </Reveal>
-            </div>
-
-            {/* KOLOM KANAN */}
-            <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-              <Reveal delay={120}>
-                <div className="rounded-2xl border border-[#D9E2D3] bg-white p-6 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-7">
-                  <PanelHeader icon={Layers} title="Informasi Penelitian" />
-
-                  <div>
-                    <InfoRow
-                      icon={Building2}
-                      label="Kelompok Program"
-                      value={`Program ${research.group}`}
-                    />
-                    <InfoRow
-                      icon={WalletCards}
-                      label="Skema"
-                      value={research.program}
-                    />
-                    <InfoRow
-                      icon={CalendarDays}
-                      label="Tahun"
-                      value={research.year}
-                    />
-                    {research.field && (
-                      <InfoRow
-                        icon={Layers}
-                        label="Bidang"
-                        value={research.field}
-                      />
-                    )}
-                  </div>
-                </div>
-              </Reveal>
-            </aside>
+                        <ChevronRight
+                          size={16}
+                          strokeWidth={2.2}
+                          aria-hidden
+                          className="shrink-0 text-[#31551F] transition-transform duration-300 group-hover:translate-x-1"
+                        />
+                      </span>
+                    </a>
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
           </div>
-
-          {/* PENELITIAN LAINNYA */}
-          {others.length > 0 && (
-            <div className="mt-14 border-t border-[#D9E2D3] pt-10 md:mt-16 md:pt-12">
-              <Reveal>
-                <h2 className="text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#31551F] sm:text-[24px]">
-                  Penelitian Lainnya
-                </h2>
-              </Reveal>
-
-              <ul className="mt-6 grid gap-4 md:grid-cols-3">
-                {others.map((item, index) => (
-                  <li key={item.id}>
-                    <Reveal delay={index * 90} className="h-full">
-                      <a
-                        href={`${DETAIL_HASH}${encodeURIComponent(item.id)}`}
-                        className="group flex h-full flex-col rounded-2xl border border-[#D9E2D3] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#8DC26F] hover:shadow-[0_14px_32px_rgba(49,85,31,0.10)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
-                      >
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 text-[11px] font-semibold text-[#3F6B28]">
-                            {item.program}
-                          </span>
-                          <span className="text-[11.5px] font-medium text-[#5E6B58]">
-                            {item.year}
-                          </span>
-                        </span>
-
-                        <span className="mt-3 line-clamp-3 block text-[14px] font-semibold leading-[1.55] text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]">
-                          {item.title}
-                        </span>
-
-                        <span className="mt-auto flex items-center justify-between gap-3 pt-4">
-                          <span className="truncate text-[12.5px] text-[#5E6B58]">
-                            {item.leader}
-                          </span>
-                          <ChevronRight
-                            size={16}
-                            strokeWidth={2.2}
-                            aria-hidden
-                            className="shrink-0 text-[#31551F] transition-transform duration-300 group-hover:translate-x-1"
-                          />
-                        </span>
-                      </a>
-                    </Reveal>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </section>
-    </>
+        )}
+      </div>
+    </section>
   );
 }
 

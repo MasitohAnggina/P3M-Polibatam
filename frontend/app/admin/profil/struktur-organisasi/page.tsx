@@ -177,6 +177,8 @@ export default function StrukturOrganisasiPage() {
   const [modal, setModal] = useState<ModalType>(null);
   const [form, setForm] = useState<OrganizationMember>(emptyForm);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  // true = foto lama diminta dihapus dari server saat disimpan
+  const [removePhoto, setRemovePhoto] = useState(false);
   const [selectedMember, setSelectedMember] =
     useState<OrganizationMember | null>(null);
 
@@ -246,6 +248,7 @@ export default function StrukturOrganisasiPage() {
     setSelectedMember(null);
     setForm(emptyForm);
     setPhotoFile(null);
+    setRemovePhoto(false);
     setSaveError("");
   };
 
@@ -268,6 +271,7 @@ export default function StrukturOrganisasiPage() {
     setSelectedMember(null);
     setForm({ ...emptyForm, order: nextOrder });
     setPhotoFile(null);
+    setRemovePhoto(false);
     setSaveError("");
     setModal("add");
   };
@@ -276,6 +280,7 @@ export default function StrukturOrganisasiPage() {
     setSelectedMember(member);
     setForm({ ...member });
     setPhotoFile(null);
+    setRemovePhoto(false);
     setSaveError("");
     setModal("edit");
   };
@@ -311,7 +316,20 @@ export default function StrukturOrganisasiPage() {
     if (!file) return;
 
     setPhotoFile(file);
+    setRemovePhoto(false); // memilih foto baru membatalkan permintaan hapus
     updateForm("photo", URL.createObjectURL(file));
+  };
+
+  /* =========================================================
+     HAPUS FOTO (saat edit)
+     Mengosongkan preview dan menandai bahwa foto lama harus
+     dihapus di server ketika data disimpan.
+  ========================================================= */
+
+  const handleRemovePhoto = () => {
+    setPhotoFile(null);
+    setRemovePhoto(true);
+    updateForm("photo", "");
   };
 
   /* =========================================================
@@ -330,6 +348,11 @@ export default function StrukturOrganisasiPage() {
     body.append("urutan", String(form.order));
 
     if (photoFile) body.append("foto", photoFile);
+
+    // minta server menghapus foto lama (hanya saat edit & tidak ada foto baru)
+    if (modal === "edit" && removePhoto && !photoFile) {
+      body.append("hapus_foto", "1");
+    }
 
     // Laravel tidak membaca multipart lewat PUT, jadi pakai POST + _method
     if (modal === "edit") body.append("_method", "PUT");
@@ -621,10 +644,10 @@ export default function StrukturOrganisasiPage() {
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
                   <PersonPhoto photo={form.photo} name={form.name} width={160} />
 
-                  <div className="min-w-0">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#D9E2D3] bg-white px-4 text-[12px] font-medium text-[#31551F] transition hover:bg-[#EEF4EA]">
                       <Upload size={14} strokeWidth={1.8} />
-                      Pilih Foto
+                      {form.photo ? "Ganti Foto" : "Pilih Foto"}
                       <input
                         type="file"
                         accept="image/*"
@@ -632,6 +655,18 @@ export default function StrukturOrganisasiPage() {
                         className="hidden"
                       />
                     </label>
+
+                    {form.photo && (
+                      <button
+                        type="button"
+                        onClick={handleRemovePhoto}
+                        disabled={saving}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#F3C9C9] bg-white px-4 text-[12px] font-medium text-[#DC2626] transition hover:bg-[#FFF1F1] disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Trash2 size={14} strokeWidth={1.8} />
+                        Hapus Foto
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

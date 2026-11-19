@@ -18,11 +18,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copyright,
-  Hash,
-  Layers,
   Search,
-  Users,
-  type LucideIcon,
 } from "lucide-react";
 
 /* =========================================================
@@ -126,16 +122,6 @@ function splitInventors(value: string) {
     .split(";")
     .map((name) => name.trim())
     .filter(Boolean);
-}
-
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join("")
-    .toUpperCase();
 }
 
 /* Lompat langsung tanpa animasi. Karena html memakai
@@ -486,48 +472,18 @@ function HKIRow({ item, number }: { item: HkiItem; number: number }) {
 /* =========================================================
    TAMPILAN DETAIL HKI
    Dibuka dari kartu di daftar: /hki/hki#detail-<nomor permohonan>
+
+   Seluruh detail (foto, judul, informasi, dan inventor) berada di
+   SATU kartu, tidak dipisah per bagian.
 ========================================================= */
 
-function PanelHeader({
-  icon: Icon,
-  title,
-}: {
-  icon: LucideIcon;
-  title: string;
-}) {
+function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="mb-5 flex items-center gap-3 border-b border-[#D9E2D3] pb-4">
-      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F]">
-        <Icon size={19} strokeWidth={1.8} aria-hidden />
-      </span>
-      <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1F2A1A]">
-        {title}
-      </h2>
-    </div>
-  );
-}
-
-function InfoRow({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex items-start gap-3.5 border-b border-[#E7EDE3] py-4 first:pt-0 last:border-b-0 last:pb-0">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EEF4EA] text-[#31551F]">
-        <Icon size={16} strokeWidth={1.8} aria-hidden />
-      </span>
-
-      <div className="min-w-0">
-        <p className="text-[11.5px] font-medium text-[#667360]">{label}</p>
-        <p className="mt-0.5 break-words text-[13.5px] font-semibold leading-snug text-[#1F2A1A]">
-          {value}
-        </p>
-      </div>
+    <div className="grid gap-1 py-3.5 sm:grid-cols-[190px_1fr] sm:gap-4">
+      <dt className="font-medium text-[#667360]">{label}</dt>
+      <dd className="break-words font-medium leading-[1.7] text-[#1F2A1A]">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -550,28 +506,29 @@ function HKIDetail({
     .slice(0, 3);
 
   return (
-    <>
-      {/* TOMBOL KEMBALI, FOTO (jika ada), JUDUL */}
-      <section className="bg-white pt-8 md:pt-10">
-        <div className="mx-auto max-w-[1120px] px-5 md:px-7">
-          <button
-            type="button"
-            onClick={onBack}
-            className="group inline-flex items-center gap-2 rounded-lg text-[13px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
-          >
-            <ArrowLeft
-              size={15}
-              strokeWidth={2}
-              aria-hidden
-              className="transition-transform duration-300 group-hover:-translate-x-1"
-            />
-            Kembali ke Daftar HKI
-          </button>
+    <section className="bg-white pb-14 pt-8 md:pb-20 md:pt-10">
+      <div className="mx-auto max-w-[1120px] px-5 md:px-7">
+        {/* TOMBOL KEMBALI */}
+        <button
+          type="button"
+          onClick={onBack}
+          className="group inline-flex items-center gap-2 rounded-lg text-[13px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
+        >
+          <ArrowLeft
+            size={15}
+            strokeWidth={2}
+            aria-hidden
+            className="transition-transform duration-300 group-hover:-translate-x-1"
+          />
+          Kembali ke Daftar HKI
+        </button>
 
-          {item.image && (
-            <Reveal className="mt-5">
-              {/* FOTO (16:9) */}
-              <div className="relative aspect-[16/9] max-h-[420px] w-full overflow-hidden rounded-2xl border border-[#D9E2D3] bg-[#EEF4EA] shadow-[0_8px_30px_rgba(31,42,26,0.05)]">
+        {/* SATU KARTU: foto, judul, informasi, inventor */}
+        <Reveal className="mt-5">
+          <article className="overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white shadow-[0_8px_30px_rgba(31,42,26,0.05)]">
+            {/* FOTO (16:9), hanya jika ada */}
+            {item.image && (
+              <div className="relative aspect-[16/9] max-h-[420px] w-full overflow-hidden bg-[#EEF4EA]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={item.image}
@@ -579,151 +536,105 @@ function HKIDetail({
                   className="absolute inset-0 h-full w-full object-cover"
                 />
               </div>
-            </Reveal>
-          )}
+            )}
 
-          <Reveal delay={80} className={item.image ? "mt-8" : "mt-6"}>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="rounded-lg bg-[#31551F] px-3 py-1 text-[11.5px] font-semibold text-white">
-                {item.type}
-              </span>
-
-              {item.category && (
-                <span className="rounded-lg bg-[#EEF4EA] px-3 py-1 text-[11.5px] font-semibold text-[#3F6B28]">
-                  {item.category}
+            <div className="p-6 md:p-8">
+              {/* LABEL + JUDUL */}
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="rounded-lg bg-[#31551F] px-3 py-1 text-[11.5px] font-semibold text-white">
+                  {item.type}
                 </span>
-              )}
 
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#667360]">
-                <CalendarDays size={14} strokeWidth={2} aria-hidden />
-                {item.year}
-              </span>
-            </div>
+                {item.category && (
+                  <span className="rounded-lg bg-[#EEF4EA] px-3 py-1 text-[11.5px] font-semibold text-[#3F6B28]">
+                    {item.category}
+                  </span>
+                )}
 
-            <h1 className="mt-4 max-w-[900px] text-[19px] font-semibold leading-[1.4] tracking-[-0.015em] text-[#1F2A1A] sm:text-[21px] md:text-[24px]">
-              {item.title}
-            </h1>
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#667360]">
+                  <CalendarDays size={14} strokeWidth={2} aria-hidden />
+                  {item.year}
+                </span>
+              </div>
 
-            <p className="mt-4 text-[13.5px] text-[#667360]">
-              No. Permohonan:{" "}
-              <span className="font-semibold text-[#1F2A1A]">
-                {item.applicationNumber}
-              </span>
-            </p>
-          </Reveal>
-        </div>
-      </section>
+              <h1 className="mt-4 max-w-[900px] text-[19px] font-semibold leading-[1.4] tracking-[-0.015em] text-[#1F2A1A] sm:text-[21px] md:text-[24px]">
+                {item.title}
+              </h1>
 
-      {/* ISI */}
-      <section className="bg-white pb-14 pt-10 md:pb-20 md:pt-12">
-        <div className="mx-auto max-w-[1120px] px-5 md:px-7">
-          <div className="grid gap-6 border-t border-[#D9E2D3] pt-10 lg:grid-cols-[1.7fr_1fr] lg:gap-8 md:pt-12">
-            {/* KOLOM KIRI: INVENTOR */}
-            <Reveal>
-              <div className="rounded-2xl border border-[#D9E2D3] bg-white p-6 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-8">
-                <PanelHeader
-                  icon={Users}
-                  title={`Inventor / Pencipta (${inventors.length})`}
+              {/* DETAIL (teks biasa, satu baris per keterangan) */}
+              <dl className="mt-6 divide-y divide-[#E7EDE3] border-t border-[#E7EDE3] text-[13.5px]">
+                <DetailRow label="Jenis HKI" value={item.type} />
+
+                {item.category && (
+                  <DetailRow label="Kategori" value={item.category} />
+                )}
+
+                <DetailRow label="Tahun" value={item.year} />
+
+                <DetailRow
+                  label="No. Permohonan"
+                  value={item.applicationNumber}
                 />
 
-                <ul>
-                  {inventors.map((name, index) => (
-                    <li
-                      key={`${name}-${index}`}
-                      className="flex items-center gap-4 border-b border-[#E7EDE3] py-3.5 first:pt-0 last:border-b-0 last:pb-0"
-                    >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#31551F] text-[12.5px] font-semibold text-white">
-                        {getInitials(name)}
-                      </span>
+                <DetailRow
+                  label="Inventor / Pencipta"
+                  value={inventors.join(", ")}
+                />
+              </dl>
+            </div>
+          </article>
+        </Reveal>
 
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[13.5px] font-medium leading-snug text-[#2F3B2A]">
-                          {name}
-                        </span>
-                        <span className="mt-0.5 block text-[11.5px] text-[#667360]">
-                          {index === 0 ? "Inventor utama" : "Anggota"}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+        {/* HKI LAINNYA */}
+        {others.length > 0 && (
+          <div className="mt-14 border-t border-[#D9E2D3] pt-10 md:mt-16 md:pt-12">
+            <Reveal>
+              <h2 className="text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#31551F] sm:text-[24px]">
+                HKI Lainnya
+              </h2>
             </Reveal>
 
-            {/* KOLOM KANAN: INFORMASI */}
-            <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-              <Reveal delay={120}>
-                <div className="rounded-2xl border border-[#D9E2D3] bg-white p-6 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-7">
-                  <PanelHeader icon={Layers} title="Informasi HKI" />
+            <ul className="mt-6 grid gap-4 md:grid-cols-3">
+              {others.map((other, index) => (
+                <li key={other.applicationNumber}>
+                  <Reveal delay={index * 90} className="h-full">
+                    <a
+                      href={detailHref(other)}
+                      className="group flex h-full flex-col rounded-2xl border border-[#D9E2D3] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#8DC26F] hover:shadow-[0_14px_32px_rgba(49,85,31,0.10)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
+                    >
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 text-[11px] font-semibold text-[#3F6B28]">
+                          {other.type}
+                        </span>
+                        <span className="text-[11.5px] font-medium text-[#667360]">
+                          {other.year}
+                        </span>
+                      </span>
 
-                  <div>
-                    <InfoRow icon={Copyright} label="Jenis HKI" value={item.type} />
-                    {item.category && (
-                      <InfoRow icon={Layers} label="Kategori" value={item.category} />
-                    )}
-                    <InfoRow icon={CalendarDays} label="Tahun" value={item.year} />
-                    <InfoRow
-                      icon={Hash}
-                      label="No. Permohonan"
-                      value={item.applicationNumber}
-                    />
-                  </div>
-                </div>
-              </Reveal>
-            </aside>
+                      <span className="mt-3 line-clamp-3 block text-[14px] font-semibold leading-[1.55] text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]">
+                        {other.title}
+                      </span>
+
+                      <span className="mt-auto flex items-center justify-between gap-3 pt-4">
+                        <span className="truncate text-[12.5px] text-[#667360]">
+                          {other.applicationNumber}
+                        </span>
+                        <ChevronRight
+                          size={16}
+                          strokeWidth={2.2}
+                          aria-hidden
+                          className="shrink-0 text-[#31551F] transition-transform duration-300 group-hover:translate-x-1"
+                        />
+                      </span>
+                    </a>
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
           </div>
-
-          {/* HKI LAINNYA */}
-          {others.length > 0 && (
-            <div className="mt-14 border-t border-[#D9E2D3] pt-10 md:mt-16 md:pt-12">
-              <Reveal>
-                <h2 className="text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#31551F] sm:text-[24px]">
-                  HKI Lainnya
-                </h2>
-              </Reveal>
-
-              <ul className="mt-6 grid gap-4 md:grid-cols-3">
-                {others.map((other, index) => (
-                  <li key={other.applicationNumber}>
-                    <Reveal delay={index * 90} className="h-full">
-                      <a
-                        href={detailHref(other)}
-                        className="group flex h-full flex-col rounded-2xl border border-[#D9E2D3] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#8DC26F] hover:shadow-[0_14px_32px_rgba(49,85,31,0.10)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
-                      >
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 text-[11px] font-semibold text-[#3F6B28]">
-                            {other.type}
-                          </span>
-                          <span className="text-[11.5px] font-medium text-[#667360]">
-                            {other.year}
-                          </span>
-                        </span>
-
-                        <span className="mt-3 line-clamp-3 block text-[14px] font-semibold leading-[1.55] text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]">
-                          {other.title}
-                        </span>
-
-                        <span className="mt-auto flex items-center justify-between gap-3 pt-4">
-                          <span className="truncate text-[12.5px] text-[#667360]">
-                            {other.applicationNumber}
-                          </span>
-                          <ChevronRight
-                            size={16}
-                            strokeWidth={2.2}
-                            aria-hidden
-                            className="shrink-0 text-[#31551F] transition-transform duration-300 group-hover:translate-x-1"
-                          />
-                        </span>
-                      </a>
-                    </Reveal>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </section>
-    </>
+        )}
+      </div>
+    </section>
   );
 }
 

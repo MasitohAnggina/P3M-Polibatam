@@ -214,7 +214,7 @@ export default function Footer() {
                   </div>
 
                   <span className="text-[12.5px] text-[#F5F1DE]/75">
-                    PM Polibatam
+                    P3M Polibatam
                   </span>
 
                 </div>

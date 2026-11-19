@@ -21,6 +21,7 @@ import {
   Phone,
   Target,
   TrendingUp,
+  UserRound,
   Users,
 } from "lucide-react";
 
@@ -694,17 +695,28 @@ export default function ProfilPage() {
                         ke 1280 x 960 px, jadi tidak perlu dioptimasi lagi
                         oleh next/image (unoptimized). */}
                     <div className="relative aspect-[4/3] overflow-hidden bg-[#EEF4EA]">
-                      {person.image && (
-                        <Image
-                          src={person.image}
-                          alt={person.name}
-                          fill
-                          unoptimized
-                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px"
-                          className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                        />
-                      )}
-                    </div>
+  {person.image ? (
+    <Image
+      src={person.image}
+      alt={person.name}
+      fill
+      unoptimized
+      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px"
+      className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+    />
+  ) : (
+    <div
+      className="flex h-full w-full items-center justify-center"
+      aria-hidden
+    >
+      <UserRound
+        size={56}
+        strokeWidth={1.5}
+        className="text-[#31551F]/70 transition-transform duration-500 group-hover:scale-110"
+      />
+    </div>
+  )}
+</div>
 
                     {/* JABATAN & NAMA */}
                     <div className="px-4 pb-5 pt-3.5 text-center">

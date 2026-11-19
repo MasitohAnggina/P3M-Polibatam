@@ -20,13 +20,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  FileText,
-  Layers,
-  Library,
   Search,
-  Tag,
-  Users,
-  type LucideIcon,
 } from "lucide-react";
 
 /* =========================================================
@@ -206,16 +200,6 @@ function parseAuthors(value?: string) {
     names: parts.filter((part) => !isEllipsis(part)),
     hasMore: parts.some(isEllipsis),
   };
-}
-
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join("")
-    .toUpperCase();
 }
 
 /* Lompat langsung tanpa animasi. Karena html memakai
@@ -734,48 +718,19 @@ function PublicationCard({
 /* =========================================================
    TAMPILAN DETAIL PUBLIKASI
    Dibuka dari daftar: /publikasi#detail-<slug>
+
+   Seluruh detail (sampul, judul, dan keterangan) berada di SATU
+   kartu, ditulis sebagai teks biasa: label di kiri, isi di kanan.
+   Nama penulis ditulis berurutan dipisah koma.
 ========================================================= */
 
-function PanelHeader({
-  icon: Icon,
-  title,
-}: {
-  icon: LucideIcon;
-  title: string;
-}) {
+function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="mb-5 flex items-center gap-3 border-b border-[#D9E2D3] pb-4">
-      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F]">
-        <Icon size={19} strokeWidth={1.8} aria-hidden />
-      </span>
-      <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1F2A1A]">
-        {title}
-      </h2>
-    </div>
-  );
-}
-
-function InfoRow({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex items-start gap-3.5 border-b border-[#E7EDE3] py-4 first:pt-0 last:border-b-0 last:pb-0">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EEF4EA] text-[#31551F]">
-        <Icon size={16} strokeWidth={1.8} aria-hidden />
-      </span>
-
-      <div className="min-w-0">
-        <p className="text-[11.5px] font-medium text-[#667360]">{label}</p>
-        <p className="mt-0.5 break-words text-[13.5px] font-semibold leading-snug text-[#1F2A1A]">
-          {value}
-        </p>
-      </div>
+    <div className="grid gap-1 py-3.5 sm:grid-cols-[190px_1fr] sm:gap-4">
+      <dt className="font-medium text-[#667360]">{label}</dt>
+      <dd className="break-words font-medium leading-[1.8] text-[#1F2A1A]">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -802,38 +757,39 @@ function PublicationDetail({
     .slice(0, 3);
 
   return (
-    <>
-      {/* TOMBOL KEMBALI, SAMPUL, JUDUL */}
-      <section className="bg-white pt-8 md:pt-10">
-        <div className="mx-auto max-w-[1120px] px-5 md:px-7">
-          <button
-            type="button"
-            onClick={onBack}
-            className="group inline-flex items-center gap-2 rounded-lg text-[13px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
-          >
-            <ArrowLeft
-              size={15}
-              strokeWidth={2}
-              aria-hidden
-              className="transition-transform duration-300 group-hover:-translate-x-1"
-            />
-            Kembali ke Daftar Publikasi
-          </button>
+    <section className="bg-white pb-14 pt-8 md:pb-20 md:pt-10">
+      <div className="mx-auto max-w-[1120px] px-5 md:px-7">
+        {/* TOMBOL KEMBALI */}
+        <button
+          type="button"
+          onClick={onBack}
+          className="group inline-flex items-center gap-2 rounded-lg text-[13px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
+        >
+          <ArrowLeft
+            size={15}
+            strokeWidth={2}
+            aria-hidden
+            className="transition-transform duration-300 group-hover:-translate-x-1"
+          />
+          Kembali ke Daftar Publikasi
+        </button>
 
-          <Reveal className="mt-6">
-            <div className="grid gap-6 md:grid-cols-[200px_1fr] md:gap-10">
+        {/* SATU KARTU: sampul, judul, dan seluruh keterangan */}
+        <Reveal className="mt-5">
+          <article className="rounded-2xl border border-[#D9E2D3] bg-white p-6 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-8">
+            <div className="grid gap-6 md:grid-cols-[180px_1fr] md:gap-8">
               {/* SAMPUL (portrait 3:4, polos) */}
-              <div className="mx-auto w-[160px] md:mx-0 md:w-[200px]">
+              <div className="mx-auto w-[150px] md:mx-0 md:w-[180px]">
                 <Cover
                   cover={item.cover}
                   title={item.title}
                   label={item.source?.name ?? item.category}
                   year={item.year}
-                  sizes="200px"
+                  sizes="180px"
                 />
               </div>
 
-              {/* JUDUL + RINGKAS */}
+              {/* LABEL + JUDUL */}
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="rounded-lg bg-[#EEF4EA] px-3 py-1 text-[11.5px] font-semibold text-[#31551F]">
@@ -855,190 +811,104 @@ function PublicationDetail({
                 <h1 className="mt-4 max-w-[900px] text-[19px] font-semibold leading-[1.4] tracking-[-0.015em] text-[#1F2A1A] sm:text-[21px] md:text-[24px]">
                   {item.title}
                 </h1>
-
-                {item.authors && (
-                  <p className="mt-4 text-[13.5px] leading-[1.7] text-[#667360]">
-                    Penulis:{" "}
-                    <span className="font-semibold text-[#1F2A1A]">
-                      {names.join(", ")}
-                      {hasMore ? ", dan lainnya" : ""}
-                    </span>
-                  </p>
-                )}
-
-                {item.source && (
-                  <p className="mt-1.5 text-[13.5px] leading-[1.7] text-[#667360]">
-                    Sumber:{" "}
-                    <span className="font-semibold text-[#1F2A1A]">
-                      {item.source.name}
-                    </span>
-                  </p>
-                )}
-
-                {item.href && (
-                  <a
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`${linkClass} mt-4`}
-                  >
-                    Buka Tautan
-                    <ArrowUpRight size={14} strokeWidth={2} aria-hidden />
-                    <span className="sr-only"> (membuka tab baru)</span>
-                  </a>
-                )}
               </div>
             </div>
-          </Reveal>
-        </div>
-      </section>
 
-      {/* ISI */}
-      <section className="bg-white pb-14 pt-10 md:pb-20 md:pt-12">
-        <div className="mx-auto max-w-[1120px] px-5 md:px-7">
-          <div className="grid gap-6 border-t border-[#D9E2D3] pt-10 md:pt-12 lg:grid-cols-[1.7fr_1fr] lg:gap-8">
-            {/* KOLOM KIRI */}
-            <div className="space-y-6">
-              {item.description && (
-                <Reveal>
-                  <div className="rounded-2xl border border-[#D9E2D3] bg-white p-6 md:p-8">
-                    <PanelHeader icon={FileText} title="Ringkasan" />
-
-                    <p className="text-[14px] leading-[1.9] text-[#667360]">
-                      {item.description}
-                    </p>
-                  </div>
-                </Reveal>
-              )}
-
+            {/* DETAIL (teks biasa, satu baris per keterangan) */}
+            <dl className="mt-6 divide-y divide-[#E7EDE3] border-t border-[#E7EDE3] text-[13.5px]">
               {names.length > 0 && (
-                <Reveal delay={80}>
-                  <div className="rounded-2xl border border-[#D9E2D3] bg-white p-6 md:p-8">
-                    <PanelHeader
-                      icon={Users}
-                      title={`Penulis (${names.length}${hasMore ? "+" : ""})`}
-                    />
-
-                    <ul>
-                      {names.map((name, index) => (
-                        <li
-                          key={`${name}-${index}`}
-                          className="flex items-center gap-4 border-b border-[#E7EDE3] py-3.5 first:pt-0 last:border-b-0 last:pb-0"
-                        >
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#31551F] text-[12.5px] font-semibold text-white">
-                            {getInitials(name)}
-                          </span>
-
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-[13.5px] font-medium leading-snug text-[#2F3B2A]">
-                              {name}
-                            </span>
-                            <span className="mt-0.5 block text-[11.5px] text-[#667360]">
-                              {index === 0 ? "Penulis utama" : "Anggota"}
-                            </span>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    {hasMore && (
-                      <p className="mt-4 border-t border-[#E7EDE3] pt-4 text-[12.5px] text-[#667360]">
-                        Masih ada penulis lain yang belum ditampilkan.
-                      </p>
-                    )}
-                  </div>
-                </Reveal>
+                <DetailRow
+                  label="Penulis"
+                  value={`${names.join(", ")}${hasMore ? ", dan lainnya" : ""}`}
+                />
               )}
-            </div>
 
-            {/* KOLOM KANAN */}
-            <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-              <Reveal delay={120}>
-                <div className="rounded-2xl border border-[#D9E2D3] bg-white p-6 md:p-7">
-                  <PanelHeader icon={Layers} title="Informasi Publikasi" />
+              <DetailRow label="Jenis Publikasi" value={item.category} />
 
-                  <div>
-                    <InfoRow
-                      icon={Layers}
-                      label="Jenis Publikasi"
-                      value={item.category}
-                    />
-                    {item.index && (
-                      <InfoRow icon={Tag} label="Indeks" value={item.index} />
-                    )}
-                    <InfoRow
-                      icon={CalendarDays}
-                      label="Tahun"
-                      value={item.year}
-                    />
-                    {item.source && (
-                      <InfoRow
-                        icon={Library}
-                        label="Sumber"
-                        value={item.source.name}
-                      />
-                    )}
-                    {item.source?.detail && (
-                      <InfoRow
-                        icon={BookOpen}
-                        label="Rincian"
-                        value={item.source.detail}
-                      />
-                    )}
-                  </div>
-                </div>
-              </Reveal>
-            </aside>
+              {item.index && <DetailRow label="Indeks" value={item.index} />}
+
+              <DetailRow label="Tahun" value={item.year} />
+
+              {item.source && (
+                <DetailRow label="Sumber" value={item.source.name} />
+              )}
+
+              {item.source?.detail && (
+                <DetailRow label="Rincian" value={item.source.detail} />
+              )}
+
+              {item.href && (
+                <DetailRow
+                  label="Tautan"
+                  value={
+                    <a
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={linkClass}
+                    >
+                      Buka Tautan
+                      <ArrowUpRight size={14} strokeWidth={2} aria-hidden />
+                      <span className="sr-only"> (membuka tab baru)</span>
+                    </a>
+                  }
+                />
+              )}
+
+              {item.description && (
+                <DetailRow label="Ringkasan" value={item.description} />
+              )}
+            </dl>
+          </article>
+        </Reveal>
+
+        {/* PUBLIKASI LAINNYA */}
+        {others.length > 0 && (
+          <div className="mt-14 border-t border-[#D9E2D3] pt-10 md:mt-16 md:pt-12">
+            <Reveal>
+              <h2 className="text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#31551F] sm:text-[24px]">
+                Publikasi Lainnya
+              </h2>
+            </Reveal>
+
+            <ul className="mt-6 grid gap-4 md:grid-cols-3">
+              {others.map((other, index) => (
+                <li key={getId(other)}>
+                  <Reveal delay={index * 90} className="h-full">
+                    <a
+                      href={getDetailHash(other)}
+                      className="group flex h-full flex-col rounded-2xl border border-[#D9E2D3] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#8DC26F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
+                    >
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 text-[11px] font-semibold text-[#3F6B28]">
+                          {other.category}
+                        </span>
+                        <span className="text-[11.5px] font-medium text-[#667360]">
+                          {other.year}
+                        </span>
+                      </span>
+
+                      <span className="mt-3 line-clamp-3 block text-[14px] font-semibold leading-[1.55] text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]">
+                        {other.title}
+                      </span>
+
+                      <span className="mt-auto flex justify-end pt-4">
+                        <ChevronRight
+                          size={16}
+                          strokeWidth={2.2}
+                          aria-hidden
+                          className="text-[#31551F] transition-transform duration-300 group-hover:translate-x-1"
+                        />
+                      </span>
+                    </a>
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
           </div>
-
-          {/* PUBLIKASI LAINNYA */}
-          {others.length > 0 && (
-            <div className="mt-14 border-t border-[#D9E2D3] pt-10 md:mt-16 md:pt-12">
-              <Reveal>
-                <h2 className="text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#31551F] sm:text-[24px]">
-                  Publikasi Lainnya
-                </h2>
-              </Reveal>
-
-              <ul className="mt-6 grid gap-4 md:grid-cols-3">
-                {others.map((other, index) => (
-                  <li key={getId(other)}>
-                    <Reveal delay={index * 90} className="h-full">
-                      <a
-                        href={getDetailHash(other)}
-                        className="group flex h-full flex-col rounded-2xl border border-[#D9E2D3] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#8DC26F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
-                      >
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 text-[11px] font-semibold text-[#3F6B28]">
-                            {other.category}
-                          </span>
-                          <span className="text-[11.5px] font-medium text-[#667360]">
-                            {other.year}
-                          </span>
-                        </span>
-
-                        <span className="mt-3 line-clamp-3 block text-[14px] font-semibold leading-[1.55] text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]">
-                          {other.title}
-                        </span>
-
-                        <span className="mt-auto flex justify-end pt-4">
-                          <ChevronRight
-                            size={16}
-                            strokeWidth={2.2}
-                            aria-hidden
-                            className="text-[#31551F] transition-transform duration-300 group-hover:translate-x-1"
-                          />
-                        </span>
-                      </a>
-                    </Reveal>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </section>
-    </>
+        )}
+      </div>
+    </section>
   );
 }
 

@@ -40,7 +40,7 @@ class StrukturOrganisasiController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $this->validasi($request);
-        unset($data['foto']);
+        unset($data['foto'], $data['hapus_foto']);
 
         $data['urutan'] = $data['urutan']
             ?? ((int) StrukturOrganisasi::max('urutan') + 1);
@@ -58,15 +58,20 @@ class StrukturOrganisasiController extends Controller
     public function update(Request $request, StrukturOrganisasi $strukturOrganisasi): JsonResponse
     {
         $data = $this->validasi($request);
-        unset($data['foto']);
+        unset($data['foto'], $data['hapus_foto']); // bukan kolom database
 
         if (!isset($data['urutan'])) {
             unset($data['urutan']);
         }
 
         if ($request->hasFile('foto')) {
+            // Foto baru: hapus file lama lalu simpan yang baru
             $this->hapusFoto($strukturOrganisasi->foto);
             $data['foto'] = $this->simpanFoto($request->file('foto'));
+        } elseif ($request->boolean('hapus_foto')) {
+            // Hapus foto tanpa pengganti
+            $this->hapusFoto($strukturOrganisasi->foto);
+            $data['foto'] = null;
         }
 
         $strukturOrganisasi->update($data);
@@ -90,17 +95,20 @@ class StrukturOrganisasiController extends Controller
     private function validasi(Request $request): array
     {
         return $request->validate([
-            'jabatan' => ['required', 'string', 'max:150'],
-            'nama'    => ['required', 'string', 'max:255'],
-            'urutan'  => ['nullable', 'integer', 'min:1'],
+            'jabatan'    => ['required', 'string', 'max:150'],
+            'nama'       => ['required', 'string', 'max:255'],
+            'urutan'     => ['nullable', 'integer', 'min:1'],
             // Tanpa batas ukuran/resolusi, hanya harus berupa gambar
-            'foto'    => ['nullable', 'image'],
+            'foto'       => ['nullable', 'image'],
+            // Penanda dari frontend: hapus foto lama tanpa pengganti
+            'hapus_foto' => ['nullable', 'boolean'],
         ], [
-            'jabatan.required' => 'Jabatan wajib diisi.',
-            'nama.required'    => 'Nama lengkap wajib diisi.',
-            'urutan.integer'   => 'Urutan harus berupa angka.',
-            'urutan.min'       => 'Urutan minimal 1.',
-            'foto.image'       => 'File foto harus berupa gambar.',
+            'jabatan.required'   => 'Jabatan wajib diisi.',
+            'nama.required'      => 'Nama lengkap wajib diisi.',
+            'urutan.integer'     => 'Urutan harus berupa angka.',
+            'urutan.min'         => 'Urutan minimal 1.',
+            'foto.image'         => 'File foto harus berupa gambar.',
+            'hapus_foto.boolean' => 'Nilai hapus foto tidak valid.',
         ]);
     }
 
