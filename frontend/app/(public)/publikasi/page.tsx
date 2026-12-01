@@ -70,7 +70,8 @@ const ITEMS_PER_PAGE = 3;
    Tampilannya sederhana seperti daftar jurnal di situs Polibatam:
    sampul polos (tanpa bayangan) di kiri; di kanan judul sebagai
    tautan, info singkat, ringkasan, dan tautan "Lihat Detail".
-   Antar publikasi dipisah garis tipis, tanpa kotak kartu.
+   Seluruh daftar dibingkai garis tipis dan antar publikasi dipisah
+   garis; jarak isi mengikuti contoh daftar jurnal.
 ========================================================= */
 
 /* =========================================================
@@ -606,8 +607,8 @@ function Cover({
    BARIS PUBLIKASI
    Gaya daftar jurnal di situs Polibatam: sampul polos di kiri;
    di kanan judul (tautan), info singkat, ringkasan, dan tautan
-   di bawahnya. Tanpa kotak kartu dan tanpa bayangan; antar
-   publikasi dipisah garis tipis dari daftar di luarnya.
+   di bawahnya. Tanpa bayangan; bingkai dan garis pemisah dibuat
+   oleh daftar di luarnya.
 ========================================================= */
 
 const linkClass =
@@ -623,25 +624,25 @@ function PublicationCard({
   const detailHref = getDetailHash(item);
 
   return (
-    <article className="flex gap-4 py-6 sm:gap-5 md:gap-6 md:py-7">
+    <article className="flex items-start gap-4 px-4 pb-6 pt-5 sm:gap-[30px] sm:px-7 md:pb-10">
       {/* SAMPUL (polos) */}
       <a
         href={detailHref}
         tabIndex={-1}
         aria-hidden
-        className="block w-[88px] shrink-0 sm:w-[112px] md:w-[128px]"
+        className="block w-[88px] shrink-0 sm:w-[140px] md:w-[170px]"
       >
         <Cover
           cover={item.cover}
           title={item.title}
           label={item.source?.name ?? category}
           year={item.year}
-          sizes="128px"
+          sizes="170px"
         />
       </a>
 
       {/* ISI */}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 max-w-[620px] flex-1 sm:pt-2.5">
         {/* JUDUL (tautan) */}
         <h4 className="text-[15px] font-semibold leading-[1.5] md:text-[16px]">
           <a
@@ -653,7 +654,7 @@ function PublicationCard({
         </h4>
 
         {/* INFO SINGKAT: kategori, indeks, tahun */}
-        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] leading-[1.6] text-[#667360]">
+        <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] leading-[1.6] text-[#667360]">
           <span>{category}</span>
 
           {item.index && (
@@ -676,7 +677,7 @@ function PublicationCard({
         )}
 
         {item.source && (
-          <p className="mt-1 line-clamp-2 text-[13.5px] leading-[1.7] text-[#4A5646]">
+          <p className="mt-2.5 line-clamp-2 text-[13.5px] leading-[1.7] text-[#4A5646]">
             <span className="font-semibold text-[#2F3B2A]">Sumber:</span>{" "}
             {item.source.name}
             {item.source.detail ? `, ${item.source.detail}` : ""}
@@ -691,7 +692,7 @@ function PublicationCard({
         )}
 
         {/* TAUTAN */}
-        <p className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-1.5">
+        <p className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
           <a href={detailHref} className={linkClass}>
             Lihat Detail
             <ArrowRight size={14} strokeWidth={2} aria-hidden />
@@ -1310,8 +1311,8 @@ export default function PublikasiPage() {
                       </div>
                     </Reveal>
 
-                    {/* DAFTAR PUBLIKASI (baris polos, dipisah garis tipis) */}
-                    <ul className="divide-y divide-[#D9E2D3] border-y border-[#D9E2D3]">
+                    {/* DAFTAR PUBLIKASI (berbingkai, dipisah garis tipis) */}
+                    <ul className="divide-y divide-[#D9E2D3] border border-[#D9E2D3]">
                       {visibleItems.map((item, index) => (
                         <li key={`${publication.category}-${getId(item)}`}>
                           <Reveal delay={Math.min(index, 4) * 60}>

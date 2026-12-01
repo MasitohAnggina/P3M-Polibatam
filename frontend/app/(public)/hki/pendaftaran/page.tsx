@@ -71,7 +71,8 @@ const delayStyle = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
    2. Jenis HKI             (5 card)
    3. Ajukan via SIMP3M     (tombol dan jadwal pengajuan)
    4. Tim Pengelola         (TABEL: no, jabatan, nama, jurusan)
-   5. Informasi Terkait HKI (2 card tautan: materi dan panduan)
+   5. Informasi Terkait HKI (3 card tautan: materi, panduan,
+      dan panduan merek)
 
    TIM PENGELOLA
    Datanya ditulis langsung di kode (konstanta TEAM di bawah), TIDAK
@@ -112,6 +113,10 @@ const MATERI_HKI_URL =
 
 const PENDAFTARAN_HKI_URL = "https://linktr.ee/IPLink_SentralAkses";
 
+/* Panduan permohonan merek dari DJKI (tautan yang juga ada di web P2M). */
+const PANDUAN_MEREK_URL =
+  "https://dgip.go.id/unduhan/panduan-permohonan?kategori=merek";
+
 /* ---------------------------------------------------------
    TIM PENGELOLA SENTRA HKI (sesuai SK No. 171/K/PL29/I/2026)
    Urutan tampil = urutan di array ini.
@@ -149,7 +154,7 @@ const TEAM: TeamMember[] = [
     departments: ["Teknik Informatika", "Teknik Elektro"],
   },
   {
-    role: "PIC Paten / Paten Sederhana, dan DTLST",
+    role: "PIC Paten, Paten Sederhana, dan DTLST",
     name: "Mishthafiyatillah",
     departments: ALL_DEPARTMENTS,
   },
@@ -182,7 +187,7 @@ const hkiCategories: InfoItem[] = [
   {
     title: "Hak Kekayaan Industri",
     description:
-      "Meliputi paten, merek, desain industri, dan sejenisnya. Berlaku setelah didaftarkan.",
+      "Meliputi paten, merek, desain industri, dan DTLST. Perlindungannya umumnya diperoleh melalui pendaftaran.",
     icon: Lightbulb,
   },
 ];
@@ -211,7 +216,7 @@ const hkiTypes: InfoItem[] = [
     icon: Tag,
   },
   {
-    title: "Desain Tata Letak Sirkuit Terpadu",
+    title: "Desain Tata Letak Sirkuit Terpadu (DTLST)",
     description: "Rancangan tata letak tiga dimensi sirkuit pada semikonduktor.",
     icon: Cpu,
   },
@@ -220,7 +225,7 @@ const hkiTypes: InfoItem[] = [
 const relatedInfo: LinkItem[] = [
   {
     title: "Materi terkait HKI",
-    description: "Dokumen Materi HKI Polibatam.",
+    description: "Kumpulan materi HKI dari P3M Polibatam.",
     href: MATERI_HKI_URL,
     icon: FileText,
   },
@@ -229,6 +234,12 @@ const relatedInfo: LinkItem[] = [
     description: "Panduan terkait proses pendaftaran HKI.",
     href: PENDAFTARAN_HKI_URL,
     icon: BookOpen,
+  },
+  {
+    title: "Panduan Permohonan Merek",
+    description: "Panduan permohonan merek dari DJKI.",
+    href: PANDUAN_MEREK_URL,
+    icon: Tag,
   },
 ];
 
@@ -581,7 +592,7 @@ export default function PendaftaranHKIPage() {
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle
             eyebrow="Informasi HKI"
-            title="Jenis HKI yang dapat didaftarkan"
+            title="Jenis HKI yang dapat diajukan"
           />
 
           <div className="kartu-grid">
@@ -620,8 +631,8 @@ export default function PendaftaranHKIPage() {
             </h2>
 
             <p className="mt-2.5 text-[14px] leading-[1.7] text-white/80">
-              Pengajuan dibuka hingga tanggal 15 setiap bulan. Pengajuan
-              setelah tanggal 15 diproses pada bulan berikutnya.
+              Pengajuan sampai tanggal 15 diproses pada bulan berjalan.
+              Setelahnya diproses pada bulan berikutnya.
             </p>
 
             {/* link eksternal: pakai <a> biasa, bukan next/link */}
@@ -655,7 +666,7 @@ export default function PendaftaranHKIPage() {
       >
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle
-            eyebrow="Tim Pengelola HKI"
+            eyebrow="Sentra HKI"
             title="Tim Pengelola Sentra HKI Polibatam"
           />
 
@@ -696,7 +707,7 @@ export default function PendaftaranHKIPage() {
                         Nama
                       </th>
                       <th scope="col" className={thClass}>
-                        Jurusan
+                        Jurusan yang Dilayani
                       </th>
                     </tr>
                   </thead>
@@ -742,7 +753,7 @@ export default function PendaftaranHKIPage() {
 
       {/* =====================================================
           INFORMASI TERKAIT HKI
-          Dua card tautan: materi dan panduan pendaftaran
+          Tiga card tautan: materi, panduan pendaftaran, panduan merek
       ===================================================== */}
       <section
         id="informasi-terkait"
@@ -750,11 +761,11 @@ export default function PendaftaranHKIPage() {
       >
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle
-            eyebrow="Unduhan & Panduan"
+            eyebrow="Materi & Panduan"
             title="Informasi Terkait HKI"
           />
 
-          <div className="kartu-grid kartu-grid--dua">
+          <div className="kartu-grid">
             {relatedInfo.map((item, index) => (
               <Reveal key={item.title} delay={index * 100} className="flex">
                 <LinkCard item={item} />
