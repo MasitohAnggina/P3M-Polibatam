@@ -70,6 +70,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
 const simp3mLogin = "https://simp3m.polibatam.ac.id/index.php?page=login";
 
+/* jumlah baris per halaman DI TIAP TABEL TAHUN */
 const PER_PAGE = 10;
 
 /* jumlah nama inventor yang tampil sebelum tombol "+N lainnya" */
@@ -407,6 +408,82 @@ function SelectField({
 }
 
 /* =========================================================
+   PAGINASI (dipakai di tiap tabel tahun)
+========================================================= */
+
+function Pagination({
+  page,
+  totalPages,
+  label,
+  onChange,
+}: {
+  page: number;
+  totalPages: number;
+  label: string;
+  onChange: (page: number) => void;
+}) {
+  return (
+    <nav
+      aria-label={label}
+      className="mt-6 flex items-center justify-center gap-2"
+    >
+      <button
+        type="button"
+        onClick={() => onChange(Math.max(1, page - 1))}
+        disabled={page === 1}
+        aria-label="Halaman sebelumnya"
+        className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D9E2D3] bg-white text-[#31551F] transition-all duration-300 hover:border-[#31551F] hover:bg-[#31551F] hover:text-white disabled:pointer-events-none disabled:opacity-40"
+      >
+        <ChevronLeft size={16} strokeWidth={2} />
+      </button>
+
+      {getPageList(totalPages, page).map((number, i) => {
+        if (number === "…") {
+          return (
+            <span
+              key={`gap-${i}`}
+              aria-hidden
+              className="flex h-10 w-6 items-center justify-center text-[#667360]"
+            >
+              …
+            </span>
+          );
+        }
+
+        const isActive = number === page;
+
+        return (
+          <button
+            key={number}
+            type="button"
+            onClick={() => onChange(number)}
+            aria-label={`Halaman ${number}`}
+            aria-current={isActive ? "page" : undefined}
+            className={`flex h-10 w-10 items-center justify-center rounded-xl border text-[12.5px] font-semibold transition-all duration-300 ${
+              isActive
+                ? "border-[#31551F] bg-[#31551F] text-white"
+                : "border-[#D9E2D3] bg-white text-[#4A5646] hover:border-[#31551F] hover:text-[#31551F]"
+            }`}
+          >
+            {number}
+          </button>
+        );
+      })}
+
+      <button
+        type="button"
+        onClick={() => onChange(Math.min(totalPages, page + 1))}
+        disabled={page === totalPages}
+        aria-label="Halaman berikutnya"
+        className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D9E2D3] bg-white text-[#31551F] transition-all duration-300 hover:border-[#31551F] hover:bg-[#31551F] hover:text-white disabled:pointer-events-none disabled:opacity-40"
+      >
+        <ChevronRight size={16} strokeWidth={2} />
+      </button>
+    </nav>
+  );
+}
+
+/* =========================================================
    BARIS TABEL HKI
 ========================================================= */
 
@@ -466,6 +543,123 @@ function HKIRow({ item, number }: { item: HkiItem; number: number }) {
         {item.applicationNumber}
       </td>
     </tr>
+  );
+}
+
+/* =========================================================
+   TABEL PER TAHUN
+   Satu tahun = satu tabel. Nomor urut mulai dari 1 di tiap tabel,
+   dan paginasi (PER_PAGE baris) berlaku per tabel.
+   `resetKey` berubah saat filter/pencarian berubah, supaya halaman
+   tabel kembali ke 1.
+========================================================= */
+
+function YearTable({
+  year,
+  items,
+  resetKey,
+}: {
+  year: string;
+  items: HkiItem[];
+  resetKey: string;
+}) {
+  const [page, setPage] = useState(1);
+  const headingRef = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
+
+  const totalPages = Math.max(1, Math.ceil(items.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = items.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+
+  /* filter berubah -> kembali ke halaman 1 */
+  useEffect(() => {
+    setPage(1);
+  }, [resetKey]);
+
+  /* pindah halaman -> naik ke judul tabel ini (bukan di render pertama) */
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    jumpTo(headingRef.current);
+  }, [safePage]);
+
+  return (
+    <Reveal>
+      <section aria-label={`Data HKI tahun ${year}`}>
+        {/* JUDUL TABEL */}
+        <div
+          ref={headingRef}
+          className="mb-4 flex scroll-mt-24 flex-wrap items-center gap-3"
+        >
+          <h3 className="text-[20px] font-bold leading-[1.3] tracking-[-0.015em] text-[#31551F] md:text-[22px]">
+            Tahun {year}
+          </h3>
+
+          <span className="rounded-full bg-[#EEF4EA] px-3 py-1 text-[12px] font-semibold text-[#3F6B28]">
+            {items.length} data
+          </span>
+        </div>
+
+        {/* TABEL */}
+        <div className="overflow-x-auto rounded-2xl border border-[#D9E2D3] bg-white shadow-[0_8px_30px_rgba(31,42,26,0.05)]">
+          <table className="w-full min-w-[900px] table-fixed border-collapse text-left">
+            <colgroup>
+              <col className="w-[6%]" />
+              <col className="w-[31%]" />
+              <col className="w-[15%]" />
+              <col className="w-[8%]" />
+              <col className="w-[20%]" />
+              <col className="w-[20%]" />
+            </colgroup>
+
+            <thead>
+              <tr className="bg-[#EEF4EA] text-[13px] font-semibold text-[#31551F]">
+                <th scope="col" className="px-5 py-4">
+                  No
+                </th>
+                <th scope="col" className="px-5 py-4">
+                  Judul
+                </th>
+                <th scope="col" className="px-5 py-4">
+                  Jenis HKI
+                </th>
+                <th scope="col" className="px-5 py-4 text-center">
+                  Tahun
+                </th>
+                <th scope="col" className="px-5 py-4 text-center">
+                  Inventor / Pencipta
+                </th>
+                <th scope="col" className="px-5 py-4 text-center">
+                  No. Permohonan
+                </th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {pageItems.map((item, index) => (
+                <HKIRow
+                  key={item.applicationNumber}
+                  item={item}
+                  number={(safePage - 1) * PER_PAGE + index + 1}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* PAGINASI TABEL INI (hanya jika lebih dari satu halaman) */}
+        {totalPages > 1 && (
+          <Pagination
+            page={safePage}
+            totalPages={totalPages}
+            label={`Halaman data HKI tahun ${year}`}
+            onChange={setPage}
+          />
+        )}
+      </section>
+    </Reveal>
   );
 }
 
@@ -652,7 +846,6 @@ export default function HKIPage() {
   const [search, setSearch] = useState("");
   const [type, setType] = useState("Semua Jenis");
   const [year, setYear] = useState("Semua Tahun");
-  const [page, setPage] = useState(1);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const prevSelected = useRef<string | null>(null);
@@ -751,6 +944,22 @@ export default function HKIPage() {
     });
   }, [hkiData, search, type, year]);
 
+  /* kelompokkan hasil filter per tahun: satu tahun = satu tabel.
+     Tahun terbaru di atas. */
+  const yearGroups = useMemo(() => {
+    const groups = new Map<string, HkiItem[]>();
+
+    filteredHKI.forEach((item) => {
+      const list = groups.get(item.year);
+      if (list) list.push(item);
+      else groups.set(item.year, [item]);
+    });
+
+    return Array.from(groups.entries())
+      .sort((a, b) => Number(b[0]) - Number(a[0]))
+      .map(([groupYear, items]) => ({ year: groupYear, items }));
+  }, [filteredHKI]);
+
   /* jumlah per jenis dari hasil filter, untuk ringkasan di atas tabel */
   const typeCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -760,32 +969,9 @@ export default function HKIPage() {
     return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
   }, [filteredHKI]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredHKI.length / PER_PAGE));
-  const safePage = Math.min(page, totalPages);
-  const pageItems = filteredHKI.slice(
-    (safePage - 1) * PER_PAGE,
-    safePage * PER_PAGE
-  );
-
-  const changePage = (value: number) => {
-    setPage(value);
-    jumpTo(document.getElementById("data-hki"));
-  };
-
-  const changeSearch = (value: string) => {
-    setSearch(value);
-    setPage(1);
-  };
-
-  const changeType = (value: string) => {
-    setType(value);
-    setPage(1);
-  };
-
-  const changeYear = (value: string) => {
-    setYear(value);
-    setPage(1);
-  };
+  /* berubah saat filter/pencarian berubah, dipakai untuk mengembalikan
+     tiap tabel tahun ke halaman 1 */
+  const resetKey = `${search}|${type}|${year}`;
 
   /* hero hanya ada di tampilan daftar (bukan "memuat" dan bukan detail) */
   const showHero = !(selectedId && loading) && !selected;
@@ -868,7 +1054,7 @@ export default function HKIPage() {
                         id="filter-jenis"
                         value={type}
                         options={hkiTypes}
-                        onChange={changeType}
+                        onChange={setType}
                       />
                     </div>
 
@@ -879,7 +1065,7 @@ export default function HKIPage() {
                         id="filter-tahun"
                         value={year}
                         options={hkiYears}
-                        onChange={changeYear}
+                        onChange={setYear}
                       />
                     </div>
 
@@ -897,7 +1083,7 @@ export default function HKIPage() {
                           id="filter-cari"
                           type="text"
                           value={search}
-                          onChange={(e) => changeSearch(e.target.value)}
+                          onChange={(e) => setSearch(e.target.value)}
                           placeholder="Cari judul, inventor, atau nomor permohonan..."
                           className="h-10 w-full rounded-xl border border-[#D9E2D3] bg-white pl-11 pr-4 text-[13.5px] text-[#1F2A1A] outline-none transition-all duration-300 placeholder:text-[#A3AE9E] hover:border-[#8DC26F] focus:border-[#31551F] focus:ring-2 focus:ring-[#EEF4EA]"
                         />
@@ -909,13 +1095,23 @@ export default function HKIPage() {
 
               {/* ---------- JUMLAH DATA ---------- */}
               <Reveal delay={80}>
-                <div className="mb-4 mt-6 flex items-center justify-between gap-4">
+                <div className="mb-6 mt-6 flex items-center justify-between gap-4">
                   <p className="text-[13px] text-[#667360]">
                     Menampilkan{" "}
                     <span className="font-semibold text-[#1F2A1A]">
                       {filteredHKI.length}
                     </span>{" "}
                     data HKI
+                    {yearGroups.length > 1 && (
+                      <>
+                        {" "}
+                        dalam{" "}
+                        <span className="font-semibold text-[#1F2A1A]">
+                          {yearGroups.length}
+                        </span>{" "}
+                        tahun
+                      </>
+                    )}
                   </p>
 
                   {typeCounts.length > 0 && (
@@ -928,57 +1124,16 @@ export default function HKIPage() {
                 </div>
               </Reveal>
 
-              {/* ---------- TABEL ---------- */}
-              <div className="grid gap-4">
-                {pageItems.length > 0 && (
-                  <Reveal>
-                    <div className="overflow-x-auto rounded-2xl border border-[#D9E2D3] bg-white shadow-[0_8px_30px_rgba(31,42,26,0.05)]">
-                      <table className="w-full min-w-[900px] table-fixed border-collapse text-left">
-                        <colgroup>
-                          <col className="w-[6%]" />
-                          <col className="w-[31%]" />
-                          <col className="w-[15%]" />
-                          <col className="w-[8%]" />
-                          <col className="w-[20%]" />
-                          <col className="w-[20%]" />
-                        </colgroup>
-
-                        <thead>
-                          <tr className="bg-[#EEF4EA] text-[13px] font-semibold text-[#31551F]">
-                            <th scope="col" className="px-5 py-4">
-                              No
-                            </th>
-                            <th scope="col" className="px-5 py-4">
-                              Judul
-                            </th>
-                            <th scope="col" className="px-5 py-4">
-                              Jenis HKI
-                            </th>
-                            <th scope="col" className="px-5 py-4 text-center">
-                              Tahun
-                            </th>
-                            <th scope="col" className="px-5 py-4 text-center">
-                              Inventor / Pencipta
-                            </th>
-                            <th scope="col" className="px-5 py-4 text-center">
-                              No. Permohonan
-                            </th>
-                          </tr>
-                        </thead>
-
-                        <tbody>
-                          {pageItems.map((item, index) => (
-                            <HKIRow
-                              key={item.applicationNumber}
-                              item={item}
-                              number={(safePage - 1) * PER_PAGE + index + 1}
-                            />
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </Reveal>
-                )}
+              {/* ---------- TABEL PER TAHUN ---------- */}
+              <div className="grid gap-12">
+                {yearGroups.map((group) => (
+                  <YearTable
+                    key={group.year}
+                    year={group.year}
+                    items={group.items}
+                    resetKey={resetKey}
+                  />
+                ))}
 
                 {/* MEMUAT */}
                 {loading && (
@@ -1017,67 +1172,6 @@ export default function HKIPage() {
                   </Reveal>
                 )}
               </div>
-
-              {/* ---------- PAGINASI (hanya jika lebih dari satu halaman) ---------- */}
-              {totalPages > 1 && (
-                <nav
-                  aria-label="Halaman data HKI"
-                  className="mt-8 flex items-center justify-center gap-2"
-                >
-                  <button
-                    type="button"
-                    onClick={() => changePage(Math.max(1, safePage - 1))}
-                    disabled={safePage === 1}
-                    aria-label="Halaman sebelumnya"
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D9E2D3] bg-white text-[#31551F] transition-all duration-300 hover:border-[#31551F] hover:bg-[#31551F] hover:text-white disabled:pointer-events-none disabled:opacity-40"
-                  >
-                    <ChevronLeft size={16} strokeWidth={2} />
-                  </button>
-
-                  {getPageList(totalPages, safePage).map((number, i) => {
-                    if (number === "…") {
-                      return (
-                        <span
-                          key={`gap-${i}`}
-                          aria-hidden
-                          className="flex h-10 w-6 items-center justify-center text-[#667360]"
-                        >
-                          …
-                        </span>
-                      );
-                    }
-
-                    const isActive = number === safePage;
-
-                    return (
-                      <button
-                        key={number}
-                        type="button"
-                        onClick={() => changePage(number)}
-                        aria-label={`Halaman ${number}`}
-                        aria-current={isActive ? "page" : undefined}
-                        className={`flex h-10 w-10 items-center justify-center rounded-xl border text-[12.5px] font-semibold transition-all duration-300 ${
-                          isActive
-                            ? "border-[#31551F] bg-[#31551F] text-white"
-                            : "border-[#D9E2D3] bg-white text-[#4A5646] hover:border-[#31551F] hover:text-[#31551F]"
-                        }`}
-                      >
-                        {number}
-                      </button>
-                    );
-                  })}
-
-                  <button
-                    type="button"
-                    onClick={() => changePage(Math.min(totalPages, safePage + 1))}
-                    disabled={safePage === totalPages}
-                    aria-label="Halaman berikutnya"
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D9E2D3] bg-white text-[#31551F] transition-all duration-300 hover:border-[#31551F] hover:bg-[#31551F] hover:text-white disabled:pointer-events-none disabled:opacity-40"
-                  >
-                    <ChevronRight size={16} strokeWidth={2} />
-                  </button>
-                </nav>
-              )}
             </div>
           </section>
 

@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import {
+  Anchor,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
@@ -19,13 +20,23 @@ import {
   BookOpen,
   CalendarDays,
   ChevronRight,
+  ClipboardList,
+  Cpu,
+  Download,
+  Factory,
   FileText,
   FlaskConical,
   HandHeart,
+  HeartPulse,
   Library,
   Megaphone,
   Newspaper,
+  Search,
+  ShieldCheck,
   Users,
+  WalletCards,
+  Wheat,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 
@@ -61,6 +72,12 @@ const poppins = Poppins({
    judul kartu  : 17-18
    isi          : 13.5-14 (leading 1.75)
    meta/chip    : 11-12.5
+
+   URUTAN SEKSI (latar berselang-seling)
+   Hero (hijau) > Layanan (putih) > Statistik (hijau) > Berita (lembut)
+   > Pengumuman & Agenda (putih) > Bidang Fokus (lembut)
+   > Alur Pengajuan (putih) > Panduan & Unduhan (lembut)
+   > Akses Cepat (putih)
 
    BREAKPOINT GRID KARTU
    Grid kartu (Layanan, Statistik, Akses Cepat) berpindah ke 3 / 5
@@ -157,9 +174,12 @@ const statCards: { key: keyof StatsData; label: string; icon: LucideIcon }[] = [
 /* Berita, Pengumuman, dan Agenda diambil dari API Informasi
    (GET /api/informasi), yaitu data yang sama dengan halaman Informasi
    dan diisi lewat admin Informasi. Dibedakan lewat kategori:
-   - kategori "Pengumuman" -> panel Pengumuman
-   - kategori "Agenda"     -> panel Agenda Kegiatan
-   - kategori lainnya      -> Berita Terbaru (tab "Kegiatan" dan "Informasi") */
+   - Berita Terbaru : SEMUA kategori (Kegiatan, Informasi, Pengumuman,
+                      Agenda, dst.), difilter lewat tab
+   - panel Pengumuman        : kategori "Pengumuman"
+   - panel Agenda Kegiatan   : kategori "Agenda"
+   Pengumuman dan Agenda jadi tampil di dua tempat: sebagai card di
+   Berita Terbaru dan di panel masing-masing. */
 type NewsItem = {
   id: string;
   title: string;
@@ -249,7 +269,14 @@ function newsFromApi(item: ApiInformation): NewsItem {
 const detailHref = (id: string) =>
   `/informasi#detail-${encodeURIComponent(id)}`;
 
-const newsTabs = ["Semua", "Kegiatan", "Informasi"] as const;
+/* Tab kategori Berita Terbaru. Nama tab = nama kategori di admin. */
+const newsTabs = [
+  "Semua",
+  "Kegiatan",
+  "Informasi",
+  ANNOUNCEMENT_CATEGORY,
+  AGENDA_CATEGORY,
+] as const;
 type NewsTab = (typeof newsTabs)[number];
 
 /* jumlah berita terbaru yang ditampilkan di beranda */
@@ -259,7 +286,7 @@ const NEWS_LIMIT = 6;
 const NEWS_PER_PAGE = 4;
 
 /* Akses Cepat. Urutan tampil mengikuti urutan array ini:
-   SINTA, BIMA, Hiliriset, SEMESTA, PDKI, SISTER.
+   SINTA, BIMA, Hiliriset, SEMESTA, PDKI, GARUDA.
    SINTA mengarah ke profil afiliasi Politeknik Negeri Batam
    (ID afiliasi 564, kode PT 005029). */
 const quickLinks = [
@@ -288,10 +315,111 @@ const quickLinks = [
     desc: "Pangkalan Data Kekayaan Intelektual",
     href: "https://pdki-indonesia.dgip.go.id/",
   },
-    {
-  name: "GARUDA",
-  desc: "Garba Rujukan Digital",
-  href: "https://garuda.kemdiktisaintek.go.id/",
+  {
+    name: "GARUDA",
+    desc: "Garba Rujukan Digital",
+    href: "https://garuda.kemdiktisaintek.go.id/",
+  },
+];
+
+/* =========================================================
+   BIDANG FOKUS RISET (8 prioritas)
+   Sama dengan daftar di halaman Penelitian. `slug` dipakai untuk
+   alamat daftar lengkap: /penelitian#daftar-<slug>.
+   Kalau daftar di halaman Penelitian diubah, ubah juga di sini
+   (idealnya dipindah ke satu file bersama, mis. src/data/focus.ts).
+========================================================= */
+
+const focusAreas: { title: string; slug: string; icon: LucideIcon }[] = [
+  { title: "Ketahanan Pangan dan Pertanian", slug: "pangan", icon: Wheat },
+  {
+    title: "Transisi Energi, Material, dan Manufaktur",
+    slug: "energi",
+    icon: Zap,
+  },
+  {
+    title: "Kesehatan dan Kemandirian Obat Nasional",
+    slug: "kesehatan",
+    icon: HeartPulse,
+  },
+  {
+    title: "Rekayasa dan Teknologi Digital (AI, IoT, Semikonduktor)",
+    slug: "digital",
+    icon: Cpu,
+  },
+  { title: "Pertahanan dan Keamanan", slug: "pertahanan", icon: ShieldCheck },
+  { title: "Kemaritiman", slug: "kemaritiman", icon: Anchor },
+  { title: "Industri dan Hilirisasi", slug: "industri", icon: Factory },
+  { title: "Kemandirian Sosial dan Budaya", slug: "sosial", icon: Users },
+];
+
+/* =========================================================
+   ALUR PENGAJUAN
+   Empat langkah singkat. PERLU DIKONFIRMASI ke P3M: isi dan urutan
+   langkah di bawah adalah gambaran umum, sesuaikan dengan proses
+   yang sebenarnya berlaku.
+========================================================= */
+
+const SIMP3M_URL = "https://simp3m.polibatam.ac.id/index.php?page=login";
+
+const steps: { title: string; description: string; icon: LucideIcon }[] = [
+  {
+    title: "Ajukan Usulan",
+    description:
+      "Siapkan proposal sesuai panduan, lalu ajukan lewat SIMP3M pada masa pengusulan.",
+    icon: ClipboardList,
+  },
+  {
+    title: "Seleksi dan Review",
+    description:
+      "Proposal dinilai oleh reviewer. Hasil seleksi diumumkan lewat halaman Pengumuman.",
+    icon: Search,
+  },
+  {
+    title: "Pelaksanaan dan Pendanaan",
+    description:
+      "Usulan yang lolos menerima pendanaan dan mulai dilaksanakan sesuai jadwal.",
+    icon: WalletCards,
+  },
+  {
+    title: "Laporan dan Luaran",
+    description:
+      "Kirim laporan kemajuan dan akhir, serta luaran seperti publikasi atau HKI.",
+    icon: FileText,
+  },
+];
+
+/* =========================================================
+   PANDUAN & UNDUHAN
+   Tambah dokumen baru (template proposal, template laporan, dll.)
+   cukup dengan menambah satu objek di array ini.
+========================================================= */
+
+const documents: {
+  title: string;
+  description: string;
+  href: string;
+  icon: LucideIcon;
+}[] = [
+  {
+    title: "Rencana Strategis Penelitian",
+    description: "Arah dan prioritas penelitian Polibatam periode 2021-2025.",
+    href: "http://p2m.polibatam.ac.id/wp-content/uploads/2021/08/Renstra-Penelitian-2021-2025.pdf",
+    icon: FileText,
+  },
+  {
+    title: "Panduan Penelitian dan Pengabdian 2026",
+    description:
+      "Skema, persyaratan, dan ketentuan penelitian dan pengabdian kepada masyarakat.",
+    href: "https://polbat-my.sharepoint.com/:b:/g/personal/p3m_polibatam_ac_id/IQAI9PcvgLjgQriZuVKH8eW8AX72_cv1jt0xpUUQW5m2tKc?e=pSyo2v",
+    icon: BookOpen,
+  },
+  {
+    title: "SIMP3M",
+    description:
+      "Sistem informasi P3M untuk mengajukan usulan dan mengelola kegiatan.",
+    href: SIMP3M_URL,
+    icon: ArrowUpRight,
   },
 ];
 
@@ -723,14 +851,18 @@ export default function HomePage() {
   );
   const agendas = entries.filter((item) => item.category === AGENDA_CATEGORY);
 
-  /* berita = semua kategori selain Pengumuman dan Agenda */
-  const news = entries.filter(
-    (item) =>
-      item.category !== ANNOUNCEMENT_CATEGORY &&
-      item.category !== AGENDA_CATEGORY
-  );
+  /* Panel Pengumuman / Agenda disembunyikan kalau datanya kosong.
+     Selama memuat atau saat gagal, panel tetap tampil supaya
+     pengunjung melihat keterangannya. Kalau keduanya disembunyikan,
+     seksinya ikut hilang. */
+  const stillLoadingOrError = newsLoading || newsError !== "";
+  const showAnnouncements = stillLoadingOrError || announcements.length > 0;
+  const showAgendas = stillLoadingOrError || agendas.length > 0;
+  const showAnnouncementSection = showAnnouncements || showAgendas;
 
-  const filteredNews = news
+  /* Berita Terbaru memuat SEMUA kategori, termasuk Pengumuman dan
+     Agenda (keduanya juga tampil di panel masing-masing di bawah) */
+  const filteredNews = entries
     .filter((item) => newsTab === "Semua" || item.category === newsTab)
     .slice(0, NEWS_LIMIT);
 
@@ -1013,8 +1145,8 @@ export default function HomePage() {
 
       {/* =====================================================
           BERITA TERBARU
-          kartu, chip, dan tombol disamakan dengan halaman Informasi
-          (tidak termasuk kategori Pengumuman dan Agenda)
+          kartu, chip, dan tombol disamakan dengan halaman Informasi.
+          Memuat semua kategori, termasuk Pengumuman dan Agenda.
       ===================================================== */}
 
       <section className="bg-[#F6F9F3] py-20 md:py-24">
@@ -1026,8 +1158,8 @@ export default function HomePage() {
                 Berita Terbaru
               </h2>
               <p className="mt-2 max-w-[520px] text-[14px] leading-[1.75] text-[#5E6B58]">
-                Informasi terbaru mengenai kegiatan, program, dan perkembangan
-                P3M Politeknik Negeri Batam.
+                Informasi terbaru mengenai kegiatan, program, pengumuman, dan
+                perkembangan P3M Politeknik Negeri Batam.
               </p>
             </div>
 
@@ -1089,8 +1221,9 @@ export default function HomePage() {
                     />
                   ))}
 
-                  {/* gradasi hijau gelap supaya teks selalu terbaca */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0F1E08]/90 via-[#0F1E08]/40 to-[#0F1E08]/5" />
+                  {/* gradasi hijau gelap supaya teks selalu terbaca,
+                      termasuk di atas gambar yang berisi tulisan */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0F1E08] via-[#0F1E08]/75 via-45% to-[#0F1E08]/10" />
 
                   {/* BADGE TERBARU (gaya chip Informasi) */}
                   {safeActiveNews === 0 && (
@@ -1142,7 +1275,7 @@ export default function HomePage() {
                     </div>
 
                     <h3
-                      className="timbul mt-3 line-clamp-2 max-w-[600px] text-[19px] font-semibold leading-[1.35] tracking-[-0.015em] text-white md:text-[24px]"
+                      className="timbul mt-3 line-clamp-2 max-w-[600px] text-[19px] font-semibold leading-[1.35] tracking-[-0.015em] text-white [text-shadow:0_2px_14px_rgba(8,20,4,0.6)] md:text-[24px]"
                       style={delayStyle(90)}
                     >
                       {featuredNews.title}
@@ -1150,7 +1283,7 @@ export default function HomePage() {
 
                     {featuredNews.excerpt && (
                       <p
-                        className="timbul mt-2 line-clamp-2 max-w-[560px] text-[13px] leading-[1.7] text-white/80"
+                        className="timbul mt-2 line-clamp-2 max-w-[560px] text-[13px] leading-[1.7] text-white/85 [text-shadow:0_1px_10px_rgba(8,20,4,0.6)]"
                         style={delayStyle(170)}
                       >
                         {featuredNews.excerpt}
@@ -1298,7 +1431,7 @@ export default function HomePage() {
                 ? "Memuat berita..."
                 : newsError
                   ? newsError
-                  : news.length === 0
+                  : entries.length === 0
                     ? "Belum ada berita."
                     : "Belum ada berita pada kategori ini."}
             </p>
@@ -1309,145 +1442,337 @@ export default function HomePage() {
       {/* =====================================================
           PENGUMUMAN & AGENDA KEGIATAN
           data dari Informasi (kategori "Pengumuman" dan "Agenda")
-          disusun atas-bawah: Pengumuman, lalu Agenda
+          disusun atas-bawah: Pengumuman, lalu Agenda.
+          Panel yang datanya kosong disembunyikan; kalau keduanya
+          kosong, seluruh seksi ikut hilang.
       ===================================================== */}
 
-      <section className="bg-white py-20 md:py-28">
+      {showAnnouncementSection && (
+        <section className="bg-white py-20 md:py-28">
+          <div className="mx-auto max-w-[1120px] px-5 md:px-7">
+            <SectionTitle
+              title="Pengumuman & Agenda"
+              description="Pengumuman resmi dan agenda kegiatan terbaru dari P3M Politeknik Negeri Batam."
+            />
+
+            <div className="flex flex-col gap-6 lg:gap-8">
+              {/* PENGUMUMAN */}
+              {showAnnouncements && (
+                <Reveal>
+                  <div className="rounded-2xl border border-[#D9E2D3] bg-white p-6 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-8">
+                    <PanelHeader icon={Megaphone} title="Pengumuman" />
+
+                    {announcements.length > 0 ? (
+                      <div>
+                        {announcements
+                          .slice(0, ANNOUNCEMENT_LIMIT)
+                          .map((item, index) => (
+                            <Reveal key={item.id} delay={index * 80}>
+                              <Link
+                                href={detailHref(item.id)}
+                                className="group flex items-center gap-4 border-b border-[#E7EDE3] py-4 last:border-b-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
+                              >
+                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#31551F] text-[12.5px] font-semibold text-white transition-transform duration-300 group-hover:scale-105">
+                                  {String(index + 1).padStart(2, "0")}
+                                </span>
+
+                                <span className="min-w-0 flex-1">
+                                  <span className="line-clamp-2 block text-[13.5px] font-medium leading-snug text-[#2F3B2A] transition-colors duration-300 group-hover:text-[#31551F]">
+                                    {item.title}
+                                  </span>
+                                  <span className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-[#5E6B58]">
+                                    <CalendarDays
+                                      size={12}
+                                      strokeWidth={1.8}
+                                      aria-hidden
+                                      className="text-[#3F6B28]"
+                                    />
+                                    {item.date}
+                                  </span>
+                                </span>
+
+                                <ChevronRight
+                                  size={18}
+                                  strokeWidth={2}
+                                  aria-hidden
+                                  className="shrink-0 text-[#A3AE9E] transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#31551F]"
+                                />
+                              </Link>
+                            </Reveal>
+                          ))}
+                      </div>
+                    ) : (
+                      <PanelMessage>
+                        {panelEmptyText("pengumuman")}
+                      </PanelMessage>
+                    )}
+
+                    {announcements.length > ANNOUNCEMENT_LIMIT && (
+                      <Link
+                        href="/informasi#pengumuman-agenda"
+                        className="group mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
+                      >
+                        Lihat semua pengumuman
+                        <ArrowRight
+                          size={15}
+                          strokeWidth={2}
+                          aria-hidden
+                          className="transition-transform duration-300 group-hover:translate-x-1"
+                        />
+                      </Link>
+                    )}
+                  </div>
+                </Reveal>
+              )}
+
+              {/* AGENDA KEGIATAN */}
+              {showAgendas && (
+                <Reveal delay={80}>
+                  <div className="rounded-2xl border border-[#D9E2D3] bg-white p-6 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-8">
+                    <PanelHeader icon={CalendarDays} title="Agenda Kegiatan" />
+
+                    {agendas.length > 0 ? (
+                      <div>
+                        {agendas.slice(0, AGENDA_LIMIT).map((item, index) => (
+                          <Reveal key={item.id} delay={index * 80}>
+                            <Link
+                              href={detailHref(item.id)}
+                              className="group flex items-center gap-4 border-b border-[#E7EDE3] py-4 last:border-b-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
+                            >
+                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F] transition-colors duration-300 group-hover:bg-[#31551F] group-hover:text-white">
+                                <CalendarDays size={18} strokeWidth={1.8} />
+                              </span>
+
+                              <span className="min-w-0 flex-1">
+                                <span className="line-clamp-2 block text-[13.5px] font-medium leading-snug text-[#2F3B2A] transition-colors duration-300 group-hover:text-[#31551F]">
+                                  {item.title}
+                                </span>
+                                <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] leading-5 text-[#5E6B58]">
+                                  <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 font-medium text-[#3F6B28]">
+                                    {item.date}
+                                  </span>
+                                  {item.excerpt && (
+                                    <span className="line-clamp-1">
+                                      {item.excerpt}
+                                    </span>
+                                  )}
+                                </span>
+                              </span>
+
+                              <ChevronRight
+                                size={18}
+                                strokeWidth={2}
+                                aria-hidden
+                                className="shrink-0 text-[#A3AE9E] transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#31551F]"
+                              />
+                            </Link>
+                          </Reveal>
+                        ))}
+                      </div>
+                    ) : (
+                      <PanelMessage>{panelEmptyText("agenda")}</PanelMessage>
+                    )}
+
+                    {agendas.length > AGENDA_LIMIT && (
+                      <Link
+                        href="/informasi#pengumuman-agenda"
+                        className="group mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
+                      >
+                        Lihat semua agenda
+                        <ArrowRight
+                          size={15}
+                          strokeWidth={2}
+                          aria-hidden
+                          className="transition-transform duration-300 group-hover:translate-x-1"
+                        />
+                      </Link>
+                    )}
+                  </div>
+                </Reveal>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* =====================================================
+          BIDANG FOKUS RISET
+          8 prioritas riset. Tiap kartu membuka daftar penelitian
+          bidang itu di halaman Penelitian (/penelitian#daftar-<slug>).
+          grid: 2 kolom (HP), 4 kolom (>= 768px)
+      ===================================================== */}
+
+      <section id="bidang-fokus" className="scroll-mt-24 bg-[#F6F9F3] py-20 md:py-28">
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle
-            title="Pengumuman & Agenda"
-            description="Pengumuman resmi dan agenda kegiatan terbaru dari P3M Politeknik Negeri Batam."
+            title="Bidang Fokus Riset"
+            description="Delapan bidang prioritas penelitian Politeknik Negeri Batam. Pilih salah satu untuk melihat penelitiannya."
           />
 
-          <div className="flex flex-col gap-6 lg:gap-8">
-            {/* PENGUMUMAN */}
-            <Reveal>
-              <div className="rounded-2xl border border-[#D9E2D3] bg-white p-6 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-8">
-                <PanelHeader icon={Megaphone} title="Pengumuman" />
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+            {focusAreas.map((area, index) => {
+              const Icon = area.icon;
 
-                {announcements.length > 0 ? (
-                  <div>
-                    {announcements
-                      .slice(0, ANNOUNCEMENT_LIMIT)
-                      .map((item, index) => (
-                        <Reveal key={item.id} delay={index * 80}>
-                          <Link
-                            href={detailHref(item.id)}
-                            className="group flex items-center gap-4 border-b border-[#E7EDE3] py-4 last:border-b-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
-                          >
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#31551F] text-[12.5px] font-semibold text-white transition-transform duration-300 group-hover:scale-105">
-                              {String(index + 1).padStart(2, "0")}
-                            </span>
-
-                            <span className="min-w-0 flex-1">
-                              <span className="line-clamp-2 block text-[13.5px] font-medium leading-snug text-[#2F3B2A] transition-colors duration-300 group-hover:text-[#31551F]">
-                                {item.title}
-                              </span>
-                              <span className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-[#5E6B58]">
-                                <CalendarDays
-                                  size={12}
-                                  strokeWidth={1.8}
-                                  aria-hidden
-                                  className="text-[#3F6B28]"
-                                />
-                                {item.date}
-                              </span>
-                            </span>
-
-                            <ChevronRight
-                              size={18}
-                              strokeWidth={2}
-                              aria-hidden
-                              className="shrink-0 text-[#A3AE9E] transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#31551F]"
-                            />
-                          </Link>
-                        </Reveal>
-                      ))}
-                  </div>
-                ) : (
-                  <PanelMessage>{panelEmptyText("pengumuman")}</PanelMessage>
-                )}
-
-                {announcements.length > ANNOUNCEMENT_LIMIT && (
+              return (
+                <Reveal
+                  key={area.slug}
+                  delay={(index % 4) * 80}
+                  className="flex"
+                >
                   <Link
-                    href="/informasi#pengumuman-agenda"
-                    className="group mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
+                    href={`/penelitian#daftar-${area.slug}`}
+                    className="group flex w-full flex-col items-start rounded-2xl border border-[#D9E2D3] bg-white p-5 transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] md:p-6"
                   >
-                    Lihat semua pengumuman
-                    <ArrowRight
-                      size={15}
-                      strokeWidth={2}
-                      aria-hidden
-                      className="transition-transform duration-300 group-hover:translate-x-1"
-                    />
+                    <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F] transition-all duration-500 group-hover:bg-[#31551F] group-hover:text-white">
+                      <Icon size={24} strokeWidth={1.6} aria-hidden />
+                    </span>
+
+                    <h3 className="mt-4 text-[14px] font-semibold leading-[1.5] text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F] md:text-[14.5px]">
+                      {area.title}
+                    </h3>
+
+                    <span className="mt-auto inline-flex items-center gap-0.5 pt-4 text-[12.5px] font-semibold text-[#31551F]">
+                      Lihat penelitian
+                      <ChevronRight
+                        size={14}
+                        strokeWidth={2.2}
+                        aria-hidden
+                        className="transition-transform duration-300 group-hover:translate-x-1"
+                      />
+                    </span>
                   </Link>
-                )}
-              </div>
-            </Reveal>
+                </Reveal>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
-            {/* AGENDA KEGIATAN */}
-            <Reveal delay={80}>
-              <div className="rounded-2xl border border-[#D9E2D3] bg-white p-6 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-8">
-                <PanelHeader icon={CalendarDays} title="Agenda Kegiatan" />
+      {/* =====================================================
+          ALUR PENGAJUAN
+          4 langkah dari usulan sampai laporan. Isi langkah perlu
+          dikonfirmasi ke P3M (lihat catatan di bagian DATA).
+          grid: 1 kolom (HP), 2 kolom (>= 640px), 4 kolom (>= 1024px)
+      ===================================================== */}
 
-                {agendas.length > 0 ? (
-                  <div>
-                    {agendas.slice(0, AGENDA_LIMIT).map((item, index) => (
-                      <Reveal key={item.id} delay={index * 80}>
-                        <Link
-                          href={detailHref(item.id)}
-                          className="group flex items-center gap-4 border-b border-[#E7EDE3] py-4 last:border-b-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
-                        >
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F] transition-colors duration-300 group-hover:bg-[#31551F] group-hover:text-white">
-                            <CalendarDays size={18} strokeWidth={1.8} />
-                          </span>
+      <section id="alur" className="scroll-mt-24 bg-white py-20 md:py-28">
+        <div className="mx-auto max-w-[1120px] px-5 md:px-7">
+          <SectionTitle
+            title="Alur Pengajuan"
+            description="Empat tahap sederhana dari pengajuan usulan penelitian atau pengabdian sampai pelaporan hasil."
+          />
 
-                          <span className="min-w-0 flex-1">
-                            <span className="line-clamp-2 block text-[13.5px] font-medium leading-snug text-[#2F3B2A] transition-colors duration-300 group-hover:text-[#31551F]">
-                              {item.title}
-                            </span>
-                            <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] leading-5 text-[#5E6B58]">
-                              <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 font-medium text-[#3F6B28]">
-                                {item.date}
-                              </span>
-                              {item.excerpt && (
-                                <span className="line-clamp-1">
-                                  {item.excerpt}
-                                </span>
-                              )}
-                            </span>
-                          </span>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map((step, index) => {
+              const Icon = step.icon;
 
-                          <ChevronRight
-                            size={18}
-                            strokeWidth={2}
-                            aria-hidden
-                            className="shrink-0 text-[#A3AE9E] transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#31551F]"
-                          />
-                        </Link>
-                      </Reveal>
-                    ))}
-                  </div>
-                ) : (
-                  <PanelMessage>{panelEmptyText("agenda")}</PanelMessage>
-                )}
+              return (
+                <Reveal key={step.title} delay={index * 100} className="flex">
+                  <article className="relative flex w-full flex-col rounded-2xl border border-[#D9E2D3] bg-white p-6 transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)] md:p-7">
+                    {/* nomor langkah */}
+                    <span
+                      aria-hidden
+                      className="absolute right-5 top-4 text-[40px] font-bold leading-none tracking-[-0.04em] text-[#EEF4EA]"
+                    >
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
 
-                {agendas.length > AGENDA_LIMIT && (
-                  <Link
-                    href="/informasi#pengumuman-agenda"
-                    className="group mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
+                    <span className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-[#31551F] text-white">
+                      <Icon size={22} strokeWidth={1.7} aria-hidden />
+                    </span>
+
+                    <p className="mt-5 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#3F6B28]">
+                      Langkah {index + 1}
+                    </p>
+
+                    <h3 className="mt-1.5 text-[17px] font-semibold leading-snug tracking-[-0.01em] text-[#1F2A1A]">
+                      {step.title}
+                    </h3>
+
+                    <p className="mt-2 text-[13.5px] leading-[1.75] text-[#5E6B58]">
+                      {step.description}
+                    </p>
+                  </article>
+                </Reveal>
+              );
+            })}
+          </div>
+
+          <Reveal delay={150} className="mt-10 flex justify-center">
+            <a
+              href={SIMP3M_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-2 rounded-md bg-[#31551F] px-7 py-3 text-[13.5px] font-semibold text-white shadow-[0_8px_22px_rgba(49,85,31,0.22)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
+            >
+              Buka SIMP3M
+              <ArrowUpRight
+                size={16}
+                strokeWidth={2.2}
+                aria-hidden
+                className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              />
+              <span className="sr-only"> (membuka tab baru)</span>
+            </a>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* =====================================================
+          PANDUAN & UNDUHAN
+          dokumen yang paling sering dicari. Tambah dokumen baru
+          lewat array `documents` di bagian DATA.
+          grid otomatis: kolom minimal 280px
+      ===================================================== */}
+
+      <section id="panduan" className="scroll-mt-24 bg-[#F6F9F3] py-20 md:py-28">
+        <div className="mx-auto max-w-[1120px] px-5 md:px-7">
+          <SectionTitle
+            title="Panduan & Unduhan"
+            description="Dokumen dan tautan yang sering dibutuhkan dosen dan peneliti."
+          />
+
+          <div
+            className="grid gap-5"
+            style={{
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+            }}
+          >
+            {documents.map((doc, index) => {
+              const Icon = doc.icon;
+
+              return (
+                <Reveal key={doc.title} delay={index * 100} className="flex">
+                  <a
+                    href={doc.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex w-full items-start gap-4 rounded-2xl border border-[#D9E2D3] bg-white p-5 transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] md:p-6"
                   >
-                    Lihat semua agenda
-                    <ArrowRight
-                      size={15}
-                      strokeWidth={2}
-                      aria-hidden
-                      className="transition-transform duration-300 group-hover:translate-x-1"
-                    />
-                  </Link>
-                )}
-              </div>
-            </Reveal>
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F] transition-all duration-500 group-hover:bg-[#31551F] group-hover:text-white">
+                      <Icon size={22} strokeWidth={1.6} aria-hidden />
+                    </span>
+
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15.5px] font-semibold leading-snug text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]">
+                        {doc.title}
+                      </span>
+
+                      <span className="mt-1.5 block text-[13px] leading-[1.7] text-[#5E6B58]">
+                        {doc.description}
+                      </span>
+
+                      <span className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#31551F]">
+                        <Download size={14} strokeWidth={2} aria-hidden />
+                        Buka dokumen
+                        <span className="sr-only"> (membuka tab baru)</span>
+                      </span>
+                    </span>
+                  </a>
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -1458,7 +1783,7 @@ export default function HomePage() {
           6 tautan = 2 baris x 3 kolom di layar lebar
       ===================================================== */}
 
-      <section className="bg-[#F6F9F3] py-20 md:py-28">
+      <section className="bg-white py-20 md:py-28">
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle
             title="Akses Cepat"

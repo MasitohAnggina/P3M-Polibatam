@@ -165,7 +165,11 @@ function fromApi(item: ApiInformation): Information {
 
 /* Pengumuman dan Agenda adalah kategori di Informasi (diisi lewat admin
    Informasi). Nama kategori harus sama dengan pilihan di admin dan
-   dengan KATEGORI di InformasiController. */
+   dengan KATEGORI di InformasiController.
+
+   Keduanya tampil di dua tempat: di panel "Pengumuman dan Agenda
+   Kegiatan" (bagian bawah halaman) dan sebagai card di daftar
+   "Semua Informasi" seperti kategori lainnya. */
 const ANNOUNCEMENT_CATEGORY = "Pengumuman";
 const AGENDA_CATEGORY = "Agenda";
 
@@ -173,10 +177,7 @@ const AGENDA_CATEGORY = "Agenda";
 const ANNOUNCEMENT_LIMIT = 4;
 const AGENDA_LIMIT = 3;
 
-/* Daftar kategori untuk filter "Semua Informasi".
-   "Pengumuman" dan "Agenda" sengaja tidak ada di sini: keduanya hanya
-   tampil di panel Pengumuman & Agenda, tidak di daftar Semua Informasi.
-   Pilihan kategori di halaman admin tetap menyertakan keduanya. */
+/* Daftar kategori untuk filter "Semua Informasi". */
 const categories = [
   "Semua",
   "Informasi",
@@ -184,10 +185,9 @@ const categories = [
   "Penelitian",
   "Pengabdian",
   "Panduan",
+  ANNOUNCEMENT_CATEGORY,
+  AGENDA_CATEGORY,
 ];
-
-/* kategori yang hanya tampil di panel Pengumuman & Agenda */
-const PANEL_CATEGORIES = [ANNOUNCEMENT_CATEGORY, AGENDA_CATEGORY];
 
 /* angka waktu dari "2026-09-12" supaya bisa diurutkan */
 function parseDate(value: string) {
@@ -947,8 +947,8 @@ function InformationDetail({
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           {/* DESKRIPSI: tulisan biasa tanpa kartu */}
           <div className="border-t border-[#D9E2D3] pt-10 md:pt-12">
-  <Reveal threshold={0}>
-    <div className="w-full">
+            <Reveal threshold={0}>
+              <div className="w-full">
                 {item.content && item.content.length > 0 ? (
                   <div className="space-y-4">
                     {item.content.map((block, index) => {
@@ -1008,7 +1008,13 @@ function InformationDetail({
 
                         if (images.length === 0) return null;
 
-                        return <ImageRow key={index} images={images} title={item.title} />;
+                        return (
+                          <ImageRow
+                            key={index}
+                            images={images}
+                            title={item.title}
+                          />
+                        );
                       }
 
                       if (block.type === "table") {
@@ -1275,17 +1281,12 @@ export default function InformasiPage() {
 
   const selected = entries.find((item) => getId(item) === selectedId);
 
-  /* daftar "Semua Informasi" tidak memuat Pengumuman dan Agenda
-     (keduanya hanya tampil di panel Pengumuman & Agenda) */
-  const listEntries = useMemo(
-    () => entries.filter((item) => !PANEL_CATEGORIES.includes(item.category)),
-    [entries]
-  );
-
+  /* daftar "Semua Informasi" memuat SEMUA kategori, termasuk Pengumuman
+     dan Agenda (keduanya juga tampil di panel Pengumuman & Agenda) */
   const filteredInformations = useMemo(() => {
     const keyword = search.trim().toLowerCase();
 
-    return listEntries
+    return entries
       .filter((item) => {
         const matchCategory = category === "Semua" || item.category === category;
         const matchSearch =
@@ -1300,7 +1301,7 @@ export default function InformasiPage() {
           ? parseDate(b.dateValue) - parseDate(a.dateValue)
           : parseDate(a.dateValue) - parseDate(b.dateValue)
       );
-  }, [listEntries, category, search, newestFirst]);
+  }, [entries, category, search, newestFirst]);
 
   const totalPages = Math.max(
     1,
@@ -1346,12 +1347,12 @@ export default function InformasiPage() {
     ? "Memuat informasi..."
     : loadError
       ? loadError
-      : listEntries.length === 0
+      : entries.length === 0
         ? "Belum ada informasi"
         : "Informasi tidak ditemukan";
 
   const emptyDescription =
-    listEntries.length === 0 && !loading && !loadError
+    entries.length === 0 && !loading && !loadError
       ? "Informasi akan tampil di sini setelah ditambahkan oleh admin."
       : hasActiveFilter
         ? "Tidak ada informasi yang sesuai dengan kategori atau kata kunci yang dipilih."
@@ -1419,7 +1420,7 @@ export default function InformasiPage() {
               <SectionTitle
                 eyebrow="Informasi P3M"
                 title="Semua Informasi"
-                description="Temukan berita, kegiatan, panduan, dan informasi terbaru seputar P3M Politeknik Negeri Batam."
+                description="Temukan berita, kegiatan, panduan, pengumuman, agenda, dan informasi terbaru seputar P3M Politeknik Negeri Batam."
               />
 
               {/* ---------- FILTER ---------- */}

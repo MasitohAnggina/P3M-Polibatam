@@ -130,7 +130,13 @@ const hkiCategories = [
   "Karya Audio Visual/Karya Rekaman Video",
   "Karya Tulis/Diktat",
   "Modul",
-  "Buku Pedoman",
+  "Buku Pedoman/Panduan/Petunjuk",
+  "Karya Seni/Peta",
+  "Karya Seni/Poster",
+  "Karya Seni/Brosur",
+  "Karya Seni – Seni Ilustrasi",
+  "Karya Lainnya/Kompilasi Ciptaan",
+  "Karya Seni – Alat Peraga",
   "Lainnya",
 ];
 

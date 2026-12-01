@@ -17,7 +17,6 @@ import {
   ArrowRight,
   Building2,
   CalendarDays,
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -94,9 +93,8 @@ const delayStyle = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
    PRINSIP ISI TEKS
    Teks dibuat singkat supaya nyaman dibaca: satu gagasan per
-   kalimat, paragraf pendek, lebar baris dibatasi (sekitar 640px).
-   Rincian lengkap ada di dokumen RIP dan Panduan yang bisa
-   dibuka dari halaman ini.
+   kalimat, paragraf pendek. Rincian lengkap ada di dokumen RIP
+   dan Panduan yang bisa dibuka dari halaman ini.
 
    FOTO KEGIATAN
    Foto bersifat opsional. Kalau admin tidak mengunggah gambar,
@@ -110,11 +108,6 @@ const delayStyle = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 /* =========================================================
    DATA
 ========================================================= */
-
-const SIMP3M_URL = "https://simp3m.polibatam.ac.id/";
-
-/* Panduan 2026: pengusul wajib mendaftarkan usulan di platform PBL. */
-const PBL_URL = "https://pbl.polibatam.ac.id/";
 
 /* Rencana Induk Pengabdian kepada Masyarakat Politeknik Negeri Batam
    (RIPPM Polibatam), dokumen di situs P3M. */
@@ -134,7 +127,6 @@ const PAGE_SIZE = 5;
    daftar lengkap bidang itu. */
 const FOCUS_PREVIEW = 2;
 
-
 type ProgramItem = {
   title: string;
   description: string;
@@ -151,7 +143,8 @@ type ProgramGroup = {
 
 /* Program pengabdian: 2 induk (Internal dan Eksternal), masing-masing
    punya anak. Judul anak harus sama persis dengan field `program`
-   pada data pengabdian di bawah. */
+   pada data pengabdian di bawah. Dipakai untuk menentukan label
+   Internal/Eksternal kalau API tidak mengirim `kelompok`. */
 const programGroups: ProgramGroup[] = [
   {
     id: "Internal",
@@ -197,44 +190,6 @@ const programGroups: ProgramGroup[] = [
         icon: WalletCards,
       },
     ],
-  },
-];
-
-/* Tahapan mengacu pada Buku Panduan Penelitian dan PkM 2026
-   (Gambar 4 dan bagian 15). Deskripsi dibuat singkat; rincian
-   lengkap ada di buku panduan. */
-const serviceStages = [
-  {
-    title: "Pengumuman",
-    desc: "Jadwal diumumkan lewat email atau website P3M.",
-  },
-  {
-    title: "Pengusulan",
-    desc: "Unggah proposal di SIMP3M dan daftarkan usulan di platform PBL.",
-  },
-  {
-    title: "Seleksi",
-    desc: "Proposal direviu dan diseleksi oleh reviewer.",
-  },
-  {
-    title: "Penetapan",
-    desc: "Judul yang didanai ditetapkan dan SP3 ditandatangani.",
-  },
-  {
-    title: "Pelaksanaan",
-    desc: "Kontrak ditandatangani, dana tahap I (70%) dicairkan.",
-  },
-  {
-    title: "Pemantauan dan evaluasi",
-    desc: "Monitoring dilakukan berkala dan seminar reviu hasil digelar.",
-  },
-  {
-    title: "Pelaporan",
-    desc: "Kirim laporan kemajuan dan laporan akhir. Dana tahap II (30%) dicairkan.",
-  },
-  {
-    title: "Penilaian luaran",
-    desc: "Luaran kegiatan dinilai dan divalidasi.",
   },
 ];
 
@@ -371,7 +326,7 @@ type BidangGroup = {
   items: CommunityService[];
 };
 
-/* Satu halaman daftar lengkap (bidang, program, atau kelompok program) */
+/* Satu halaman daftar lengkap (bidang) */
 type ListingInfo = {
   eyebrow: string;
   title: string;
@@ -380,14 +335,6 @@ type ListingInfo = {
   backHash: string;
   backLabel: string;
 };
-
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
 
 /* terbaru dulu: tahun besar ke kecil, lalu id besar ke kecil */
 function byNewest(a: CommunityService, b: CommunityService) {
@@ -613,8 +560,7 @@ function SectionTitle({
       mengembalikan ke daftar)
 ========================================================= */
 
-/* halaman daftar lengkap: #lihat-bidang-<slug>, #lihat-program-<slug>,
-   #lihat-kelompok-<slug> */
+/* halaman daftar lengkap satu bidang: #lihat-bidang-<slug> */
 const DETAIL_HASH = "#detail-";
 const LIST_HASH = "#lihat-";
 
@@ -632,9 +578,6 @@ function jumpTo(target: HTMLElement | null) {
 }
 
 export default function PengabdianPage() {
-  const [activeGroupId, setActiveGroupId] = useState<ProgramGroup["id"] | null>(
-    null
-  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /* halaman daftar lengkap yang sedang dibuka (dari hash URL) */
   const [listKey, setListKey] = useState<string | null>(null);
@@ -734,20 +677,6 @@ export default function PengabdianPage() {
     window.location.hash = "daftar-pengabdian";
   };
 
-  /* buka sub program dari kartu induk, dan kembali ke kartu induk */
-  const activeGroup =
-    programGroups.find((group) => group.id === activeGroupId) ?? null;
-
-  const openGroup = (id: ProgramGroup["id"]) => {
-    setActiveGroupId(id);
-    document.getElementById("program")?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  const closeGroup = () => {
-    setActiveGroupId(null);
-    document.getElementById("program")?.scrollIntoView({ behavior: "smooth" });
-  };
-
   const selectedService = communityServices.find(
     (service) => service.id === selectedId
   );
@@ -791,46 +720,8 @@ export default function PengabdianPage() {
       };
     }
 
-    if (listKey.startsWith("program-")) {
-      const slug = listKey.slice("program-".length);
-      const item = programGroups
-        .flatMap((group) => group.items)
-        .find((entry) => slugify(entry.title) === slug);
-
-      if (!item) return null;
-
-      return {
-        eyebrow: "Program Pengabdian",
-        title: item.title,
-        icon: item.icon,
-        items: communityServices
-          .filter((service) => service.program === item.title)
-          .sort(byNewest),
-        backHash: "program",
-        backLabel: "Kembali ke Program Pengabdian",
-      };
-    }
-
-    if (listKey.startsWith("kelompok-")) {
-      const slug = listKey.slice("kelompok-".length);
-      const group = programGroups.find((entry) => slugify(entry.title) === slug);
-
-      if (!group) return null;
-
-      return {
-        eyebrow: "Program Pengabdian",
-        title: group.title,
-        icon: group.icon,
-        items: communityServices
-          .filter((service) => service.group === group.id)
-          .sort(byNewest),
-        backHash: "program",
-        backLabel: "Kembali ke Program Pengabdian",
-      };
-    }
-
     return null;
-  }, [listKey, bidangGroups, communityServices, loading]);
+  }, [listKey, bidangGroups, loading]);
 
   return (
     <main
@@ -896,7 +787,7 @@ export default function PengabdianPage() {
           </section>
 
           {/* =====================================================
-              RIP PENGABDIAN (gaya sama dengan Renstra Penelitian)
+              RENSTRA PENGABDIAN (gaya sama dengan Renstra Penelitian)
           ===================================================== */}
 
           <section
@@ -914,13 +805,59 @@ export default function PengabdianPage() {
                 </h2>
               </Reveal>
 
-              <Reveal delay={100} className="mt-5">
-                <p className="max-w-[640px] text-[14px] leading-[1.75] text-[#5E6B58]">
-                  Rencana Induk Pengabdian menjadi acuan pengembangan kegiatan
-                  pengabdian kepada masyarakat di Politeknik Negeri Batam,
-                  agar memberi manfaat nyata bagi masyarakat.
-                </p>
-              </Reveal>
+              {/* Teks dipecah jadi 4 paragraf pendek supaya rapi. Lebar
+                  teks penuh sehingga sejajar dengan kartu dokumen di
+                  bawahnya, rata kanan-kiri (text-justify). Jarak antar
+                  paragraf 16px. */}
+              <div className="mt-5 space-y-4 text-justify text-[14px] leading-[1.75] text-[#5E6B58]">
+                <Reveal delay={100}>
+                  <p>
+                    Visi dari Politeknik Negeri Batam (Polibatam) adalah
+                    “Menjadi politeknik generasi baru yang bermutu, unggul,
+                    adaptif, inovatif dan bermitra erat dengan industri dan
+                    masyarakat untuk mendukung Indonesia Maju dan Sejahtera
+                    2045”.
+                  </p>
+                </Reveal>
+
+                <Reveal delay={150}>
+                  <p>
+                    Guna mendukung Visi tersebut, Politeknik Negeri Batam
+                    berusaha untuk mengintegrasikan kegiatan Tridarma yaitu
+                    pengajaran, penelitian dan pengabdian kepada masyarakat.
+                    Oleh karena itu, untuk mewujudkan visi Polibatam tersebut
+                    maka Pusat Penelitian dan Pengabdian Kepada Masyarakat
+                    (Pusat P2M), menyusun Rencana Strategis (Renstra)
+                    Pengabdian Kepada Masyarakat (PPM) sebagai pedoman dalam
+                    pengembangan arah kegiatan pengabdian kepada masyarakat.
+                  </p>
+                </Reveal>
+
+                <Reveal delay={200}>
+                  <p>
+                    Renstra PPM Polibatam disusun berdasarkan Peraturan Menteri
+                    Pendidikan dan Kebudayaan nomor 3 tahun 2020 tentang
+                    Standar Nasional Pendidikan Tinggi khususnya Bab IV Standar
+                    Nasional Pengabdian Kepada Masyarakat.
+                  </p>
+                </Reveal>
+
+                <Reveal delay={250}>
+                  <p>
+                    Ruang lingkup Standar Nasional Pengabdian kepada Masyarakat
+                    terdiri atas: Standar hasil pengabdian kepada masyarakat;
+                    Standar isi pengabdian kepada masyarakat; Standar proses
+                    pengabdian kepada masyarakat; Standar penilaian pengabdian
+                    kepada masyarakat; Standar pelaksana pengabdian kepada
+                    masyarakat; Standar sarana dan prasarana pengabdian kepada
+                    masyarakat; Standar pengelolaan pengabdian kepada
+                    masyarakat; dan Standar pendanaan dan pembiayaan
+                    pengabdian kepada masyarakat. Ke delapan standar PPM ini
+                    akan menjadi acuan utama dalam perencanaan, pelaksanaan,
+                    dan evaluasi hasil PPM Polibatam.
+                  </p>
+                </Reveal>
+              </div>
 
               <div className="mt-8 grid gap-4 md:grid-cols-2">
                 <Reveal delay={100} className="flex">
@@ -940,262 +877,6 @@ export default function PengabdianPage() {
                   />
                 </Reveal>
               </div>
-            </div>
-          </section>
-
-          {/* =====================================================
-              PROGRAM PENGABDIAN
-              Tahap 1: dua kartu induk (Internal dan Eksternal)
-              Tahap 2: setelah kartu diklik, tampil sub program
-          ===================================================== */}
-
-          <section
-            id="program"
-            className="scroll-mt-20 border-t border-[#D9E2D3] bg-white py-16 md:py-20"
-          >
-            <div className="mx-auto max-w-[1120px] px-5 md:px-7">
-              <div key={activeGroup?.id ?? "induk"}>
-                {activeGroup ? (
-                  <>
-                    {/* TAHAP 2: SUB PROGRAM */}
-                    <Reveal className="mb-8">
-                      <button
-                        type="button"
-                        onClick={closeGroup}
-                        className="group inline-flex items-center gap-2 rounded-lg text-[13px] font-semibold text-[#31551F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
-                      >
-                        <ArrowLeft
-                          size={15}
-                          strokeWidth={2}
-                          aria-hidden
-                          className="transition-transform duration-300 group-hover:-translate-x-1"
-                        />
-                        Kembali ke Program Pengabdian
-                      </button>
-                    </Reveal>
-
-                    <SectionTitle
-                      eyebrow="Program Pengabdian"
-                      title={activeGroup.title}
-                      description={activeGroup.description}
-                    />
-
-                    <div className="grid gap-5 sm:grid-cols-2 md:gap-6">
-                      {activeGroup.items.map((item, index) => {
-                        const ItemIcon = item.icon;
-                        const total = communityServices.filter(
-                          (service) => service.program === item.title
-                        ).length;
-
-                        return (
-                          <Reveal
-                            key={item.title}
-                            delay={index * 90}
-                            className="flex"
-                          >
-                            <a
-                              href={`${LIST_HASH}program-${slugify(item.title)}`}
-                              className="group relative flex w-full flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-6 text-left transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] md:p-7"
-                            >
-                              {/* sapuan warna saat hover */}
-                              <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#31551F] to-[#8DC26F] transition-transform duration-500 group-hover:scale-x-100" />
-
-                              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F] transition-all duration-500 group-hover:bg-[#31551F] group-hover:text-white">
-                                <ItemIcon size={22} strokeWidth={1.7} aria-hidden />
-                              </span>
-
-                              <span className="mt-5 block text-[16px] font-semibold leading-snug tracking-[-0.01em] text-[#1F2A1A]">
-                                {item.title}
-                              </span>
-
-                              <span className="mt-2 block text-[13.5px] leading-[1.75] text-[#5E6B58]">
-                                {item.description}
-                              </span>
-
-                              <span className="mt-auto flex items-center justify-between gap-3 pt-5">
-                                <span className="text-[12px] font-medium text-[#5E6B58]">
-                                  {total} pengabdian
-                                </span>
-
-                                <span className="inline-flex items-center gap-0.5 text-[13px] font-semibold text-[#31551F]">
-                                  Lihat pengabdian
-                                  <ChevronRight
-                                    size={15}
-                                    strokeWidth={2.2}
-                                    aria-hidden
-                                    className="transition-transform duration-300 group-hover:translate-x-1"
-                                  />
-                                </span>
-                              </span>
-                            </a>
-                          </Reveal>
-                        );
-                      })}
-                    </div>
-
-                    <Reveal delay={200} className="mt-6">
-                      <a
-                        href={`${LIST_HASH}kelompok-${slugify(activeGroup.title)}`}
-                        className="group inline-flex items-center gap-0.5 text-[13px] font-semibold text-[#31551F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
-                      >
-                        Lihat semua pengabdian {activeGroup.title.toLowerCase()}
-                        <ChevronRight
-                          size={15}
-                          strokeWidth={2.2}
-                          aria-hidden
-                          className="transition-transform duration-300 group-hover:translate-x-1"
-                        />
-                      </a>
-                    </Reveal>
-                  </>
-                ) : (
-                  <>
-                    {/* TAHAP 1: KARTU INDUK */}
-                    <SectionTitle
-                      eyebrow="Program Pengabdian"
-                      title="Temukan skema pengabdian yang sesuai"
-                      description="Pilih kelompok program untuk melihat sub programnya."
-                    />
-
-                    <div className="grid gap-6 md:grid-cols-2">
-                      {programGroups.map((group, groupIndex) => {
-                        const GroupIcon = group.icon;
-
-                        return (
-                          <Reveal
-                            key={group.id}
-                            delay={groupIndex * 110}
-                            className="flex"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => openGroup(group.id)}
-                              className="group relative flex min-h-[240px] w-full flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-8 text-left transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] md:p-10"
-                            >
-                              {/* sapuan warna saat hover */}
-                              <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#31551F] to-[#8DC26F] transition-transform duration-500 group-hover:scale-x-100" />
-
-                              <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#31551F] text-white">
-                                <GroupIcon size={26} strokeWidth={1.6} aria-hidden />
-                              </span>
-
-                              <span className="mt-6 block text-[20px] font-semibold leading-snug tracking-[-0.01em] text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]">
-                                {group.title}
-                              </span>
-
-                              <span className="mt-2.5 block max-w-[380px] text-[14px] leading-[1.75] text-[#5E6B58]">
-                                {group.description}
-                              </span>
-
-                              <span className="mt-auto flex items-center justify-between gap-3 pt-7">
-                                <span className="rounded-md bg-[#EEF4EA] px-2.5 py-1 text-[11.5px] font-semibold text-[#3F6B28]">
-                                  {group.items.length} sub program
-                                </span>
-
-                                <span className="inline-flex items-center gap-0.5 text-[13px] font-semibold text-[#31551F]">
-                                  Lihat sub program
-                                  <ChevronRight
-                                    size={15}
-                                    strokeWidth={2.2}
-                                    aria-hidden
-                                    className="transition-transform duration-300 group-hover:translate-x-1"
-                                  />
-                                </span>
-                              </span>
-                            </button>
-                          </Reveal>
-                        );
-                      })}
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          </section>
-
-          {/* =====================================================
-              TAHAPAN PENGABDIAN (vertikal ke bawah)
-          ===================================================== */}
-
-          <section
-            id="tahapan"
-            className="scroll-mt-20 border-t border-[#D9E2D3] bg-white py-16 md:py-20"
-          >
-            <div className="mx-auto max-w-[1120px] px-5 md:px-7">
-              <SectionTitle
-                eyebrow="Alur Pengabdian"
-                title="Bagaimana proses pengabdian?"
-                description="Delapan tahap, dari pengumuman sampai penilaian luaran."
-              />
-
-              <div className="relative">
-                <div className="absolute bottom-6 left-[18px] top-6 w-px bg-[#D9E2D3]" />
-
-                <div className="space-y-3">
-                  {serviceStages.map((stage, index) => (
-                    <Reveal key={stage.title} delay={index * 70}>
-                      <div className="group relative flex items-center gap-5">
-                        <span className="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-4 border-white bg-[#31551F] shadow-[0_0_0_1px_#D9E2D3] transition-transform duration-300 group-hover:scale-110">
-                          <Check
-                            size={14}
-                            strokeWidth={2.5}
-                            aria-hidden
-                            className="text-white"
-                          />
-                        </span>
-
-                        <div className="flex flex-1 items-center justify-between rounded-xl border border-transparent px-4 py-3 transition-all duration-300 group-hover:border-[#D9E2D3] group-hover:bg-[#F6F9F3]">
-                          <div>
-                            <p className="text-[11.5px] font-medium text-[#3F6B28]">
-                              Tahap {String(index + 1).padStart(2, "0")}
-                            </p>
-
-                            <p className="mt-0.5 text-[14.5px] font-semibold text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]">
-                              {stage.title}
-                            </p>
-
-                            <p className="mt-0.5 max-w-[560px] text-[12.5px] leading-[1.6] text-[#5E6B58]">
-                              {stage.desc}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </Reveal>
-                  ))}
-                </div>
-              </div>
-
-              <Reveal delay={200} className="mt-8 flex flex-wrap gap-3">
-                <a
-                  href={SIMP3M_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex items-center gap-2.5 rounded-lg bg-[#31551F] px-5 py-3 text-[13px] font-semibold leading-none text-white shadow-[0_4px_14px_rgba(49,85,31,0.18)] transition-all duration-300 hover:bg-[#3F6B28] hover:shadow-[0_8px_22px_rgba(49,85,31,0.26)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
-                >
-                  Ajukan proposal melalui SIMP3M
-                  <ArrowRight
-                    size={15}
-                    strokeWidth={2.2}
-                    aria-hidden
-                    className="transition-transform duration-300 group-hover:translate-x-1"
-                  />
-                </a>
-
-                <a
-                  href={PBL_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex items-center gap-2.5 rounded-lg border border-[#31551F] bg-white px-5 py-3 text-[13px] font-semibold leading-none text-[#31551F] transition-all duration-300 hover:bg-[#EEF4EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
-                >
-                  Daftarkan usulan di platform PBL
-                  <ArrowRight
-                    size={15}
-                    strokeWidth={2.2}
-                    aria-hidden
-                    className="transition-transform duration-300 group-hover:translate-x-1"
-                  />
-                </a>
-              </Reveal>
             </div>
           </section>
 
@@ -1308,7 +989,6 @@ export default function PengabdianPage() {
                   );
                 })}
               </div>
-
             </div>
           </section>
         </>
@@ -1477,7 +1157,7 @@ function ServiceRow({
 }
 
 /* =========================================================
-   HALAMAN DAFTAR LENGKAP (satu bidang / program / kelompok program)
+   HALAMAN DAFTAR LENGKAP (satu bidang)
    Punya cari, filter tahun, dan halaman 1-2-3.
 ========================================================= */
 

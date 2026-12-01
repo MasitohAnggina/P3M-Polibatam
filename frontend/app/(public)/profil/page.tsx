@@ -13,16 +13,12 @@ import {
 
 import {
   ChevronRight,
-  Download,
   Eye,
-  Leaf,
   Mail,
   MapPin,
   Phone,
   Target,
-  TrendingUp,
   UserRound,
-  Users,
 } from "lucide-react";
 
 /* =========================================================
@@ -136,29 +132,6 @@ const misi = [
   "Mengoordinasikan penelitian dan pengabdian bagi dosen dan mahasiswa, termasuk informasi pendanaan.",
   "Mengelola publikasi ilmiah dan pelindungan kekayaan intelektual.",
   "Memperluas kolaborasi dengan industri, pemerintah, dan masyarakat.",
-];
-
-const LAPORAN_DAMPAK_URL =
-  "https://polbat-my.sharepoint.com/:b:/g/personal/p3m_polibatam_ac_id/IQDeI_xg-60RTr-O1opMKgpVAfMa5u5bFb4pnu1imIJG_T8?e=ZJtv19";
-
-const landasan = ["RPJP 2025–2044", "Diktisaintek Berdampak", "SDGs"];
-
-const dampak = [
-  {
-    icon: Users,
-    title: "Dampak Sosial",
-    desc: "Memperluas akses pendidikan dan menjawab masalah masyarakat lewat riset dan pengabdian.",
-  },
-  {
-    icon: TrendingUp,
-    title: "Dampak Ekonomi",
-    desc: "Hilirisasi riset dan kemitraan dengan industri untuk nilai tambah ekonomi daerah.",
-  },
-  {
-    icon: Leaf,
-    title: "Dampak Lingkungan",
-    desc: "Menerapkan prinsip keberlanjutan di kampus, pendidikan, dan penelitian.",
-  },
 ];
 
 /* Bentuk data kontak dari API (GET /api/kontak) */
@@ -588,88 +561,6 @@ export default function ProfilPage() {
       </section>
 
       {/* =====================================================
-          POLIBATAM UNIVERSITY BERDAMPAK
-          (tanpa foto/logo, teks satu kolom)
-      ===================================================== */}
-      <section
-        id="berdampak"
-        className="scroll-mt-20 border-t border-[#D9E2D3] bg-white py-16 md:py-20"
-      >
-        <div className="mx-auto max-w-[1120px] px-5 md:px-7">
-          <SectionTitle title="Polibatam University Berdampak" />
-
-          <div className="max-w-[640px]">
-            <Reveal>
-              <p className="text-[13px] font-semibold text-[#3F6B28]">
-                Laporan Dampak 2025
-              </p>
-
-              <h3 className="mt-2 text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#31551F] sm:text-[24px] md:text-[28px]">
-                Pendidikan vokasi yang memberi manfaat nyata
-              </h3>
-            </Reveal>
-
-            <Reveal delay={100} className="mt-5">
-              <p className="text-[14px] leading-[1.75] text-[#5E6B58]">
-                Komitmen Politeknik Negeri Batam untuk memberi manfaat bagi
-                masyarakat, didokumentasikan dalam laporan dampak tahunan.
-              </p>
-            </Reveal>
-
-            <Reveal delay={180} className="mt-5">
-              <ul className="flex flex-wrap gap-2" aria-label="Landasan">
-                {landasan.map((item) => (
-                  <li
-                    key={item}
-                    className="rounded-full border border-[#D9E2D3] bg-[#EEF4EA] px-3 py-1 text-[12px] font-medium text-[#31551F]"
-                  >
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
-
-            <Reveal delay={260} className="mt-6">
-              <a
-                href={LAPORAN_DAMPAK_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group inline-flex items-center gap-2 rounded-md bg-[#31551F] px-5 py-2.5 text-[13px] font-semibold text-white transition-all duration-300 hover:bg-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
-              >
-                <Download size={16} strokeWidth={2} aria-hidden />
-                Unduh Laporan 2025
-              </a>
-            </Reveal>
-          </div>
-
-          {/* TIGA DIMENSI DAMPAK */}
-          <div className="mt-12 grid gap-5 md:mt-14 md:grid-cols-3 md:gap-6">
-            {dampak.map((item, index) => {
-              const Icon = item.icon;
-
-              return (
-                <Reveal key={item.title} delay={index * 110} className="h-full">
-                  <article className="group h-full rounded-2xl border border-[#D9E2D3] bg-white p-7 transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)]">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF4EA] text-[#31551F] transition-colors duration-300 group-hover:bg-[#31551F] group-hover:text-white">
-                      <Icon size={22} strokeWidth={1.8} aria-hidden />
-                    </span>
-
-                    <h3 className="mt-4 text-[16px] font-semibold text-[#31551F]">
-                      {item.title}
-                    </h3>
-
-                    <p className="mt-2 text-[14px] leading-[1.75] text-[#5E6B58]">
-                      {item.desc}
-                    </p>
-                  </article>
-                </Reveal>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================
           STRUKTUR ORGANISASI
       ===================================================== */}
       <section className="border-t border-[#D9E2D3] bg-white py-16 md:py-20">
@@ -695,28 +586,28 @@ export default function ProfilPage() {
                         ke 1280 x 960 px, jadi tidak perlu dioptimasi lagi
                         oleh next/image (unoptimized). */}
                     <div className="relative aspect-[4/3] overflow-hidden bg-[#EEF4EA]">
-  {person.image ? (
-    <Image
-      src={person.image}
-      alt={person.name}
-      fill
-      unoptimized
-      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px"
-      className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
-    />
-  ) : (
-    <div
-      className="flex h-full w-full items-center justify-center"
-      aria-hidden
-    >
-      <UserRound
-        size={56}
-        strokeWidth={1.5}
-        className="text-[#31551F]/70 transition-transform duration-500 group-hover:scale-110"
-      />
-    </div>
-  )}
-</div>
+                      {person.image ? (
+                        <Image
+                          src={person.image}
+                          alt={person.name}
+                          fill
+                          unoptimized
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px"
+                          className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div
+                          className="flex h-full w-full items-center justify-center"
+                          aria-hidden
+                        >
+                          <UserRound
+                            size={56}
+                            strokeWidth={1.5}
+                            className="text-[#31551F]/70 transition-transform duration-500 group-hover:scale-110"
+                          />
+                        </div>
+                      )}
+                    </div>
 
                     {/* JABATAN & NAMA */}
                     <div className="px-4 pb-5 pt-3.5 text-center">

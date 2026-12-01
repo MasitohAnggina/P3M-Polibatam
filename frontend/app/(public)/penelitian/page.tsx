@@ -17,7 +17,7 @@ import {
   ArrowRight,
   Building2,
   CalendarDays,
-  Check,
+  ChevronLeft,
   ChevronRight,
   ClipboardList,
   Cpu,
@@ -98,11 +98,6 @@ const delayStyle = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
    DATA
 ========================================================= */
 
-const SIMP3M_URL = "https://simp3m.polibatam.ac.id/";
-
-/* Panduan 2026: judul penelitian wajib terdaftar di SIAP PBL. */
-const PBL_URL = "https://pbl.polibatam.ac.id/";
-
 const RENSTRA_URL =
   "http://p2m.polibatam.ac.id/wp-content/uploads/2021/08/Renstra-Penelitian-2021-2025.pdf";
 
@@ -113,6 +108,10 @@ const PANDUAN_URL =
    Kalau penelitiannya lebih banyak, muncul tombol "Lihat lebih banyak"
    yang membuka halaman daftar lengkap bidang itu. */
 const FOCUS_PREVIEW = 2;
+
+/* jumlah penelitian per halaman pada daftar lengkap satu bidang fokus
+   (pagination). */
+const FOCUS_PAGE_SIZE = 8;
 
 /* =========================================================
    BIDANG FOKUS RISET (8 prioritas)
@@ -178,7 +177,8 @@ type ProgramGroup = {
 
 /* Program penelitian: 2 induk (Internal dan Eksternal), masing-masing
    punya anak. Judul anak harus sama persis dengan field `program`
-   pada data penelitian di bawah.
+   pada data penelitian di bawah. Dipakai untuk menentukan label
+   Internal/Eksternal kalau API tidak mengirim `kelompok`.
 
    Sumber: Buku Panduan Penelitian dan PkM 2026, bagian 6.3 (Skema
    Penelitian). Panduan mendaftar sumber hibah tanpa membaginya jadi
@@ -253,44 +253,6 @@ const programGroups: ProgramGroup[] = [
         icon: Globe,
       },
     ],
-  },
-];
-
-/* Tahapan mengacu pada Buku Panduan Penelitian dan PkM 2026
-   (Gambar 1 dan bagian 7). Deskripsi dibuat singkat; rincian
-   lengkap ada di buku panduan. */
-const researchStages = [
-  {
-    title: "Pengumuman",
-    desc: "Jadwal diumumkan lewat email atau website P3M.",
-  },
-  {
-    title: "Pengusulan",
-    desc: "Unggah proposal di SIMP3M dan daftarkan judul di platform PBL.",
-  },
-  {
-    title: "Seleksi",
-    desc: "Proposal direviu dan diseleksi oleh reviewer.",
-  },
-  {
-    title: "Penetapan",
-    desc: "Judul yang didanai ditetapkan dan SP3 ditandatangani.",
-  },
-  {
-    title: "Pelaksanaan",
-    desc: "Kontrak ditandatangani, dana tahap I (70%) dicairkan.",
-  },
-  {
-    title: "Pemantauan dan evaluasi",
-    desc: "Reviewer memantau dan seminar reviu hasil digelar.",
-  },
-  {
-    title: "Pelaporan",
-    desc: "Kirim laporan kemajuan dan laporan akhir. Dana tahap II (30%) dicairkan.",
-  },
-  {
-    title: "Penilaian luaran",
-    desc: "Luaran dinilai dan dampak penelitian dianalisis.",
   },
 ];
 
@@ -466,18 +428,26 @@ function useHeroScroll<T extends HTMLElement>(disabled: boolean) {
 
 /* =========================================================
    ANIMASI MUNCUL (sama persis dengan Beranda)
+
+   `threshold` = berapa bagian elemen yang harus terlihat sebelum
+   animasi jalan. Untuk elemen yang sangat tinggi (misalnya daftar
+   penelitian yang panjang), pakai threshold={0} supaya elemen tetap
+   muncul. Kalau tidak, 15% tingginya bisa lebih besar dari layar
+   sehingga elemen tidak pernah muncul (terlihat kosong).
 ========================================================= */
 
 function Reveal({
   children,
   delay = 0,
   className = "",
+  threshold = 0.15,
 }: {
   children: ReactNode;
   delay?: number;
   className?: string;
+  threshold?: number;
 }) {
-  const { ref, inView } = useInView<HTMLDivElement>();
+  const { ref, inView } = useInView<HTMLDivElement>(threshold);
 
   return (
     <div
@@ -587,9 +557,6 @@ export default function PenelitianPage() {
   const [selectedFocusSlug, setSelectedFocusSlug] = useState<string | null>(
     null
   );
-  const [activeGroupId, setActiveGroupId] = useState<ProgramGroup["id"] | null>(
-    null
-  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const prevSelected = useRef<string | null>(null);
 
@@ -674,20 +641,6 @@ export default function PenelitianPage() {
 
   const closeDetail = () => {
     window.location.hash = "bidang-fokus";
-  };
-
-  /* buka sub program dari kartu induk, dan kembali ke kartu induk */
-  const activeGroup =
-    programGroups.find((group) => group.id === activeGroupId) ?? null;
-
-  const openGroup = (id: ProgramGroup["id"]) => {
-    setActiveGroupId(id);
-    document.getElementById("program")?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  const closeGroup = () => {
-    setActiveGroupId(null);
-    document.getElementById("program")?.scrollIntoView({ behavior: "smooth" });
   };
 
   const selectedResearch = researches.find(
@@ -786,13 +739,58 @@ export default function PenelitianPage() {
                 </h2>
               </Reveal>
 
-              <Reveal delay={100} className="mt-5">
-                <p className="max-w-[640px] text-[14px] leading-[1.75] text-[#5E6B58]">
-                  Rencana Strategis Penelitian menjadi acuan pengembangan
-                  penelitian di Politeknik Negeri Batam, berdasarkan kepakaran
-                  periset dan kekhasan pendidikan vokasi.
-                </p>
-              </Reveal>
+              {/* Teks Renstra dipecah jadi 4 paragraf pendek supaya rapi.
+                  Lebar teks penuh (tanpa batas max-width) sehingga
+                  sejajar dengan kartu dokumen di bawahnya. Teks rata
+                  kanan-kiri (text-justify). Jarak antar paragraf 16px. */}
+              <div className="mt-5 space-y-4 text-justify text-[14px] leading-[1.75] text-[#5E6B58]">
+                <Reveal delay={100}>
+                  <p>
+                    Rencana Strategis Penelitian (Renstra Penelitian) Institusi
+                    merupakan arahan kebijakan dan pengambilan keputusan dalam
+                    pengelolaan penelitian institusi dalam jangka waktu
+                    tertentu (5 tahun).
+                  </p>
+                </Reveal>
+
+                <Reveal delay={150}>
+                  <p>
+                    Sebagai salah satu lembaga pendidikan vokasi yang menjadi
+                    garda terdepan dalam pengembangan keilmuan dan pengabdian
+                    masyarakat, Renstra Penelitian Politeknik Negeri Batam
+                    (Renstra Penelitian PoliBatam) diharapkan dapat
+                    berkontribusi tidak hanya kepada masyarakat tapi juga
+                    negara dan bangsa Indonesia maupun dunia.
+                  </p>
+                </Reveal>
+
+                <Reveal delay={200}>
+                  <p>
+                    Salah satu bentuk sumbangsih tersebut adalah dengan
+                    melakukan kegiatan riset yang hasilnya dapat diabdikan
+                    kepada peningkatan secara produktif kesejahteraan dan
+                    kemanusiaan masyarakat dan bangsa Indonesia pada umumnya.
+                  </p>
+                </Reveal>
+
+                <Reveal delay={250}>
+                  <p>
+                    Berlatar belakang pada keperluan penyelesaian masalah
+                    kemanusiaan, perlu dibuat sebuah langkah strategis yang
+                    cerdas dan dinamis bagi kegiatan riset di Politeknik Negeri
+                    Batam. Strategi yang dipilih adalah penentuan sebuah
+                    program strategis riset yang dilandaskan pada kepakaran
+                    yang dimiliki periset Politeknik Negeri Batam. Program
+                    strategis riset yang diunggulkan adalah di mana Politeknik
+                    Negeri Batam memang unggul (proses bottom up melalui
+                    identifikasi kompetensi riil dari track record seorang
+                    periset) dan mampu bersaing baik di skala nasional maupun
+                    internasional, dengan cara yang cerdas memilih program
+                    strategis (jenis riset yang diunggulkan) yang khas
+                    pendidikan vokasi.
+                  </p>
+                </Reveal>
+              </div>
 
               <div className="mt-8 grid gap-4 md:grid-cols-2">
                 <Reveal delay={100} className="flex">
@@ -812,229 +810,6 @@ export default function PenelitianPage() {
                   />
                 </Reveal>
               </div>
-            </div>
-          </section>
-
-          {/* =====================================================
-              PROGRAM PENELITIAN
-              Tahap 1: dua kartu induk (Internal dan Eksternal)
-              Tahap 2: setelah kartu diklik, tampil sub program
-          ===================================================== */}
-
-          <section
-            id="program"
-            className="scroll-mt-20 border-t border-[#D9E2D3] bg-white py-16 md:py-20"
-          >
-            <div className="mx-auto max-w-[1120px] px-5 md:px-7">
-              <div key={activeGroup?.id ?? "induk"}>
-                {activeGroup ? (
-                  <>
-                    {/* TAHAP 2: SUB PROGRAM */}
-                    <Reveal className="mb-8">
-                      <button
-                        type="button"
-                        onClick={closeGroup}
-                        className="group inline-flex items-center gap-2 rounded-lg text-[13px] font-semibold text-[#31551F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
-                      >
-                        <ArrowLeft
-                          size={15}
-                          strokeWidth={2}
-                          aria-hidden
-                          className="transition-transform duration-300 group-hover:-translate-x-1"
-                        />
-                        Kembali ke Program Penelitian
-                      </button>
-                    </Reveal>
-
-                    <SectionTitle
-                      eyebrow="Program Penelitian"
-                      title={activeGroup.title}
-                      description={activeGroup.description}
-                    />
-
-                    <div className="grid gap-5 sm:grid-cols-2 md:gap-6">
-                      {activeGroup.items.map((item, index) => {
-                        const ItemIcon = item.icon;
-                        const total = researches.filter(
-                          (research) => research.program === item.title
-                        ).length;
-
-                        return (
-                          <Reveal
-                            key={item.title}
-                            delay={index * 90}
-                            className="flex"
-                          >
-                            <article className="flex w-full flex-col rounded-2xl border border-[#D9E2D3] bg-white p-6 md:p-7">
-                              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F]">
-                                <ItemIcon size={22} strokeWidth={1.7} aria-hidden />
-                              </span>
-
-                              <h3 className="mt-5 text-[16px] font-semibold leading-snug tracking-[-0.01em] text-[#1F2A1A]">
-                                {item.title}
-                              </h3>
-
-                              <p className="mt-2 text-[13.5px] leading-[1.75] text-[#5E6B58]">
-                                {item.description}
-                              </p>
-
-                              <p className="mt-auto pt-5 text-[12px] font-medium text-[#5E6B58]">
-                                {total} penelitian
-                              </p>
-                            </article>
-                          </Reveal>
-                        );
-                      })}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    {/* TAHAP 1: KARTU INDUK */}
-                    <SectionTitle
-                      eyebrow="Program Penelitian"
-                      title="Temukan skema penelitian yang sesuai"
-                      description="Pilih kelompok program untuk melihat sub programnya."
-                    />
-
-                    <div className="grid gap-6 md:grid-cols-2">
-                      {programGroups.map((group, groupIndex) => {
-                        const GroupIcon = group.icon;
-
-                        return (
-                          <Reveal
-                            key={group.id}
-                            delay={groupIndex * 110}
-                            className="flex"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => openGroup(group.id)}
-                              className="group relative flex min-h-[240px] w-full flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-8 text-left transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] md:p-10"
-                            >
-                              {/* sapuan warna saat hover */}
-                              <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#31551F] to-[#8DC26F] transition-transform duration-500 group-hover:scale-x-100" />
-
-                              <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#31551F] text-white">
-                                <GroupIcon size={26} strokeWidth={1.6} aria-hidden />
-                              </span>
-
-                              <span className="mt-6 block text-[20px] font-semibold leading-snug tracking-[-0.01em] text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]">
-                                {group.title}
-                              </span>
-
-                              <span className="mt-2.5 block max-w-[380px] text-[14px] leading-[1.75] text-[#5E6B58]">
-                                {group.description}
-                              </span>
-
-                              <span className="mt-auto flex items-center justify-between gap-3 pt-7">
-                                <span className="rounded-md bg-[#EEF4EA] px-2.5 py-1 text-[11.5px] font-semibold text-[#3F6B28]">
-                                  {group.items.length} sub program
-                                </span>
-
-                                <span className="inline-flex items-center gap-0.5 text-[13px] font-semibold text-[#31551F]">
-                                  Lihat sub program
-                                  <ChevronRight
-                                    size={15}
-                                    strokeWidth={2.2}
-                                    aria-hidden
-                                    className="transition-transform duration-300 group-hover:translate-x-1"
-                                  />
-                                </span>
-                              </span>
-                            </button>
-                          </Reveal>
-                        );
-                      })}
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          </section>
-
-          {/* =====================================================
-              TAHAPAN PENELITIAN (vertikal ke bawah)
-          ===================================================== */}
-
-          <section
-            id="tahapan"
-            className="scroll-mt-20 border-t border-[#D9E2D3] bg-white py-16 md:py-20"
-          >
-            <div className="mx-auto max-w-[1120px] px-5 md:px-7">
-              <SectionTitle
-                eyebrow="Alur Penelitian"
-                title="Bagaimana proses penelitian?"
-                description="Delapan tahap, dari pengumuman sampai penilaian luaran."
-              />
-
-              <div className="relative">
-                <div className="absolute bottom-6 left-[18px] top-6 w-px bg-[#D9E2D3]" />
-
-                <div className="space-y-3">
-                  {researchStages.map((stage, index) => (
-                    <Reveal key={stage.title} delay={index * 70}>
-                      <div className="group relative flex items-center gap-5">
-                        <span className="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-4 border-white bg-[#31551F] shadow-[0_0_0_1px_#D9E2D3] transition-transform duration-300 group-hover:scale-110">
-                          <Check
-                            size={14}
-                            strokeWidth={2.5}
-                            aria-hidden
-                            className="text-white"
-                          />
-                        </span>
-
-                        <div className="flex flex-1 items-center justify-between rounded-xl border border-transparent px-4 py-3 transition-all duration-300 group-hover:border-[#D9E2D3] group-hover:bg-[#F6F9F3]">
-                          <div>
-                            <p className="text-[11.5px] font-medium text-[#3F6B28]">
-                              Tahap {String(index + 1).padStart(2, "0")}
-                            </p>
-
-                            <p className="mt-0.5 text-[14.5px] font-semibold text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]">
-                              {stage.title}
-                            </p>
-
-                            <p className="mt-0.5 max-w-[560px] text-[12.5px] leading-[1.6] text-[#5E6B58]">
-                              {stage.desc}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </Reveal>
-                  ))}
-                </div>
-              </div>
-
-              <Reveal delay={200} className="mt-8 flex flex-wrap gap-3">
-                <a
-                  href={SIMP3M_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex items-center gap-2.5 rounded-lg bg-[#31551F] px-5 py-3 text-[13px] font-semibold leading-none text-white shadow-[0_4px_14px_rgba(49,85,31,0.18)] transition-all duration-300 hover:bg-[#3F6B28] hover:shadow-[0_8px_22px_rgba(49,85,31,0.26)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
-                >
-                  Ajukan proposal melalui SIMP3M
-                  <ArrowRight
-                    size={15}
-                    strokeWidth={2.2}
-                    aria-hidden
-                    className="transition-transform duration-300 group-hover:translate-x-1"
-                  />
-                </a>
-
-                <a
-                  href={PBL_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex items-center gap-2.5 rounded-lg border border-[#31551F] bg-white px-5 py-3 text-[13px] font-semibold leading-none text-[#31551F] transition-all duration-300 hover:bg-[#EEF4EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
-                >
-                  Daftarkan judul di SIAP PBL
-                  <ArrowRight
-                    size={15}
-                    strokeWidth={2.2}
-                    aria-hidden
-                    className="transition-transform duration-300 group-hover:translate-x-1"
-                  />
-                </a>
-              </Reveal>
             </div>
           </section>
 
@@ -1277,8 +1052,103 @@ function ResearchRow({
 }
 
 /* =========================================================
+   PAGINATION
+   Menghasilkan daftar nomor halaman dengan elipsis, contoh:
+   1 ... 4 5 6 ... 12
+========================================================= */
+
+function getPageNumbers(current: number, total: number): (number | "...")[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+
+  const pages: (number | "...")[] = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+
+  if (start > 2) pages.push("...");
+  for (let p = start; p <= end; p += 1) pages.push(p);
+  if (end < total - 1) pages.push("...");
+
+  pages.push(total);
+  return pages;
+}
+
+function Pagination({
+  page,
+  totalPages,
+  onChange,
+}: {
+  page: number;
+  totalPages: number;
+  onChange: (page: number) => void;
+}) {
+  const pages = getPageNumbers(page, totalPages);
+
+  const baseButton =
+    "inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-3 text-[13px] font-semibold leading-none transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]";
+
+  return (
+    <nav
+      aria-label="Navigasi halaman"
+      className="flex flex-wrap items-center justify-center gap-2"
+    >
+      <button
+        type="button"
+        onClick={() => onChange(page - 1)}
+        disabled={page === 1}
+        aria-label="Halaman sebelumnya"
+        className={`${baseButton} gap-1 border-[#D9E2D3] bg-white text-[#31551F] hover:bg-[#EEF4EA] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white`}
+      >
+        <ChevronLeft size={15} strokeWidth={2.2} aria-hidden />
+        <span className="hidden sm:inline">Sebelumnya</span>
+      </button>
+
+      {pages.map((item, index) =>
+        item === "..." ? (
+          <span
+            key={`gap-${index}`}
+            aria-hidden
+            className="px-1 text-[13px] text-[#5E6B58]"
+          >
+            …
+          </span>
+        ) : (
+          <button
+            key={item}
+            type="button"
+            onClick={() => onChange(item)}
+            aria-label={`Halaman ${item}`}
+            aria-current={item === page ? "page" : undefined}
+            className={`${baseButton} ${
+              item === page
+                ? "border-[#31551F] bg-[#31551F] text-white"
+                : "border-[#D9E2D3] bg-white text-[#1F2A1A] hover:bg-[#EEF4EA]"
+            }`}
+          >
+            {item}
+          </button>
+        )
+      )}
+
+      <button
+        type="button"
+        onClick={() => onChange(page + 1)}
+        disabled={page === totalPages}
+        aria-label="Halaman berikutnya"
+        className={`${baseButton} gap-1 border-[#D9E2D3] bg-white text-[#31551F] hover:bg-[#EEF4EA] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white`}
+      >
+        <span className="hidden sm:inline">Berikutnya</span>
+        <ChevronRight size={15} strokeWidth={2.2} aria-hidden />
+      </button>
+    </nav>
+  );
+}
+
+/* =========================================================
    HALAMAN DAFTAR LENGKAP SATU BIDANG FOKUS
    /penelitian#daftar-<slug>  (contoh: #daftar-pangan)
+   Dengan pagination (FOCUS_PAGE_SIZE penelitian per halaman).
 ========================================================= */
 
 function FocusListing({
@@ -1293,6 +1163,26 @@ function FocusListing({
   onBack: () => void;
 }) {
   const AreaIcon = area.icon;
+
+  const [page, setPage] = useState(1);
+  const listRef = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
+
+  const total = area.items.length;
+  const totalPages = Math.max(1, Math.ceil(total / FOCUS_PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+
+  const startIndex = (currentPage - 1) * FOCUS_PAGE_SIZE;
+  const pageItems = area.items.slice(startIndex, startIndex + FOCUS_PAGE_SIZE);
+
+  /* setiap pindah halaman, naik ke awal daftar (bukan di render pertama) */
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    jumpTo(listRef.current);
+  }, [currentPage]);
 
   return (
     <section className="bg-white pb-16 pt-8 md:pb-24 md:pt-10">
@@ -1330,17 +1220,22 @@ function FocusListing({
               </h1>
 
               <p className="mt-1.5 text-[13px] font-medium text-[#5E6B58]">
-                {area.items.length} penelitian
+                {total} penelitian
               </p>
             </div>
           </div>
         </Reveal>
 
-        <Reveal delay={100} className="mt-8 md:mt-10">
-          <div className="rounded-2xl border border-[#D9E2D3] bg-white px-6 py-2 md:px-10">
-            {area.items.length > 0 ? (
+        {/* threshold={0}: daftar bisa sangat tinggi, jadi cukup tersentuh
+            sedikit saja di layar supaya langsung muncul. */}
+        <Reveal delay={100} threshold={0} className="mt-8 md:mt-10">
+          <div
+            ref={listRef}
+            className="scroll-mt-6 rounded-2xl border border-[#D9E2D3] bg-white px-6 py-2 md:px-10"
+          >
+            {pageItems.length > 0 ? (
               <ul className="divide-y divide-[#D9E2D3]">
-                {area.items.map((research) => (
+                {pageItems.map((research) => (
                   <li key={research.id}>
                     <ResearchRow research={research} large />
                   </li>
@@ -1355,6 +1250,27 @@ function FocusListing({
             )}
           </div>
         </Reveal>
+
+        {/* PAGINATION (hanya kalau lebih dari satu halaman) */}
+        {totalPages > 1 && (
+          <div className="mt-8 flex flex-col items-center gap-4">
+            <p className="text-[12.5px] text-[#5E6B58]">
+              Menampilkan{" "}
+              <span className="font-semibold text-[#2F3B2A]">
+                {startIndex + 1}–{startIndex + pageItems.length}
+              </span>{" "}
+              dari{" "}
+              <span className="font-semibold text-[#2F3B2A]">{total}</span>{" "}
+              penelitian
+            </p>
+
+            <Pagination
+              page={currentPage}
+              totalPages={totalPages}
+              onChange={setPage}
+            />
+          </div>
+        )}
       </div>
     </section>
   );
