@@ -1063,7 +1063,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle
             title="Layanan Utama"
-            description="Layanan P3M Polibatam untuk mendukung penelitian, pengabdian, publikasi, jurnal ilmiah, pengelolaan kekayaan intelektual, dan informasi kegiatan."
+            description="Layanan P3M Politeknik Negeri Batam untuk mendukung penelitian, pengabdian, publikasi, jurnal ilmiah, pengelolaan kekayaan intelektual, dan informasi kegiatan."
           />
 
           {/* Grid otomatis: kolom selebar minimal 280px, sisanya dibagi rata.

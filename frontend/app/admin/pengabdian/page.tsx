@@ -1,76 +1,41 @@
 "use client";
 
-import type {
-  ChangeEvent,
-  KeyboardEvent as ReactKeyboardEvent,
-  ReactNode,
-} from "react";
-import { useEffect, useMemo, useState } from "react";
+import type { ChangeEvent, ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Poppins } from "next/font/google";
 
 import {
+  AlertTriangle,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Download,
   Eye,
+  FileSpreadsheet,
   FileText,
   ImagePlus,
-  Pencil,
-  Plus,
+  Images,
+  Loader2,
   Search,
   Trash2,
   Upload,
+  Video,
   X,
 } from "lucide-react";
+
+import ImportExcelModal from "./ImportExcelModal";
 
 /* =========================================================
    ADMIN: DATA PENGABDIAN
    Letakkan di src/app/admin/pengabdian/page.tsx
+   (ImportExcelModal.tsx ada di folder yang sama)
 
-   Yang dikelola admin hanya DAFTAR PENGABDIAN. Bagian lain di
-   halaman publik (arah pengabdian, kartu program, tahapan)
-   adalah konten tetap di kode, jadi tidak perlu dikelola di sini.
+   Data hanya masuk lewat impor Excel. Admin bisa mengimpor,
+   mengekspor data yang ada ke Excel (formatnya sama dengan
+   template impor, jadi bisa diperbaiki lalu diimpor ulang),
+   melihat detail, mengatur poster/video, dan menghapus.
 
-   YANG WAJIB DIISI HANYA:
-   - Judul Pengabdian
-   - Ketua Pengusul
-   Semua field lain (mitra, bidang fokus, kelompok, program, tahun,
-   ringkasan, anggota, kata kunci, gambar) opsional, karena data
-   asli di p2m.polibatam.ac.id sering hanya berisi nama pengusul
-   dan judul.
-
-   KATEGORI mengikuti menu Publikasi di p2m.polibatam.ac.id
-   (daftar per tahun, 2010 s.d. sekarang):
-   - Program Internal  = "Penguatan Budaya Riset Dosen Politeknik
-                          Negeri Batam" (pemberdayaan, kerjasama,
-                          penugasan, dst.)
-   - Program Eksternal = Kemendikbud/Kemdiktisaintek (Simlitabmas,
-                          BIMA) dan hibah luar lainnya
-
-   BIDANG FOKUS (opsional) dipilih dari 8 bidang prioritas riset
-   (dropdown), sama dengan halaman publik app/pengabdian/page.tsx.
-   Halaman publik mengelompokkan pengabdian lewat kolom `bidang`, jadi
-   judulnya HARUS sama persis dengan `focusAreas` di halaman publik.
-   Pengabdian tanpa bidang tidak tampil di 8 card bidang.
-
-   KONTRAK API (Laravel, Sanctum):
-   GET    /api/admin/pengabdian        -> { data: ApiService[] }
-   POST   /api/admin/pengabdian        -> { data: ApiService }  (multipart)
-   POST   /api/admin/pengabdian/{id}   -> { data: ApiService }  (multipart + _method=PUT)
-   DELETE /api/admin/pengabdian/{id}   -> { message }
-   Publik: GET /api/pengabdian         -> { data: ApiService[] }
-
-   Field multipart saat simpan:
-   judul (wajib), ketua (wajib), mitra, bidang, kelompok
-   (Internal/Eksternal), program (diketik bebas), tahun, abstrak,
-   anggota[], kata_kunci[], gambar (file gambar apa saja),
-   hapus_gambar (1 = hapus gambar lama).
-   Field opsional yang kosong dikirim sebagai string kosong.
-
-   CATATAN LARAVEL: validasi di PengabdianController harus
-   `required` hanya untuk judul dan ketua; mitra, bidang, kelompok,
-   program, tahun, dan abstrak diubah menjadi `nullable`, dan kolom
-   di database juga harus boleh NULL (migration).
+   GET /api/admin/pengabdian/export -> file .xlsx (semua data)
 ========================================================= */
 
 const poppins = Poppins({
@@ -139,7 +104,8 @@ async function readError(res: Response): Promise<string> {
   return `Terjadi kesalahan (kode ${res.status}).`;
 }
 
-/* Jaga-jaga kalau API mengirim path relatif, bukan URL lengkap */
+/* Jaga-jaga kalau API mengirim path relatif, bukan URL lengkap
+   (data lama masih bisa punya gambar) */
 function imageUrl(path: string | null): string {
   if (!path) return "";
   if (/^(https?:|blob:|data:)/.test(path)) return path;
@@ -147,12 +113,8 @@ function imageUrl(path: string | null): string {
 }
 
 /* =========================================================
-   BIDANG FOKUS (8 prioritas riset)
-   Judul HARUS sama persis dengan `focusAreas` di
-   app/pengabdian/page.tsx (halaman publik), karena halaman publik
-   mengelompokkan pengabdian lewat kolom `bidang`. Kalau daftar ini
-   berubah, ubah juga di halaman publik (atau pindahkan ke satu file
-   bersama, misalnya src/lib/focus-areas.ts).
+   BIDANG FOKUS RISET (8 prioritas)
+   Harus sama persis dengan halaman publik dan controller.
 ========================================================= */
 
 const FOCUS_AREAS = [
@@ -166,34 +128,23 @@ const FOCUS_AREAS = [
   "Kemandirian Sosial dan Budaya",
 ];
 
-const normalizeText = (value: string) =>
+const normalize = (value: string) =>
   value.trim().replace(/\s+/g, " ").toLowerCase();
 
-/* Cocokkan teks bidang (misalnya data lama) dengan salah satu dari 8
-   bidang. Huruf besar/kecil dan spasi berlebih diabaikan, sama seperti
-   di halaman publik. Mengembalikan "" kalau tidak ada yang cocok. */
-function matchFocusArea(value: string): string {
-  const target = normalizeText(value);
-  if (!target) return "";
-  return FOCUS_AREAS.find((area) => normalizeText(area) === target) ?? "";
+/* nama bidang resmi kalau cocok (huruf besar/kecil diabaikan), selain itu "" */
+function canonicalFocus(value: string): string {
+  const key = normalize(value);
+  return FOCUS_AREAS.find((area) => normalize(area) === key) ?? "";
 }
+
+const isFocusArea = (value: string) => canonicalFocus(value) !== "";
 
 /* =========================================================
    PROGRAM (skema pengabdian)
-   Program diisi dengan KETIK BEBAS (opsional). Daftar di bawah
-   hanya SARAN yang muncul saat mengetik (mengikuti menu Publikasi
-   p2m.polibatam.ac.id), supaya program baru dari panduan tahun
-   berikutnya tidak perlu mengubah kode.
-
-   Kelompok (Internal/Eksternal) dipilih admin sendiri (opsional).
-   Kalau admin memilih salah satu saran program, kelompoknya terisi
-   otomatis.
-
-   Catatan untuk halaman publik: kartu program di
-   app/pengabdian/page.tsx mencocokkan lewat judul, jadi program
-   yang tidak ada di daftar kartu itu hanya muncul di kelompoknya
-   (Internal/Eksternal). Kalau Laravel memakai aturan `in:` untuk
-   `program`, ganti menjadi `nullable|string|max:150`.
+   Daftar ini dipakai untuk filter Program dan untuk menebak
+   kelompok (Internal/Eksternal) kalau data tidak membawanya.
+   Program dari Excel yang belum ada di daftar tetap muncul di
+   filter karena diambil dari data.
 ========================================================= */
 
 type GroupId = "Internal" | "Eksternal";
@@ -203,10 +154,11 @@ const PROGRAM_GROUPS: { id: GroupId; label: string; programs: string[] }[] = [
     id: "Internal",
     label: "Program Internal",
     programs: [
+      "Penugasan Polibatam",
+      "Hibah PBL",
       "Pengabdian Pemberdayaan Masyarakat",
       "Pengabdian Kerjasama",
       "Pengabdian Penunjukan/Penugasan",
-      /* skema yang dipakai di arsip 2022 */
       "Pengabdian Hasil Penelitian",
       "Pengabdian Desa Wisata",
       "Pengabdian Terdampak Covid",
@@ -216,12 +168,11 @@ const PROGRAM_GROUPS: { id: GroupId; label: string; programs: string[] }[] = [
     id: "Eksternal",
     label: "Program Eksternal",
     programs: [
-      /* Kemendikbud lewat Simlitabmas (arsip 2022) */
-      "Pengabdian Penerapan Iptek Masyarakat",
-      /* Kemendikbud lewat BIMA (2023 dst.) */
-      "Pengabdian Pemberdayaan Kemitraan Masyarakat",
       "Pengabdian BIMA",
-      "Pengabdian Hibah Lainnya",
+      "Pengabdian CSR",
+      "Kerja Sama dan Sumber Lainnya",
+      "Pengabdian Penerapan Iptek Masyarakat",
+      "Pengabdian Pemberdayaan Kemitraan Masyarakat",
     ],
   },
 ];
@@ -234,11 +185,12 @@ function groupOfProgram(program: string): GroupId | "" {
    TYPE
 ========================================================= */
 
-type Service = {
+type Poster = { path: string; url: string };
+
+type Research = {
   id: number;
   title: string;
   leader: string;
-  partner: string;
   field: string;
   group: string;
   program: string;
@@ -246,15 +198,30 @@ type Service = {
   abstract: string;
   members: string[];
   keywords: string[];
+  /* gambar utama untuk thumbnail: poster pertama, atau gambar lama */
   image: string;
+  posters: Poster[];
+  videoUrl: string;
+  judulPbl: string;
+  jumlahDosen: number | null;
+  jumlahMahasiswa: number | null;
+  coe: string;
+  dana: number | null;
+  prodi: string;
+  mitra: string;
+  kkt: string;
+  sdgs: string;
+  lokasi: string;
+  jumlahKi: number | null;
+  jenisKi: string;
 };
 
-/* Bentuk data dari API Laravel (semua selain judul & ketua boleh kosong) */
-type ApiService = {
+/* Bentuk data dari API Laravel */
+type ApiResearch = {
   id: number;
   judul: string;
+  judul_pbl: string | null;
   ketua: string;
-  mitra: string | null;
   bidang: string | null;
   kelompok: string | null;
   program: string | null;
@@ -263,16 +230,29 @@ type ApiService = {
   anggota: string[] | null;
   kata_kunci: string[] | null;
   gambar: string | null;
+  poster: Poster[] | null;
+  video_url: string | null;
+  jumlah_dosen: number | null;
+  jumlah_mahasiswa: number | null;
+  coe: string | null;
+  dana: number | null;
+  prodi: string | null;
+  mitra: string | null;
+  kkt: string | null;
+  sdgs: string | null;
+  lokasi: string | null;
+  jumlah_ki: number | null;
+  jenis_ki: string | null;
 };
 
-function fromApi(item: ApiService): Service {
+function fromApi(item: ApiResearch): Research {
   const program = item.program ?? "";
+  const posters = item.poster ?? [];
 
   return {
     id: item.id,
     title: item.judul,
     leader: item.ketua,
-    partner: item.mitra ?? "",
     field: item.bidang ?? "",
     group: item.kelompok ?? groupOfProgram(program),
     program,
@@ -280,26 +260,25 @@ function fromApi(item: ApiService): Service {
     abstract: item.abstrak ?? "",
     members: item.anggota ?? [],
     keywords: item.kata_kunci ?? [],
-    image: imageUrl(item.gambar),
+    image: posters[0]?.url || imageUrl(item.gambar),
+    posters,
+    videoUrl: item.video_url ?? "",
+    judulPbl: item.judul_pbl ?? "",
+    jumlahDosen: item.jumlah_dosen ?? null,
+    jumlahMahasiswa: item.jumlah_mahasiswa ?? null,
+    coe: item.coe ?? "",
+    dana: item.dana ?? null,
+    prodi: item.prodi ?? "",
+    mitra: item.mitra ?? "",
+    kkt: item.kkt ?? "",
+    sdgs: item.sdgs ?? "",
+    lokasi: item.lokasi ?? "",
+    jumlahKi: item.jumlah_ki ?? null,
+    jenisKi: item.jenis_ki ?? "",
   };
 }
 
-type ModalType = "add" | "edit" | "view" | "delete" | null;
-
-const emptyForm: Service = {
-  id: 0,
-  title: "",
-  leader: "",
-  partner: "",
-  field: "",
-  group: "",
-  program: "",
-  year: "",
-  abstract: "",
-  members: [],
-  keywords: [],
-  image: "",
-};
+type ModalType = "view" | "media" | "delete" | null;
 
 /* =========================================================
    KONSTANTA
@@ -308,6 +287,7 @@ const emptyForm: Service = {
 const ALL_PROGRAMS = "Semua Program";
 const ALL_YEARS = "Semua Tahun";
 const ALL_FIELDS = "Semua Bidang";
+const UNMATCHED_FIELDS = "Bidang belum sesuai";
 const PAGE_SIZE = 10;
 
 /* Tahun: dari tahun depan mundur sampai 2010, karena arsip
@@ -321,41 +301,35 @@ const YEAR_OPTIONS = Array.from(
 
 const KNOWN_PROGRAMS = PROGRAM_GROUPS.flatMap((g) => g.programs);
 
-function matchesProgram(service: Service, selected: string) {
+const FIELD_FILTER_OPTIONS = [ALL_FIELDS, ...FOCUS_AREAS, UNMATCHED_FIELDS];
+
+function matchesProgram(research: Research, selected: string) {
   if (selected === ALL_PROGRAMS) return true;
 
   const group = PROGRAM_GROUPS.find((g) => g.label === selected);
-  if (group) return service.group === group.id;
+  if (group) return research.group === group.id;
 
-  return service.program === selected;
+  return research.program === selected;
 }
 
-function matchesField(service: Service, selected: string) {
+function matchesField(research: Research, selected: string) {
   if (selected === ALL_FIELDS) return true;
-  return normalizeText(service.field) === normalizeText(selected);
+  if (selected === UNMATCHED_FIELDS) return !isFocusArea(research.field);
+  return canonicalFocus(research.field) === selected;
 }
 
 /* =========================================================
    SHARED STYLES
 ========================================================= */
 
-const inputClass =
-  "h-10 w-full rounded-xl border border-[#DCE4DE] bg-white px-3.5 text-[13px] text-[#2B3830] outline-none transition placeholder:text-[#A3ADA7] focus:border-[#2E7D32] focus:ring-4 focus:ring-[#2E7D32]/10";
-
-const textareaClass =
-  "w-full resize-none rounded-xl border border-[#DCE4DE] bg-white px-3.5 py-2.5 text-[13px] leading-6 text-[#2B3830] outline-none transition placeholder:text-[#A3ADA7] focus:border-[#2E7D32] focus:ring-4 focus:ring-[#2E7D32]/10";
-
 const btnPrimary =
   "inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#2E7D32] px-5 text-[13px] font-medium text-white transition hover:bg-[#1B5E20] disabled:cursor-not-allowed disabled:opacity-40";
 
 const btnGhost =
-  "inline-flex h-10 items-center justify-center rounded-full border border-[#DCE4DE] bg-white px-5 text-[13px] font-medium text-[#5B675F] transition hover:bg-[#F4F7F4] disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#DCE4DE] bg-white px-5 text-[13px] font-medium text-[#5B675F] transition hover:bg-[#F4F7F4] disabled:cursor-not-allowed disabled:opacity-40";
 
 const btnDanger =
   "inline-flex h-10 items-center justify-center rounded-full bg-[#DC2626] px-5 text-[13px] font-medium text-white transition hover:bg-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-40";
-
-const btnSmall =
-  "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#C8D6CA] bg-white px-4 text-[12px] font-medium text-[#2E7D32] transition hover:bg-[#F1F8F2]";
 
 const thClass =
   "border-b border-dashed border-[#DCE4DE] px-3 py-4 text-[12px] font-medium text-[#7A867F]";
@@ -364,39 +338,43 @@ const thClass =
    FUNGSI BANTU
 ========================================================= */
 
-const isBlob = (url: string) => url.startsWith("blob:");
+const formatRupiah = (value: number) => `Rp ${value.toLocaleString("id-ID")}`;
 
-const revokeIfBlob = (url: string) => {
-  if (isBlob(url)) URL.revokeObjectURL(url);
-};
+/* Jumlah poster maksimal per pengabdian (sama dengan POSTER_MAKS di controller) */
+const POSTER_MAX = 12;
 
-function buildBody(
-  form: Service,
-  imageFile: File | null,
-  removeImage: boolean,
-  isEdit: boolean
-): FormData {
-  const body = new FormData();
+/* Link YouTube / Google Drive diubah ke alamat embed. Selain itu null
+   (tetap bisa disimpan, di halaman publik tampil sebagai tombol "Buka video").
+   Fungsi yang sama dipakai di halaman publik. */
+function toEmbedUrl(raw: string): string | null {
+  try {
+    const u = new URL(raw);
+    const host = u.hostname.replace(/^www\./, "");
+    let id: string | null = null;
 
-  body.append("judul", form.title.trim());
-  body.append("ketua", form.leader.trim());
-  body.append("mitra", form.partner.trim());
-  body.append("bidang", form.field.trim());
-  body.append("kelompok", form.group);
-  body.append("program", form.program.trim());
-  body.append("tahun", form.year);
-  body.append("abstrak", form.abstract.trim());
+    if (host === "youtu.be") {
+      id = u.pathname.slice(1);
+    } else if (host.endsWith("youtube.com")) {
+      id =
+        u.pathname === "/watch"
+          ? u.searchParams.get("v")
+          : (u.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]+)/)?.[1] ?? null);
+    }
 
-  form.members.forEach((name) => body.append("anggota[]", name));
-  form.keywords.forEach((word) => body.append("kata_kunci[]", word));
+    if (id && /^[\w-]{6,}$/.test(id)) {
+      return `https://www.youtube-nocookie.com/embed/${id}`;
+    }
 
-  if (imageFile) body.append("gambar", imageFile);
-  if (removeImage && !imageFile) body.append("hapus_gambar", "1");
+    if (host === "drive.google.com") {
+      const fileId =
+        u.pathname.match(/\/file\/d\/([\w-]+)/)?.[1] ?? u.searchParams.get("id");
+      if (fileId) return `https://drive.google.com/file/d/${fileId}/preview`;
+    }
+  } catch {
+    /* bukan URL valid */
+  }
 
-  // Laravel tidak membaca multipart lewat PUT, jadi pakai POST + _method
-  if (isEdit) body.append("_method", "PUT");
-
-  return body;
+  return null;
 }
 
 /* =========================================================
@@ -404,9 +382,14 @@ function buildBody(
 ========================================================= */
 
 export default function AdminPengabdianPage() {
-  const [services, setServices] = useState<Service[]>([]);
+  const [researches, setResearches] = useState<Research[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState("");
+
+  /* naik 1 = muat ulang data dari API (dipakai setelah impor Excel) */
+  const [reloadKey, setReloadKey] = useState(0);
+  const [importOpen, setImportOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const [search, setSearch] = useState("");
   const [yearFilter, setYearFilter] = useState(ALL_YEARS);
@@ -415,16 +398,10 @@ export default function AdminPengabdianPage() {
   const [page, setPage] = useState(1);
 
   const [modal, setModal] = useState<ModalType>(null);
-  const [selected, setSelected] = useState<Service | null>(null);
+  const [selected, setSelected] = useState<Research | null>(null);
 
-  const [form, setForm] = useState<Service>(emptyForm);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imageName, setImageName] = useState("");
-  const [removeImage, setRemoveImage] = useState(false);
-  const [imageError, setImageError] = useState("");
-
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   /* =========================================================
      AMBIL DATA DARI API
@@ -445,7 +422,7 @@ export default function AdminPengabdianPage() {
         const json = await res.json();
 
         if (!cancelled) {
-          setServices(((json.data ?? []) as ApiService[]).map(fromApi));
+          setResearches(((json.data ?? []) as ApiResearch[]).map(fromApi));
           setPageError("");
         }
       } catch (err) {
@@ -464,7 +441,7 @@ export default function AdminPengabdianPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
   /* =========================================================
      FILTER + PAGINASI
@@ -473,12 +450,12 @@ export default function AdminPengabdianPage() {
   const filtered = useMemo(() => {
     const keyword = search.toLowerCase().trim();
 
-    return services.filter((item) => {
+    return researches.filter((item) => {
       const matchSearch =
         !keyword ||
         item.title.toLowerCase().includes(keyword) ||
         item.leader.toLowerCase().includes(keyword) ||
-        item.partner.toLowerCase().includes(keyword) ||
+        item.mitra.toLowerCase().includes(keyword) ||
         item.field.toLowerCase().includes(keyword) ||
         item.program.toLowerCase().includes(keyword);
 
@@ -491,7 +468,7 @@ export default function AdminPengabdianPage() {
         matchesField(item, fieldFilter)
       );
     });
-  }, [services, search, yearFilter, programFilter, fieldFilter]);
+  }, [researches, search, yearFilter, programFilter, fieldFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -502,202 +479,83 @@ export default function AdminPengabdianPage() {
 
   /* filter tahun: tahun standar + tahun yang ada di data */
   const yearFilterOptions = useMemo(() => {
-    const fromData = services.map((r) => r.year).filter(Boolean);
+    const fromData = researches.map((r) => r.year).filter(Boolean);
     const all = Array.from(new Set([...YEAR_OPTIONS, ...fromData])).sort(
       (a, b) => Number(b) - Number(a)
     );
     return [ALL_YEARS, ...all];
-  }, [services]);
+  }, [researches]);
 
-  /* filter program: kelompok + saran + program yang sudah ada di data
-     (termasuk program yang diketik bebas oleh admin) */
+  /* filter program: kelompok + daftar baku + program yang ada di data (dari Excel) */
   const programFilterOptions = useMemo(() => {
-    const fromData = services.map((r) => r.program).filter(Boolean);
+    const fromData = researches.map((r) => r.program).filter(Boolean);
     const programs = Array.from(new Set([...KNOWN_PROGRAMS, ...fromData]));
     return [ALL_PROGRAMS, ...PROGRAM_GROUPS.map((g) => g.label), ...programs];
-  }, [services]);
-
-  /* filter bidang: 8 bidang prioritas riset */
-  const fieldFilterOptions = useMemo(() => [ALL_FIELDS, ...FOCUS_AREAS], []);
+  }, [researches]);
 
   /* =========================================================
      SUMMARY (ringkasan di atas tabel)
   ========================================================= */
 
   const summary = useMemo(() => {
-    const total = services.length;
-    const internal = services.filter((r) => r.group === "Internal").length;
-    const eksternal = services.filter((r) => r.group === "Eksternal").length;
+    const total = researches.length;
+    const internal = researches.filter((r) => r.group === "Internal").length;
+    const eksternal = researches.filter((r) => r.group === "Eksternal").length;
     return { total, internal, eksternal };
-  }, [services]);
+  }, [researches]);
+
+  /* pengabdian yang bidangnya kosong / tidak termasuk 8 bidang
+     tidak akan tampil di box halaman publik */
+  const unmatchedCount = useMemo(
+    () => researches.filter((r) => !isFocusArea(r.field)).length,
+    [researches]
+  );
 
   /* =========================================================
-     MODAL
+     MODAL (lihat + hapus)
   ========================================================= */
 
   const closeModal = () => {
-    revokeIfBlob(form.image);
     setModal(null);
     setSelected(null);
-    setForm(emptyForm);
-    setImageFile(null);
-    setImageName("");
-    setRemoveImage(false);
-    setImageError("");
-    setSaveError("");
+    setDeleteError("");
   };
 
   // Tutup modal dengan tombol Escape
   useEffect(() => {
-    if (!modal) return;
+    /* modal Media mengurus Escape-nya sendiri */
+    if (!modal || modal === "media") return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !saving) closeModal();
+      if (event.key === "Escape" && !deleting) closeModal();
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modal, saving, form.image]);
+  }, [modal, deleting]);
 
-  const openAddModal = () => {
-    setSelected(null);
-    setForm(emptyForm);
-    setImageFile(null);
-    setImageName("");
-    setRemoveImage(false);
-    setImageError("");
-    setSaveError("");
-    setModal("add");
-  };
-
-  const openEditModal = (service: Service) => {
-    setSelected(service);
-    setForm({
-      ...service,
-      /* data lama yang hanya beda huruf besar/kecil atau spasi
-         otomatis dirapikan ke salah satu dari 8 bidang */
-      field: matchFocusArea(service.field) || service.field,
-      members: [...service.members],
-      keywords: [...service.keywords],
-    });
-    setImageFile(null);
-    setImageName("");
-    setRemoveImage(false);
-    setImageError("");
-    setSaveError("");
-    setModal("edit");
-  };
-
-  const openViewModal = (service: Service) => {
-    setSelected(service);
+  const openViewModal = (research: Research) => {
+    setSelected(research);
     setModal("view");
   };
 
-  const openDeleteModal = (service: Service) => {
-    setSelected(service);
-    setSaveError("");
+  const openMediaModal = (research: Research) => {
+    setSelected(research);
+    setModal("media");
+  };
+
+  const handleMediaSaved = (saved: Research) => {
+    setResearches((current) =>
+      current.map((item) => (item.id === saved.id ? saved : item))
+    );
+    closeModal();
+  };
+
+  const openDeleteModal = (research: Research) => {
+    setSelected(research);
+    setDeleteError("");
     setModal("delete");
-  };
-
-  function updateField<K extends keyof Service>(field: K, value: Service[K]) {
-    setForm((current) => ({ ...current, [field]: value }));
-  }
-
-  /* kalau yang diketik cocok dengan salah satu saran, kelompok ikut terisi */
-  function updateProgram(value: string) {
-    setForm((current) => ({
-      ...current,
-      program: value,
-      group: groupOfProgram(value.trim()) || current.group,
-    }));
-  }
-
-  /* =========================================================
-     GAMBAR (semua format, ukuran, dan resolusi diterima)
-  ========================================================= */
-
-  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.target;
-    const file = input.files?.[0];
-
-    // reset supaya file yang sama bisa dipilih ulang
-    input.value = "";
-
-    if (!file) return;
-
-    // format, ukuran, dan resolusi bebas; hanya pastikan file adalah gambar
-    if (!file.type.startsWith("image/")) {
-      setImageError("File yang dipilih bukan gambar.");
-      return;
-    }
-
-    setImageError("");
-
-    setForm((current) => {
-      revokeIfBlob(current.image);
-      return { ...current, image: URL.createObjectURL(file) };
-    });
-    setImageFile(file);
-    setImageName(file.name);
-    setRemoveImage(false);
-  };
-
-  const handleRemoveImage = () => {
-    setForm((current) => {
-      revokeIfBlob(current.image);
-      return { ...current, image: "" };
-    });
-    setImageFile(null);
-    setImageName("");
-    setRemoveImage(true);
-    setImageError("");
-  };
-
-  /* =========================================================
-     SAVE (POST ke API)
-     Wajib: judul dan ketua pengusul saja.
-  ========================================================= */
-
-  const canSave = form.title.trim() !== "" && form.leader.trim() !== "";
-
-  const handleSave = async () => {
-    if (!canSave || saving) return;
-
-    const isEdit = modal === "edit";
-    const body = buildBody(form, imageFile, removeImage, isEdit);
-    const url = isEdit ? `${ENDPOINT}/${form.id}` : ENDPOINT;
-
-    setSaving(true);
-    setSaveError("");
-
-    try {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: authHeaders(), // jangan set Content-Type, browser mengaturnya untuk FormData
-        body,
-      });
-
-      if (!res.ok) throw new Error(await readError(res));
-
-      const saved = fromApi((await res.json()).data as ApiService);
-
-      if (isEdit) {
-        setServices((current) =>
-          current.map((item) => (item.id === saved.id ? saved : item))
-        );
-      } else {
-        setServices((current) => [saved, ...current]);
-      }
-
-      closeModal();
-    } catch (err) {
-      setSaveError(
-        err instanceof Error ? err.message : "Gagal menyimpan data pengabdian."
-      );
-    } finally {
-      setSaving(false);
-    }
   };
 
   /* =========================================================
@@ -705,10 +563,10 @@ export default function AdminPengabdianPage() {
   ========================================================= */
 
   const handleDelete = async () => {
-    if (!selected || saving) return;
+    if (!selected || deleting) return;
 
-    setSaving(true);
-    setSaveError("");
+    setDeleting(true);
+    setDeleteError("");
 
     try {
       const res = await fetch(`${ENDPOINT}/${selected.id}`, {
@@ -718,15 +576,51 @@ export default function AdminPengabdianPage() {
 
       if (!res.ok) throw new Error(await readError(res));
 
-      setServices((current) => current.filter((item) => item.id !== selected.id));
+      setResearches((current) => current.filter((item) => item.id !== selected.id));
 
       closeModal();
     } catch (err) {
-      setSaveError(
+      setDeleteError(
         err instanceof Error ? err.message : "Gagal menghapus data pengabdian."
       );
     } finally {
-      setSaving(false);
+      setDeleting(false);
+    }
+  };
+
+  /* =========================================================
+     EXPORT EXCEL (GET ke API, hasilnya file .xlsx)
+     Pakai fetch + blob karena endpoint butuh token Bearer,
+     jadi tidak bisa lewat link biasa.
+  ========================================================= */
+
+  const handleExport = async () => {
+    if (exporting) return;
+
+    setExporting(true);
+    setPageError("");
+
+    try {
+      const res = await fetch(`${ENDPOINT}/export`, {
+        headers: authHeaders(),
+      });
+
+      if (!res.ok) throw new Error(await readError(res));
+
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = `data-pengabdian-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      link.click();
+
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setPageError(
+        err instanceof Error ? err.message : "Gagal mengunduh data pengabdian."
+      );
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -756,18 +650,35 @@ export default function AdminPengabdianPage() {
             </div>
 
             <p className="mt-2 text-[13px] leading-6 text-[#7A867F] sm:ml-[52px]">
-              Kelola data pengabdian kepada masyarakat yang ditampilkan pada halaman pengguna.
+              Data pengabdian diisi lewat impor Excel dan langsung tampil di
+              halaman pengguna.
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={openAddModal}
-            className={`${btnPrimary} w-full sm:w-auto`}
-          >
-            <Plus size={16} strokeWidth={2} />
-            Tambah Pengabdian
-          </button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={exporting || loading || researches.length === 0}
+              className={`${btnGhost} w-full sm:w-auto`}
+            >
+              {exporting ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <Download size={16} strokeWidth={1.8} />
+              )}
+              {exporting ? "Mengunduh..." : "Ekspor Excel"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className={`${btnPrimary} w-full sm:w-auto`}
+            >
+              <FileSpreadsheet size={16} strokeWidth={1.8} />
+              Impor Excel
+            </button>
+          </div>
         </div>
 
         {pageError && (
@@ -779,11 +690,45 @@ export default function AdminPengabdianPage() {
           </div>
         )}
 
+        {/* INFO: bidang fokus kosong / belum sesuai (tidak tampil di box halaman publik) */}
+
+        {!loading && unmatchedCount > 0 && (
+          <div
+            role="status"
+            className="mb-4 flex flex-col gap-3 rounded-2xl border border-[#F1D9A8] bg-[#FFF8E8] px-4 py-3 text-[13px] leading-5 text-[#8A5A00] sm:flex-row sm:items-center sm:justify-between"
+          >
+            <span className="flex items-start gap-2.5">
+              <AlertTriangle
+                size={17}
+                strokeWidth={1.9}
+                className="mt-0.5 shrink-0"
+              />
+              <span>
+                <strong className="font-semibold">{unmatchedCount} pengabdian</strong>{" "}
+                belum memiliki bidang fokus yang sesuai, sehingga tidak tampil di
+                box bidang pada halaman publik. Perbaiki kolom Bidang Fokus di
+                file Excel (pilih salah satu dari 8 bidang), lalu impor ulang.
+              </span>
+            </span>
+
+            <button
+              type="button"
+              onClick={() => {
+                setFieldFilter(UNMATCHED_FIELDS);
+                setPage(1);
+              }}
+              className="self-start rounded-full border border-[#E3C27F] bg-white px-4 py-1.5 text-[12px] font-medium text-[#8A5A00] transition hover:bg-[#FFFBF1] sm:self-auto"
+            >
+              Tampilkan data ini
+            </button>
+          </div>
+        )}
+
         {/* =====================================================
-            SUMMARY PILLS (3 kolom sama lebar)
+            SUMMARY PILLS
         ===================================================== */}
 
-        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="mb-6 grid grid-cols-1 gap-2 sm:grid-cols-3">
           <SummaryPill
             label="Total"
             value={summary.total}
@@ -828,14 +773,14 @@ export default function AdminPengabdianPage() {
               />
             </div>
 
-            <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-3 xl:w-[720px]">
+            <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-3 xl:w-[700px]">
               <FilterSelect
-                value={yearFilter}
+                value={fieldFilter}
                 onChange={(v) => {
-                  setYearFilter(v);
+                  setFieldFilter(v);
                   setPage(1);
                 }}
-                options={yearFilterOptions}
+                options={FIELD_FILTER_OPTIONS}
               />
               <FilterSelect
                 value={programFilter}
@@ -846,12 +791,12 @@ export default function AdminPengabdianPage() {
                 options={programFilterOptions}
               />
               <FilterSelect
-                value={fieldFilter}
+                value={yearFilter}
                 onChange={(v) => {
-                  setFieldFilter(v);
+                  setYearFilter(v);
                   setPage(1);
                 }}
-                options={fieldFilterOptions}
+                options={yearFilterOptions}
               />
             </div>
           </div>
@@ -860,93 +805,100 @@ export default function AdminPengabdianPage() {
 
           <div className="w-full overflow-hidden rounded-[22px] bg-white">
             <div className="w-full overflow-x-auto">
-              <table className="w-full min-w-[1120px] border-separate border-spacing-y-1 px-2 text-left">
+              <table className="w-full min-w-[1140px] border-separate border-spacing-y-1 px-2 text-left">
                 <thead>
                   <tr>
                     <th className={`${thClass} py-4 pl-5 pr-3`}>Judul Pengabdian</th>
-                    <th className={`${thClass} w-[190px] text-center`}>Ketua Pengusul</th>
+                    <th className={`${thClass} w-[180px] text-center`}>Ketua Pengusul</th>
                     <th className={`${thClass} w-[170px] text-center`}>Mitra</th>
-                    <th className={`${thClass} w-[200px] text-center`}>Bidang Fokus</th>
-                    <th className={`${thClass} w-[220px] text-center`}>Program</th>
+                    <th className={`${thClass} w-[220px] text-center`}>Bidang Fokus</th>
+                    <th className={`${thClass} w-[210px] text-center`}>Program</th>
                     <th className={`${thClass} w-[80px] text-center`}>Tahun</th>
-                    <th className={`${thClass} w-[130px] text-center`}>Aksi</th>
+                    <th className={`${thClass} w-[140px] text-center`}>Aksi</th>
                   </tr>
                 </thead>
 
                 <tbody>
-                  {pageItems.map((service) => {
+                  {pageItems.map((research) => {
                     const cell = "bg-white group-hover:bg-[#F2F8F2]";
+                    const fieldOk = isFocusArea(research.field);
 
                     return (
-                      <tr key={service.id} className="group">
+                      <tr key={research.id} className="group">
                         <td className={`rounded-l-2xl py-3.5 pl-5 pr-3 align-middle transition-colors ${cell}`}>
                           <div className="flex items-center gap-4">
-                            <Thumb src={service.image} className="h-[45px] w-[80px]" iconSize={18} />
+                            {research.image && (
+                              <Thumb src={research.image} className="h-[45px] w-[80px]" iconSize={18} />
+                            )}
 
                             <p className="line-clamp-2 max-w-[400px] text-[13px] font-medium leading-[20px] text-[#26352C]">
-                              {service.title}
+                              {research.title}
                             </p>
                           </div>
                         </td>
 
                         <td className={`px-3 py-3.5 text-center align-middle text-[13px] text-[#34423A] transition-colors ${cell}`}>
-                          {service.leader}
+                          {research.leader}
                         </td>
 
                         <td className={`px-3 py-3.5 text-center align-middle text-[13px] text-[#5D6861] transition-colors ${cell}`}>
-                          {service.partner || <span className="text-[#A0AAA4]">—</span>}
+                          {research.mitra || <span className="text-[#A3ADA7]">-</span>}
                         </td>
 
-                        <td className={`px-3 py-3.5 text-center align-middle text-[13px] text-[#5D6861] transition-colors ${cell}`}>
-                          {service.field ? (
-                            <>
-                              <span className="line-clamp-2 leading-[18px]">
-                                {service.field}
-                              </span>
-                              {!matchFocusArea(service.field) && (
-                                <p className="mt-1 text-[11px] font-medium text-[#D97706]">
-                                  Belum sesuai 8 bidang
-                                </p>
-                              )}
-                            </>
+                        <td className={`px-3 py-3.5 text-center align-middle transition-colors ${cell}`}>
+                          {!research.field ? (
+                            <span className="text-[13px] text-[#A3ADA7]">-</span>
+                          ) : fieldOk ? (
+                            <span className="line-clamp-2 text-[12.5px] leading-[18px] text-[#5D6861]">
+                              {canonicalFocus(research.field)}
+                            </span>
                           ) : (
-                            <span className="text-[#A0AAA4]">—</span>
+                            <>
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF4E5] px-2.5 py-1 text-[11px] font-medium text-[#B45309]">
+                                <AlertTriangle size={11} strokeWidth={2} />
+                                Perlu diperbaiki di Excel
+                              </span>
+
+                              <p className="mt-1 line-clamp-1 text-[11px] text-[#8A948E]">
+                                {research.field}
+                              </p>
+                            </>
                           )}
                         </td>
 
                         <td className={`px-3 py-3.5 text-center align-middle transition-colors ${cell}`}>
-                          {service.program ? (
+                          {research.program ? (
                             <>
-                              <span className="inline-flex max-w-[200px] items-center gap-1.5 rounded-full bg-[#E3F1E4] px-3 py-1.5 text-[11px] font-medium leading-[15px] text-[#2E7D32]">
+                              <span className="inline-flex max-w-[190px] items-center gap-1.5 rounded-full bg-[#E3F1E4] px-3 py-1.5 text-[11px] font-medium leading-[15px] text-[#2E7D32]">
                                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2E7D32]" />
-                                <span className="truncate">{service.program}</span>
+                                <span className="truncate">{research.program}</span>
                               </span>
-                              {service.group && (
+                              {research.group && (
                                 <p className="mt-1 text-[11px] text-[#8A948E]">
-                                  {service.group}
+                                  {research.group}
                                 </p>
                               )}
                             </>
                           ) : (
-                            <span className="text-[#A0AAA4]">—</span>
+                            <span className="text-[13px] text-[#A3ADA7]">-</span>
                           )}
                         </td>
 
                         <td className={`px-3 py-3.5 text-center align-middle text-[13px] text-[#46544B] transition-colors ${cell}`}>
-                          {service.year || <span className="text-[#A0AAA4]">—</span>}
+                          {research.year || "-"}
                         </td>
 
                         <td className={`rounded-r-2xl px-3 py-3.5 align-middle transition-colors ${cell}`}>
                           <div className="flex items-center justify-center gap-1">
-                            <IconButton label="Lihat" onClick={() => openViewModal(service)}>
+                            <IconButton label="Lihat" onClick={() => openViewModal(research)}>
                               <Eye size={16} strokeWidth={1.8} />
                             </IconButton>
 
-                            <IconButton label="Edit" onClick={() => openEditModal(service)}>
-                              <Pencil size={16} strokeWidth={1.8} />
+                            <IconButton label="Media (poster & video)" onClick={() => openMediaModal(research)}>
+                              <Images size={16} strokeWidth={1.8} />
                             </IconButton>
 
-                            <IconButton label="Hapus" danger onClick={() => openDeleteModal(service)}>
+                            <IconButton label="Hapus" danger onClick={() => openDeleteModal(research)}>
                               <Trash2 size={16} strokeWidth={1.8} />
                             </IconButton>
                           </div>
@@ -968,15 +920,15 @@ export default function AdminPengabdianPage() {
                           <p className="text-[14px] font-medium text-[#526057]">
                             {loading
                               ? "Memuat data..."
-                              : services.length === 0
+                              : researches.length === 0
                                 ? "Belum ada data pengabdian"
                                 : "Data pengabdian tidak ditemukan"}
                           </p>
 
                           {!loading && (
                             <p className="mt-1 text-[12px] text-[#8A948E]">
-                              {services.length === 0
-                                ? "Klik Tambah Pengabdian untuk menambahkan data."
+                              {researches.length === 0
+                                ? "Klik Impor Excel untuk menambahkan data."
                                 : "Coba ubah kata kunci atau filter pencarian."}
                             </p>
                           )}
@@ -995,7 +947,7 @@ export default function AdminPengabdianPage() {
                 Menampilkan{" "}
                 <span className="font-medium text-[#46544B]">{pageItems.length}</span>{" "}
                 dari {filtered.length} data pengabdian
-                {filtered.length !== services.length && ` (total ${services.length})`}
+                {filtered.length !== researches.length && ` (total ${researches.length})`}
               </p>
 
               {totalPages > 1 && (
@@ -1031,323 +983,16 @@ export default function AdminPengabdianPage() {
       </div>
 
       {/* =====================================================
-          ADD / EDIT MODAL
+          IMPOR EXCEL
       ===================================================== */}
 
-      {(modal === "add" || modal === "edit") && (
-        <ModalShell onClose={saving ? () => {} : closeModal} maxWidth="max-w-[720px]">
-          <div className="flex max-h-[92vh] flex-col">
-            <ModalHeader
-              title={modal === "add" ? "Tambah Pengabdian" : "Edit Pengabdian"}
-              subtitle="Hanya judul dan ketua pengusul yang wajib diisi."
-              onClose={closeModal}
-            />
-
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <FormField label="Judul Pengabdian" required className="md:col-span-2">
-                  <input
-                    value={form.title}
-                    onChange={(e) => updateField("title", e.target.value)}
-                    placeholder="Masukkan judul pengabdian"
-                    className={inputClass}
-                  />
-                </FormField>
-
-                <FormField label="Ketua Pengusul" required>
-                  <input
-                    value={form.leader}
-                    onChange={(e) => updateField("leader", e.target.value)}
-                    placeholder="Masukkan nama ketua pengusul"
-                    className={inputClass}
-                  />
-                </FormField>
-
-                <FormField label="Mitra" hint="Opsional">
-                  <input
-                    value={form.partner}
-                    onChange={(e) => updateField("partner", e.target.value)}
-                    placeholder="Contoh: Kelompok Pengajian Kampung Tua Belian"
-                    className={inputClass}
-                  />
-                </FormField>
-
-                {/* BIDANG FOKUS: dropdown 8 prioritas riset */}
-                <FormField
-                  label="Bidang Fokus"
-                  hint="Opsional, prioritas riset"
-                  className="md:col-span-2"
-                >
-                  <div className="relative">
-                    <select
-                      value={form.field}
-                      onChange={(e) => updateField("field", e.target.value)}
-                      className={`${inputClass} appearance-none pr-9`}
-                    >
-                      <option value="">Pilih bidang prioritas riset</option>
-
-                      {/* data lama yang bidangnya bukan salah satu dari 8
-                          pilihan tetap tampil, supaya tidak hilang saat diedit */}
-                      {form.field && !FOCUS_AREAS.includes(form.field) && (
-                        <option value={form.field}>
-                          {form.field} (tidak sesuai daftar)
-                        </option>
-                      )}
-
-                      {FOCUS_AREAS.map((area) => (
-                        <option key={area} value={area}>
-                          {area}
-                        </option>
-                      ))}
-                    </select>
-
-                    <ChevronDown
-                      size={15}
-                      strokeWidth={1.8}
-                      className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8A948E]"
-                    />
-                  </div>
-
-                  {form.field && !FOCUS_AREAS.includes(form.field) ? (
-                    <p className="mt-1.5 text-[11px] leading-5 text-[#D97706]">
-                      Bidang ini belum sesuai 8 prioritas riset, jadi belum
-                      tampil di halaman publik. Pilih salah satu dari daftar.
-                    </p>
-                  ) : (
-                    !form.field && (
-                      <p className="mt-1.5 text-[11px] leading-5 text-[#8A948E]">
-                        Kalau dikosongkan, pengabdian tidak tampil di card
-                        bidang pada halaman publik.
-                      </p>
-                    )
-                  )}
-                </FormField>
-
-                <FormField label="Kelompok Program" hint="Opsional">
-                  <div className="relative">
-                    <select
-                      value={form.group}
-                      onChange={(e) => updateField("group", e.target.value)}
-                      className={`${inputClass} appearance-none pr-9`}
-                    >
-                      <option value="">Pilih kelompok</option>
-                      {PROGRAM_GROUPS.map((group) => (
-                        <option key={group.id} value={group.id}>
-                          {group.label}
-                        </option>
-                      ))}
-                    </select>
-
-                    <ChevronDown
-                      size={15}
-                      strokeWidth={1.8}
-                      className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8A948E]"
-                    />
-                  </div>
-                </FormField>
-
-                <FormField label="Tahun" hint="Opsional">
-                  <div className="relative">
-                    <select
-                      value={form.year}
-                      onChange={(e) => updateField("year", e.target.value)}
-                      className={`${inputClass} appearance-none pr-9`}
-                    >
-                      <option value="">Pilih tahun</option>
-                      {!YEAR_OPTIONS.includes(form.year) && form.year && (
-                        <option value={form.year}>{form.year}</option>
-                      )}
-                      {YEAR_OPTIONS.map((item) => (
-                        <option key={item} value={item}>
-                          {item}
-                        </option>
-                      ))}
-                    </select>
-
-                    <ChevronDown
-                      size={15}
-                      strokeWidth={1.8}
-                      className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8A948E]"
-                    />
-                  </div>
-                </FormField>
-
-                <FormField
-                  label="Program"
-                  hint="Opsional, ketik atau pilih saran"
-                  className="md:col-span-2"
-                >
-                  <input
-                    list="program-suggestions"
-                    value={form.program}
-                    onChange={(e) => updateProgram(e.target.value)}
-                    placeholder="Contoh: Pengabdian Pemberdayaan Masyarakat"
-                    autoComplete="off"
-                    className={inputClass}
-                  />
-
-                  <datalist id="program-suggestions">
-                    {PROGRAM_GROUPS.filter(
-                      (group) => !form.group || group.id === form.group
-                    )
-                      .flatMap((group) => group.programs)
-                      .map((program) => (
-                        <option key={program} value={program} />
-                      ))}
-                  </datalist>
-                </FormField>
-
-                <FormField
-                  label="Ringkasan Kegiatan"
-                  hint="Opsional"
-                  className="md:col-span-2"
-                >
-                  <textarea
-                    value={form.abstract}
-                    onChange={(e) => updateField("abstract", e.target.value)}
-                    rows={5}
-                    placeholder="Masukkan ringkasan kegiatan pengabdian..."
-                    className={textareaClass}
-                  />
-                </FormField>
-
-                <FormField
-                  label="Anggota Tim"
-                  hint="Opsional, ketik nama lalu tekan Enter"
-                  className="md:col-span-2"
-                >
-                  <TagInput
-                    values={form.members}
-                    onChange={(v) => updateField("members", v)}
-                    placeholder="Contoh: Dr. Rina Marlina, S.Kom., M.Kom."
-                    commaAdds={false}
-                  />
-                </FormField>
-
-                <FormField
-                  label="Kata Kunci"
-                  hint="Opsional, tekan Enter atau koma"
-                  className="md:col-span-2"
-                >
-                  <TagInput
-                    values={form.keywords}
-                    onChange={(v) => updateField("keywords", v)}
-                    placeholder="Contoh: Pendampingan"
-                  />
-                </FormField>
-
-                {/* IMAGE */}
-
-                <div className="md:col-span-2">
-                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
-                    <label className="text-[12px] font-medium text-[#536059]">
-                      Gambar Pengabdian
-                    </label>
-
-                    <span className="text-[11px] text-[#9AA49F]">
-                      Opsional, semua format gambar
-                    </span>
-                  </div>
-
-                  <div className="rounded-2xl border border-dashed border-[#C9D7CB] bg-[#FAFCFA] p-3">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                      <div className="aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-[#EEF3EF] sm:w-[200px]">
-                        {form.image ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={form.image}
-                            alt="Preview gambar pengabdian"
-                            className="block h-full w-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-full flex-col items-center justify-center text-[#9AA49F]">
-                            <ImagePlus size={22} strokeWidth={1.5} />
-                            <span className="mt-1 text-[11px]">Belum ada gambar</span>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[13px] font-medium text-[#536059]">
-                          Tambahkan gambar pengabdian
-                        </p>
-
-                        <p className="mt-1 text-[11px] leading-5 text-[#929C96]">
-                          Gunakan gambar dokumentasi kegiatan pengabdian. Semua jenis gambar dan resolusi bisa dipakai.
-                        </p>
-
-                        <div className="mt-2.5 flex flex-wrap gap-2">
-                          <label className={btnSmall}>
-                            <Upload size={14} strokeWidth={1.8} />
-                            Pilih Gambar
-                            <input
-                              type="file"
-                              accept="image/*"
-                              onChange={handleImageChange}
-                              className="hidden"
-                            />
-                          </label>
-
-                          {form.image && (
-                            <button type="button" onClick={handleRemoveImage} className={btnSmall}>
-                              <Trash2 size={14} strokeWidth={1.8} />
-                              Hapus Gambar
-                            </button>
-                          )}
-                        </div>
-
-                        {imageName && (
-                          <p className="mt-1.5 max-w-full truncate text-[11px] text-[#7C8881]">
-                            {imageName}
-                          </p>
-                        )}
-
-                        {imageError && (
-                          <p role="alert" className="mt-1.5 text-[12px] font-medium text-[#B91C1C]">
-                            {imageError}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {saveError && (
-                  <p
-                    role="alert"
-                    className="rounded-xl bg-[#FFF1F1] px-3.5 py-2.5 text-[12px] font-medium leading-5 text-[#B91C1C] md:col-span-2"
-                  >
-                    {saveError}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[#EEF2EF] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
-              <button
-                type="button"
-                onClick={closeModal}
-                disabled={saving}
-                className={`${btnGhost} w-full sm:w-auto`}
-              >
-                Batal
-              </button>
-
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={!canSave || saving}
-                className={`${btnPrimary} w-full sm:w-auto`}
-              >
-                {saving
-                  ? "Menyimpan..."
-                  : modal === "add"
-                    ? "Simpan Pengabdian"
-                    : "Simpan Perubahan"}
-              </button>
-            </div>
-          </div>
-        </ModalShell>
+      {importOpen && (
+        <ImportExcelModal
+          endpoint={ENDPOINT}
+          getHeaders={authHeaders}
+          onImported={() => setReloadKey((key) => key + 1)}
+          onClose={() => setImportOpen(false)}
+        />
       )}
 
       {/* =====================================================
@@ -1364,12 +1009,25 @@ export default function AdminPengabdianPage() {
             />
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-              {selected.image && (
+              {selected.posters.length === 0 && selected.image && (
                 <Thumb
                   src={selected.image}
                   className="mb-5 aspect-video w-full rounded-2xl"
                   iconSize={30}
                 />
+              )}
+
+              {selected.posters.length > 0 && (
+                <div className="mb-5 grid grid-cols-3 gap-2">
+                  {selected.posters.map((poster) => (
+                    <Thumb
+                      key={poster.path}
+                      src={poster.url}
+                      className="aspect-[3/4] w-full"
+                      iconSize={20}
+                    />
+                  ))}
+                </div>
               )}
 
               <h3 className="text-[17px] font-semibold leading-[1.45] text-[#26352D] sm:text-[19px]">
@@ -1378,15 +1036,77 @@ export default function AdminPengabdianPage() {
 
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <DetailItem label="Ketua Pengusul" value={selected.leader} />
-                <DetailItem label="Mitra" value={selected.partner || "-"} />
-                <DetailItem label="Bidang Fokus" value={selected.field || "-"} />
+                <DetailItem label="Tahun" value={selected.year || "-"} />
+                <DetailItem
+                  label="Bidang Fokus Riset"
+                  value={
+                    isFocusArea(selected.field)
+                      ? canonicalFocus(selected.field)
+                      : selected.field
+                        ? `${selected.field} (belum sesuai, tidak tampil di box halaman publik)`
+                        : "Belum dicantumkan (tidak tampil di box halaman publik)"
+                  }
+                  full
+                />
                 <DetailItem label="Program" value={selected.program || "-"} />
                 <DetailItem
                   label="Kelompok"
                   value={selected.group ? `Program ${selected.group}` : "-"}
                 />
-                <DetailItem label="Tahun" value={selected.year || "-"} />
+
+                {/* kolom dari Excel (hanya tampil kalau terisi) */}
+
+                {selected.judulPbl && (
+                  <DetailItem label="Judul PBL" value={selected.judulPbl} full />
+                )}
+                {selected.prodi && <DetailItem label="Program Studi" value={selected.prodi} />}
+                {selected.mitra && <DetailItem label="Mitra" value={selected.mitra} />}
+                {selected.dana != null && (
+                  <DetailItem label="Jumlah Dana" value={formatRupiah(selected.dana)} />
+                )}
+                {selected.jumlahDosen != null && (
+                  <DetailItem label="Dosen Terlibat" value={`${selected.jumlahDosen} orang`} />
+                )}
+                {selected.jumlahMahasiswa != null && (
+                  <DetailItem
+                    label="Mahasiswa Terlibat"
+                    value={`${selected.jumlahMahasiswa} orang`}
+                  />
+                )}
+                {selected.coe && <DetailItem label="CoE" value={selected.coe} />}
+                {selected.kkt && <DetailItem label="KKT" value={selected.kkt} />}
+                {selected.sdgs && <DetailItem label="SDGs" value={selected.sdgs} />}
+                {selected.lokasi && (
+                  <DetailItem label="Lokasi Kegiatan" value={selected.lokasi} />
+                )}
+                {(selected.jenisKi || selected.jumlahKi != null) && (
+                  <DetailItem
+                    label="Kekayaan Intelektual"
+                    value={
+                      selected.jenisKi
+                        ? `${selected.jenisKi}${selected.jumlahKi ? ` (${selected.jumlahKi})` : ""}`
+                        : `${selected.jumlahKi} KI`
+                    }
+                  />
+                )}
               </div>
+
+              {/* data lama (dulu diisi lewat form manual) tetap ditampilkan kalau ada */}
+
+              {selected.videoUrl && (
+                <div className="mt-5">
+                  <p className="text-[12px] font-medium text-[#536059]">Video</p>
+
+                  <a
+                    href={selected.videoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 block break-all text-[13px] leading-6 text-[#2E7D32] underline-offset-2 hover:underline"
+                  >
+                    {selected.videoUrl}
+                  </a>
+                </div>
+              )}
 
               {selected.abstract && (
                 <div className="mt-5">
@@ -1434,6 +1154,19 @@ export default function AdminPengabdianPage() {
       )}
 
       {/* =====================================================
+          MEDIA MODAL (poster + video)
+      ===================================================== */}
+
+      {modal === "media" && selected && (
+        <MediaModal
+          key={selected.id}
+          research={selected}
+          onClose={closeModal}
+          onSaved={handleMediaSaved}
+        />
+      )}
+
+      {/* =====================================================
           DELETE MODAL
       ===================================================== */}
 
@@ -1442,12 +1175,14 @@ export default function AdminPengabdianPage() {
           title="Hapus Pengabdian?"
           onCancel={closeModal}
           onConfirm={handleDelete}
-          loading={saving}
-          error={saveError}
+          loading={deleting}
+          error={deleteError}
         >
           Data pengabdian{" "}
           <span className="font-medium text-[#475569]">{selected.title}</span>{" "}
-          akan dihapus secara permanen dan tidak dapat dipulihkan.
+          akan dihapus secara permanen dan tidak dapat dipulihkan. Kalau baris
+          yang sama masih ada di file Excel, data ini akan muncul lagi saat file
+          diimpor ulang.
         </ConfirmDelete>
       )}
     </div>
@@ -1482,73 +1217,311 @@ function Thumb({
 }
 
 /* =========================================================
-   TAG INPUT (anggota tim dan kata kunci)
-   commaAdds=false untuk nama, karena gelar memakai koma
-   (contoh: "Dr. Rina, S.Kom., M.Kom.").
+   MODAL MEDIA: poster / gambar hasil pengabdian + link video
+   Hanya mengubah poster dan video; kolom Excel tidak disentuh.
 ========================================================= */
 
-function TagInput({
-  values,
-  onChange,
-  placeholder,
-  commaAdds = true,
+type NewPoster = { file: File; url: string };
+
+function MediaModal({
+  research,
+  onClose,
+  onSaved,
 }: {
-  values: string[];
-  onChange: (values: string[]) => void;
-  placeholder: string;
-  commaAdds?: boolean;
+  research: Research;
+  onClose: () => void;
+  onSaved: (saved: Research) => void;
 }) {
-  const [draft, setDraft] = useState("");
+  const [kept, setKept] = useState<Poster[]>(research.posters);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [added, setAdded] = useState<NewPoster[]>([]);
+  const [video, setVideo] = useState(research.videoUrl);
 
-  const add = () => {
-    const tag = (commaAdds ? draft.replace(/,/g, "") : draft).trim();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [fileError, setFileError] = useState("");
 
-    if (tag && !values.some((v) => v.toLowerCase() === tag.toLowerCase())) {
-      onChange([...values, tag]);
-    }
+  const total = kept.length + added.length;
+  const videoTrimmed = video.trim();
+  const videoValid = videoTrimmed === "" || /^https?:\/\//i.test(videoTrimmed);
+  const embeddable = videoTrimmed !== "" && toEmbedUrl(videoTrimmed) !== null;
 
-    setDraft("");
+  /* bebaskan blob saat modal ditutup */
+  const addedRef = useRef<NewPoster[]>([]);
+  addedRef.current = added;
+
+  useEffect(() => {
+    return () => addedRef.current.forEach((item) => URL.revokeObjectURL(item.url));
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !saving) onClose();
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [saving, onClose]);
+
+  const handleFiles = (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.target;
+    const files = Array.from(input.files ?? []);
+
+    // reset supaya file yang sama bisa dipilih ulang
+    input.value = "";
+
+    if (files.length === 0) return;
+
+    const images = files.filter((file) => file.type.startsWith("image/"));
+    const room = POSTER_MAX - total;
+    const accepted = images.slice(0, Math.max(0, room));
+
+    const problems: string[] = [];
+    if (images.length < files.length) problems.push("File yang bukan gambar dilewati.");
+    if (images.length > accepted.length)
+      problems.push(`Maksimal ${POSTER_MAX} poster per pengabdian.`);
+    setFileError(problems.join(" "));
+
+    setAdded((current) => [
+      ...current,
+      ...accepted.map((file) => ({ file, url: URL.createObjectURL(file) })),
+    ]);
   };
 
-  const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter" || (commaAdds && event.key === ",")) {
-      event.preventDefault();
-      add();
-    } else if (event.key === "Backspace" && !draft && values.length > 0) {
-      onChange(values.slice(0, -1));
+  const removeKept = (poster: Poster) => {
+    setKept((current) => current.filter((item) => item.path !== poster.path));
+    setRemoved((current) => [...current, poster.path]);
+    setFileError("");
+  };
+
+  const removeAdded = (target: NewPoster) => {
+    URL.revokeObjectURL(target.url);
+    setAdded((current) => current.filter((item) => item !== target));
+    setFileError("");
+  };
+
+  const handleSave = async () => {
+    if (saving || !videoValid) return;
+
+    const body = new FormData();
+    added.forEach((item) => body.append("poster[]", item.file));
+    removed.forEach((path) => body.append("hapus_poster[]", path));
+    body.append("video_url", videoTrimmed);
+
+    setSaving(true);
+    setError("");
+
+    try {
+      const res = await fetch(`${ENDPOINT}/${research.id}/media`, {
+        method: "POST",
+        headers: authHeaders(), // jangan set Content-Type, browser mengaturnya untuk FormData
+        body,
+      });
+
+      if (!res.ok) throw new Error(await readError(res));
+
+      onSaved(fromApi((await res.json()).data as ApiResearch));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal menyimpan media.");
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <div className="rounded-xl border border-[#DCE4DE] bg-white p-2.5 transition focus-within:border-[#2E7D32] focus-within:ring-4 focus-within:ring-[#2E7D32]/10">
-      <div className="flex flex-wrap gap-1.5">
-        {values.map((tag) => (
-          <span
-            key={tag}
-            className="inline-flex max-w-full items-center gap-1 rounded-full bg-[#E3F1E4] py-1 pl-2.5 pr-1.5 text-[11.5px] font-medium leading-tight text-[#2E7D32]"
-          >
-            <span className="break-words">{tag}</span>
-            <button
-              type="button"
-              onClick={() => onChange(values.filter((v) => v !== tag))}
-              aria-label={`Hapus ${tag}`}
-              className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition hover:bg-[#2E7D32] hover:text-white"
-            >
-              <X size={10} strokeWidth={2.4} />
-            </button>
-          </span>
-        ))}
-
-        <input
-          type="text"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={onKeyDown}
-          onBlur={add}
-          placeholder={values.length === 0 ? placeholder : "Tambah..."}
-          className="h-7 min-w-[160px] flex-1 bg-transparent px-1 text-[13px] text-[#2B3830] outline-none placeholder:text-[#A3ADA7]"
+    <ModalShell onClose={saving ? () => {} : onClose} maxWidth="max-w-[720px]">
+      <div className="flex max-h-[92vh] flex-col">
+        <ModalHeader
+          title="Poster dan Video"
+          subtitle={research.title}
+          onClose={saving ? () => {} : onClose}
         />
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+          {/* POSTER */}
+
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
+            <label className="text-[12px] font-medium text-[#536059]">
+              Poster / gambar hasil pengabdian
+            </label>
+
+            <span className="text-[11px] text-[#9AA49F]">
+              {total} dari {POSTER_MAX} gambar, maksimal 10 MB per gambar
+            </span>
+          </div>
+
+          <div className="rounded-2xl border border-dashed border-[#C9D7CB] bg-[#FAFCFA] p-3">
+            {total > 0 ? (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                {kept.map((poster) => (
+                  <PosterTile
+                    key={poster.path}
+                    src={poster.url}
+                    onRemove={() => removeKept(poster)}
+                  />
+                ))}
+
+                {added.map((item) => (
+                  <PosterTile
+                    key={item.url}
+                    src={item.url}
+                    fresh
+                    onRemove={() => removeAdded(item)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-6 text-[#9AA49F]">
+                <ImagePlus size={24} strokeWidth={1.5} />
+                <span className="mt-1.5 text-[12px]">Belum ada poster</span>
+              </div>
+            )}
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <label
+                className={`inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C8D6CA] bg-white px-4 text-[12px] font-medium text-[#2E7D32] transition ${
+                  total >= POSTER_MAX || saving
+                    ? "pointer-events-none opacity-40"
+                    : "cursor-pointer hover:bg-[#F1F8F2]"
+                }`}
+              >
+                <Upload size={14} strokeWidth={1.8} />
+                Tambah Poster
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleFiles}
+                  disabled={total >= POSTER_MAX || saving}
+                  className="hidden"
+                />
+              </label>
+
+              <span className="text-[11px] text-[#929C96]">
+                Bisa pilih beberapa gambar sekaligus. Perubahan baru tersimpan
+                setelah klik Simpan.
+              </span>
+            </div>
+
+            {fileError && (
+              <p role="alert" className="mt-2 text-[12px] font-medium text-[#B45309]">
+                {fileError}
+              </p>
+            )}
+          </div>
+
+          {/* VIDEO */}
+
+          <div className="mt-5">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
+              <label
+                htmlFor="video-url"
+                className="flex items-center gap-1.5 text-[12px] font-medium text-[#536059]"
+              >
+                <Video size={14} strokeWidth={1.9} />
+                Link video
+              </label>
+
+              <span className="text-[11px] text-[#9AA49F]">
+                Opsional, kosongkan untuk menghapus video
+              </span>
+            </div>
+
+            <input
+              id="video-url"
+              type="url"
+              value={video}
+              onChange={(e) => setVideo(e.target.value)}
+              placeholder="https://www.youtube.com/watch?v=..."
+              autoComplete="off"
+              className="h-10 w-full rounded-xl border border-[#DCE4DE] bg-white px-3.5 text-[13px] text-[#2B3830] outline-none transition placeholder:text-[#A3ADA7] focus:border-[#2E7D32] focus:ring-4 focus:ring-[#2E7D32]/10"
+            />
+
+            {!videoValid ? (
+              <p className="mt-1.5 text-[11.5px] font-medium leading-5 text-[#B91C1C]">
+                Link harus diawali http:// atau https://.
+              </p>
+            ) : embeddable ? (
+              <p className="mt-1.5 text-[11.5px] leading-5 text-[#2E7D32]">
+                Link dikenali, video akan diputar langsung di halaman detail.
+                {videoTrimmed.includes("drive.google.com") &&
+                  " Pastikan file Drive dibagikan sebagai \"Siapa saja yang memiliki link\"."}
+              </p>
+            ) : videoTrimmed ? (
+              <p className="mt-1.5 text-[11.5px] leading-5 text-[#B45309]">
+                Link ini tidak bisa diputar langsung di halaman, jadi akan tampil
+                sebagai tombol &ldquo;Buka video&rdquo;. Pakai link YouTube atau
+                Google Drive supaya video diputar di halaman.
+              </p>
+            ) : (
+              <p className="mt-1.5 text-[11.5px] leading-5 text-[#8A948E]">
+                Mendukung link YouTube dan Google Drive.
+              </p>
+            )}
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="mt-4 rounded-xl bg-[#FFF1F1] px-3.5 py-2.5 text-[12px] font-medium leading-5 text-[#B91C1C]"
+            >
+              {error}
+            </p>
+          )}
+        </div>
+
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[#EEF2EF] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            className={`${btnGhost} w-full sm:w-auto`}
+          >
+            Batal
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving || !videoValid}
+            className={`${btnPrimary} w-full sm:w-auto`}
+          >
+            {saving ? "Menyimpan..." : "Simpan Media"}
+          </button>
+        </div>
       </div>
+    </ModalShell>
+  );
+}
+
+function PosterTile({
+  src,
+  fresh = false,
+  onRemove,
+}: {
+  src: string;
+  fresh?: boolean;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-[#EEF3EF]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="Poster pengabdian" className="h-full w-full object-cover" />
+
+      {fresh && (
+        <span className="absolute left-1.5 top-1.5 rounded-full bg-[#2E7D32] px-2 py-0.5 text-[10px] font-medium text-white">
+          Baru
+        </span>
+      )}
+
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label="Hapus poster"
+        className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#D34B4B] shadow transition hover:bg-white"
+      >
+        <Trash2 size={14} strokeWidth={1.9} />
+      </button>
     </div>
   );
 }
@@ -1556,7 +1529,7 @@ function TagInput({
 /* =========================================================
    SUMMARY PILL
    Lebar ditentukan oleh grid induk (3 kolom sama lebar),
-   jadi tidak bergantung pada nilai angkanya.
+   jadi ukurannya tetap sama walaupun angkanya 0.
 ========================================================= */
 
 function SummaryPill({
@@ -1570,10 +1543,10 @@ function SummaryPill({
 }) {
   return (
     <div className="min-w-0">
-      <p className="mb-1.5 truncate pl-1 text-[12px] text-[#7A867F]">{label}</p>
+      <p className="mb-1.5 pl-1 text-[12px] text-[#7A867F]">{label}</p>
 
       <div
-        className={`flex h-10 w-full items-center rounded-full px-4 text-[13px] font-medium ${className}`}
+        className={`flex h-10 items-center rounded-full px-4 text-[13px] font-medium ${className}`}
       >
         {value}
       </div>
@@ -1599,7 +1572,7 @@ function FilterSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-11 w-full appearance-none truncate rounded-full border border-transparent bg-white pl-4 pr-10 text-[12px] font-medium text-[#59655E] shadow-[0_1px_4px_rgba(38,53,45,0.05)] outline-none transition focus:border-[#2E7D32] focus:ring-4 focus:ring-[#2E7D32]/10"
+        className="h-11 w-full appearance-none rounded-full border border-transparent bg-white pl-4 pr-10 text-[12px] font-medium text-[#59655E] shadow-[0_1px_4px_rgba(38,53,45,0.05)] outline-none transition focus:border-[#2E7D32] focus:ring-4 focus:ring-[#2E7D32]/10"
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -1777,47 +1750,22 @@ function ConfirmDelete({
 }
 
 /* =========================================================
-   FORM FIELD
-========================================================= */
-
-function FormField({
-  label,
-  required,
-  hint,
-  children,
-  className = "",
-}: {
-  label: string;
-  required?: boolean;
-  hint?: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={className}>
-      <label className="mb-1.5 flex items-baseline justify-between gap-2 text-[12px] font-medium text-[#536059]">
-        <span>
-          {label}
-          {required && <span className="ml-0.5 text-[#D84A4A]">*</span>}
-        </span>
-
-        {hint && (
-          <span className="text-[11px] font-normal text-[#9AA49F]">{hint}</span>
-        )}
-      </label>
-
-      {children}
-    </div>
-  );
-}
-
-/* =========================================================
    DETAIL ITEM
 ========================================================= */
 
-function DetailItem({ label, value }: { label: string; value: string }) {
+function DetailItem({
+  label,
+  value,
+  full = false,
+}: {
+  label: string;
+  value: string;
+  full?: boolean;
+}) {
   return (
-    <div className="rounded-2xl bg-[#F6F9F6] px-4 py-3">
+    <div
+      className={`rounded-2xl bg-[#F6F9F6] px-4 py-3 ${full ? "sm:col-span-2" : ""}`}
+    >
       <p className="text-[11px] text-[#89948D]">{label}</p>
 
       <p className="mt-1 break-words text-[13px] font-medium leading-5 text-[#3B4A41]">

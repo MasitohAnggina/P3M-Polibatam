@@ -7,6 +7,7 @@ use App\Models\Peneliti;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
@@ -16,26 +17,20 @@ class PenelitiController extends Controller
 {
     private const FOTO_DIR = 'peneliti';
 
-    /* Foto potret rasio 4:5, sama dengan halaman admin dan publik.
-       Tidak ada batas ukuran file atau resolusi saat upload; foto
-       dipotong dan disesuaikan ke ukuran ini saat disimpan. */
+    /* Foto potret rasio 4:5, sama dengan halaman admin dan publik */
     private const FOTO_WIDTH = 800;
     private const FOTO_HEIGHT = 1000;
 
-    /* Halaman publik hanya memakai: foto, nama, prodi, dan tautan
-       profil SINTA. Kolom lain (jabatan, jurusan, lab, keahlian,
-       NIDN, email, dst.) tidak lagi dikelola dari form admin, tapi
-       datanya tetap disimpan dan tidak dihapus. */
-
-    /* Publik dan admin: daftar peneliti, urut nama */
+    /* Publik dan admin: yang diatur admin tampil lebih dulu,
+       sisanya urut abjad */
     public function index(Request $request): JsonResponse
     {
-        // Admin (login Sanctum) menerima data lengkap supaya form bisa
-        // mengirim ulang data lama. Publik hanya menerima yang dipakai
-        // halaman, jadi email dan NIDN tidak ikut terbuka.
+        // Admin menerima data lengkap, publik hanya yang dipakai halaman
         $lengkap = $request->user('sanctum') !== null;
 
         $items = Peneliti::query()
+            ->orderByRaw('urutan IS NULL')
+            ->orderBy('urutan')
             ->orderBy('nama')
             ->orderBy('id')
             ->get()
@@ -44,6 +39,25 @@ class PenelitiController extends Controller
                 : $this->formatPublik($item));
 
         return response()->json(['data' => $items]);
+    }
+
+    /* Admin: simpan urutan, posisi dalam array = nomor urut */
+    public function aturUrutan(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'ids'   => ['present', 'array'],
+            'ids.*' => ['integer', 'distinct', 'exists:peneliti,id'],
+        ]);
+
+        DB::transaction(function () use ($data) {
+            Peneliti::query()->update(['urutan' => null]);
+
+            foreach (array_values($data['ids']) as $i => $id) {
+                Peneliti::query()->whereKey($id)->update(['urutan' => $i + 1]);
+            }
+        });
+
+        return response()->json(['message' => 'Urutan berhasil disimpan.']);
     }
 
     /* Admin: detail satu peneliti */
@@ -58,7 +72,6 @@ class PenelitiController extends Controller
         $data = $this->validasi($request);
         unset($data['foto'], $data['hapus_foto']);
 
-        // Tautan yang tidak dikirim berarti tidak ada tautan
         $data['tautan'] = array_values($data['tautan'] ?? []);
 
         if ($request->hasFile('foto')) {
@@ -76,9 +89,6 @@ class PenelitiController extends Controller
         $data = $this->validasi($request);
         unset($data['foto'], $data['hapus_foto']);
 
-        // Hanya tautan yang dikelola form: kalau tidak dikirim, berarti
-        // semua tautan dihapus. Kolom lain yang tidak dikirim dibiarkan
-        // seperti sebelumnya (tidak dikosongkan).
         $data['tautan'] = array_values($data['tautan'] ?? []);
 
         $fotoLama = $peneliti->foto;
@@ -111,18 +121,13 @@ class PenelitiController extends Controller
         return response()->json(['message' => 'Data peneliti berhasil dihapus.']);
     }
 
-    /* =========================================================
-       VALIDASI
-       Wajib: nama dan prodi. Semua kolom lain opsional.
-    ========================================================= */
-
+    /* Wajib: nama dan prodi. Semua kolom lain opsional. */
     private function validasi(Request $request): array
     {
         return $request->validate([
             'nama'         => ['required', 'string', 'max:255'],
             'prodi'        => ['required', 'string', 'max:150'],
 
-            // Tidak lagi diisi dari form; boleh kosong
             'jabatan'      => ['nullable', 'string', 'max:100'],
             'jurusan'      => ['nullable', 'string', 'max:150'],
             'laboratorium' => ['nullable', 'string', 'max:255'],
@@ -130,7 +135,6 @@ class PenelitiController extends Controller
             'email'        => ['nullable', 'email', 'max:255'],
             'tentang'      => ['nullable', 'string'],
 
-            // Tanpa batas ukuran/resolusi, hanya harus berupa gambar
             'foto'       => ['nullable', 'image'],
             'hapus_foto' => ['nullable', 'boolean'],
 
@@ -157,8 +161,7 @@ class PenelitiController extends Controller
             'nama.required'  => 'Nama lengkap wajib diisi.',
             'prodi.required' => 'Program studi wajib diisi.',
             'email.email'    => 'Format email tidak valid.',
-
-            'foto.image' => 'File foto harus berupa gambar.',
+            'foto.image'     => 'File foto harus berupa gambar.',
 
             'pendidikan.*.jenjang.required'   => 'Pendidikan: jenjang wajib diisi.',
             'pendidikan.*.institusi.required' => 'Pendidikan: institusi wajib diisi.',
@@ -174,16 +177,12 @@ class PenelitiController extends Controller
         ]);
     }
 
-    /* =========================================================
-       FORMAT RESPONSE (path foto diubah menjadi URL lengkap)
-    ========================================================= */
-
     private function urlFoto(Peneliti $item): ?string
     {
         return $item->foto ? asset('storage/' . $item->foto) : null;
     }
 
-    /* Publik: hanya yang tampil di halaman Profil Peneliti */
+    /* Publik: hanya yang dipakai halaman Profil Peneliti */
     private function formatPublik(Peneliti $item): array
     {
         return [
@@ -192,10 +191,11 @@ class PenelitiController extends Controller
             'prodi'  => $item->prodi,
             'foto'   => $this->urlFoto($item),
             'tautan' => $item->tautan ?? [],
+            'urutan' => $item->urutan,
         ];
     }
 
-    /* Admin: data lengkap (termasuk data lama yang tidak ditampilkan) */
+    /* Admin: data lengkap */
     private function formatLengkap(Peneliti $item): array
     {
         return [
@@ -213,13 +213,11 @@ class PenelitiController extends Controller
             'pendidikan'   => $item->pendidikan ?? [],
             'luaran'       => $item->luaran ?? [],
             'tautan'       => $item->tautan ?? [],
+            'urutan'       => $item->urutan,
         ];
     }
 
-    /* =========================================================
-       FOTO (dipotong ke rasio 4:5 lalu disimpan sebagai JPG)
-    ========================================================= */
-
+    /* Foto dipotong ke rasio 4:5 lalu disimpan sebagai JPG */
     private function simpanFoto(UploadedFile $file): string
     {
         $image = (new ImageManager(new Driver()))

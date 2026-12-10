@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { Poppins } from "next/font/google";
 import {
   useEffect,
@@ -417,9 +416,24 @@ export default function ProfilPage() {
   }, []);
 
   const kontak = [
-    { icon: MapPin, label: "Alamat", value: kontakData.alamat },
-    { icon: Mail, label: "Email", value: kontakData.email },
-    { icon: Phone, label: "Telepon", value: kontakData.telepon },
+    {
+      icon: MapPin,
+      label: "Alamat",
+      value: kontakData.alamat,
+      href: undefined as string | undefined,
+    },
+    {
+      icon: Mail,
+      label: "Email",
+      value: kontakData.email,
+      href: `mailto:${kontakData.email}`,
+    },
+    {
+      icon: Phone,
+      label: "Telepon",
+      value: kontakData.telepon,
+      href: `tel:${kontakData.telepon.replace(/[^\d+]/g, "")}`,
+    },
   ];
 
   const heroTitle = "Profil";
@@ -484,25 +498,17 @@ export default function ProfilPage() {
           </Reveal>
 
           <Reveal delay={100} className="mt-5">
-            <p className="max-w-[640px] text-[14px] leading-[1.75] text-[#5E6B58]">
+            <p className="text-justify text-[14px] leading-[1.75] text-[#5E6B58]">
               P3M adalah unsur pembantu pimpinan Politeknik Negeri Batam yang
               mengoordinasikan penelitian, pengabdian kepada masyarakat,
               publikasi ilmiah, dan inovasi.
             </p>
-          </Reveal>
 
-          <Reveal delay={200} className="mt-6">
-            <Link
-              href="/penelitian"
-              className="group inline-flex items-center gap-0.5 text-[13px] font-semibold text-[#31551F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
-            >
-              Lihat kegiatan penelitian
-              <ChevronRight
-                size={15}
-                strokeWidth={2.2}
-                className="transition-transform duration-300 group-hover:translate-x-1"
-              />
-            </Link>
+            <p className="mt-3 text-justify text-[14px] leading-[1.75] text-[#5E6B58]">
+              Melalui P3M, dosen dan mahasiswa dapat mengajukan penelitian
+              dan pengabdian, mempublikasikan karya ilmiah, serta
+              mendaftarkan hak kekayaan intelektual (HKI).
+            </p>
           </Reveal>
         </div>
       </section>
@@ -563,7 +569,10 @@ export default function ProfilPage() {
       {/* =====================================================
           STRUKTUR ORGANISASI
       ===================================================== */}
-      <section className="border-t border-[#D9E2D3] bg-white py-16 md:py-20">
+      <section
+        id="struktur-organisasi"
+        className="scroll-mt-20 border-t border-[#D9E2D3] bg-white py-16 md:py-20"
+      >
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle title="Struktur Organisasi" />
 
@@ -645,6 +654,26 @@ export default function ProfilPage() {
             <div className="flex flex-col gap-4">
               {kontak.map((item, index) => {
                 const Icon = item.icon;
+                const cardClass =
+                  "group flex h-full min-h-[88px] items-center gap-4 rounded-2xl bg-[#31551F] px-6 py-5 text-white transition-all duration-300 hover:-translate-y-1 hover:bg-[#3F6B28] hover:shadow-[0_14px_32px_rgba(49,85,31,0.28)]";
+                /* email dan telepon bisa diklik (membuka aplikasi email / telepon) */
+                const isi = (
+                  <>
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
+                      <Icon size={20} strokeWidth={1.8} aria-hidden />
+                    </span>
+
+                    <div className="min-w-0">
+                      <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-white">
+                        {item.label}
+                      </p>
+
+                      <p className="mt-0.5 break-words text-[13.5px] font-normal leading-[1.6] text-white/90">
+                        {item.value}
+                      </p>
+                    </div>
+                  </>
+                );
 
                 return (
                   <Reveal
@@ -652,21 +681,16 @@ export default function ProfilPage() {
                     delay={index * 100}
                     className="flex-1"
                   >
-                    <article className="group flex h-full min-h-[88px] items-center gap-4 rounded-2xl bg-[#31551F] px-6 py-5 text-white transition-all duration-300 hover:-translate-y-1 hover:bg-[#3F6B28] hover:shadow-[0_14px_32px_rgba(49,85,31,0.28)]">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
-                        <Icon size={20} strokeWidth={1.8} aria-hidden />
-                      </span>
-
-                      <div className="min-w-0">
-                        <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-white">
-                          {item.label}
-                        </p>
-
-                        <p className="mt-0.5 text-[13.5px] font-normal leading-[1.6] text-white/90">
-                          {item.value}
-                        </p>
-                      </div>
-                    </article>
+                    {item.href ? (
+                      <a
+                        href={item.href}
+                        className={`${cardClass} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]`}
+                      >
+                        {isi}
+                      </a>
+                    ) : (
+                      <article className={cardClass}>{isi}</article>
+                    )}
                   </Reveal>
                 );
               })}

@@ -5,6 +5,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Poppins } from "next/font/google";
 
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -22,31 +25,26 @@ import {
 /* =========================================================
    ADMIN: PROFIL PENELITI
    Letakkan di src/app/admin/profil-peneliti/page.tsx
-   (sesuaikan dengan struktur folder admin Anda).
 
    Data ini tampil di halaman publik /profil-peneliti
    (daftar kartu). Klik kartu di halaman publik membuka
    Tautan Profil (SINTA) di tab baru. Karena itu form hanya
    berisi: foto, nama, program studi, dan tautan profil SINTA.
 
-   URUTAN DATA: dari yang terbaru ditambahkan ke yang terlama
-   (id terbesar di atas). Peneliti yang baru disimpan langsung
-   muncul di halaman 1.
+   URUTAN DI HALAMAN PUBLIK: diatur lewat tombol "Atur Urutan".
+   Peneliti yang dipilih tampil paling atas sesuai susunan
+   admin, sisanya urut abjad.
 
-   PAGINATION: nomor halaman, tombol sebelumnya/berikutnya, dan
-   pilihan jumlah data per halaman (10, 25, 50).
+   URUTAN TABEL ADMIN: dari yang terbaru ditambahkan ke yang
+   terlama (id terbesar di atas).
 
-   KONTRAK API (backend Laravel, Sanctum) TIDAK BERUBAH:
+   API (backend Laravel, Sanctum):
    GET    /api/admin/peneliti          -> { data: ApiResearcher[] }
    POST   /api/admin/peneliti          -> { data: ApiResearcher }  (multipart)
    POST   /api/admin/peneliti/{id}     -> { data: ApiResearcher }  (multipart + _method=PUT)
    DELETE /api/admin/peneliti/{id}     -> { message }
-   Publik: GET /api/peneliti           -> { data: ApiResearcher[] }
-
-   CATATAN BACKEND: jabatan, jurusan, dan laboratorium tidak
-   diisi lagi dari form (dikirim kosong untuk data baru), jadi
-   aturan validasi `jabatan` dan `jurusan` di Laravel harus
-   `nullable` (kolom database juga harus boleh NULL).
+   PUT    /api/admin/peneliti-urutan   -> { message }  (JSON: { ids: number[] })
+   Publik: GET /api/peneliti
 
    Data lama (jabatan, jurusan, laboratorium, keahlian, tentang,
    pendidikan, luaran, NIDN, email, tautan lain) tidak
@@ -67,6 +65,7 @@ const poppins = Poppins({
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 const BASE_URL = API_URL.replace(/\/api\/?$/, "");
 const ENDPOINT = `${API_URL}/admin/peneliti`;
+const ORDER_ENDPOINT = `${API_URL}/admin/peneliti-urutan`;
 
 /* Halaman login menyimpan token di key "p3m_token":
    localStorage kalau "Ingat saya" dicentang, kalau tidak sessionStorage. */
@@ -129,9 +128,6 @@ function photoUrl(path: string | null): string {
 
 /* =========================================================
    TYPE
-   Yang tampil dan diedit: name, prodi, photo, tautan SINTA.
-   Field lainnya hanya dibawa supaya data lama tidak hilang
-   saat disimpan ulang.
 ========================================================= */
 
 type Education = { degree: string; field: string; school: string; year: string };
@@ -152,6 +148,8 @@ type Researcher = {
   prodi: string;
   photo: string;
   links: ProfileLink[];
+  /* nomor urut di halaman publik, null = ikut abjad */
+  order: number | null;
   /* data lama, tidak ditampilkan */
   position: string;
   jurusan: string;
@@ -195,6 +193,7 @@ type ApiResearcher = {
       }[]
     | null;
   tautan: { label: string; url: string }[] | null;
+  urutan: number | null;
 };
 
 function fromApi(item: ApiResearcher): Researcher {
@@ -204,6 +203,7 @@ function fromApi(item: ApiResearcher): Researcher {
     prodi: item.prodi,
     photo: photoUrl(item.foto),
     links: (item.tautan ?? []).map((row) => ({ label: row.label, href: row.url })),
+    order: item.urutan ?? null,
     position: item.jabatan ?? "",
     jurusan: item.jurusan ?? "",
     lab: item.laboratorium ?? "",
@@ -227,7 +227,7 @@ function fromApi(item: ApiResearcher): Researcher {
   };
 }
 
-type ModalType = "add" | "edit" | "detail" | "delete" | null;
+type ModalType = "add" | "edit" | "detail" | "delete" | "order" | null;
 
 const emptyForm: Researcher = {
   id: 0,
@@ -235,6 +235,7 @@ const emptyForm: Researcher = {
   prodi: "",
   photo: "",
   links: [],
+  order: null,
   position: "",
   jurusan: "",
   lab: "",
@@ -264,13 +265,16 @@ const btnPrimary =
   "inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#31551F] px-5 text-[13px] font-medium text-white transition hover:bg-[#3F6B28] disabled:cursor-not-allowed disabled:opacity-40";
 
 const btnGhost =
-  "inline-flex h-10 items-center justify-center rounded-full border border-[#D9E2D3] bg-white px-5 text-[13px] font-medium text-[#5E6B58] transition hover:bg-[#EEF4EA] disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#D9E2D3] bg-white px-5 text-[13px] font-medium text-[#5E6B58] transition hover:bg-[#EEF4EA] disabled:cursor-not-allowed disabled:opacity-40";
 
 const btnDanger =
   "inline-flex h-10 items-center justify-center rounded-full bg-[#DC2626] px-5 text-[13px] font-medium text-white transition hover:bg-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-40";
 
 const btnSmall =
   "inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[#D9E2D3] bg-white px-3.5 text-[12px] font-medium text-[#31551F] transition hover:bg-[#EEF4EA]";
+
+const btnMove =
+  "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#31551F] transition hover:bg-[#EEF4EA] disabled:opacity-30";
 
 const thClass =
   "border-b border-dashed border-[#D9E2D3] px-3 py-4 text-[12px] font-medium text-[#5E6B58]";
@@ -286,6 +290,16 @@ const isBlob = (url: string) => url.startsWith("blob:");
 const revokeIfBlob = (url: string) => {
   if (isBlob(url)) URL.revokeObjectURL(url);
 };
+
+/* id peneliti yang sudah diatur, sesuai nomor urutnya */
+const getRankedIds = (list: Researcher[]): number[] =>
+  list
+    .filter((m) => m.order !== null)
+    .sort(
+      (a, b) =>
+        (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name, "id")
+    )
+    .map((m) => m.id);
 
 /* Tautan SINTA = tautan yang namanya mengandung "sinta" */
 const isSintaLink = (link: ProfileLink) => /sinta/i.test(link.label);
@@ -418,6 +432,7 @@ export default function ProfilPenelitiAdminPage() {
   const [removePhoto, setRemovePhoto] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const [selected, setSelected] = useState<Researcher | null>(null);
+  const [orderIds, setOrderIds] = useState<number[]>([]);
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -472,8 +487,22 @@ export default function ProfilPenelitiAdminPage() {
   );
 
   /* =========================================================
+     URUTAN HALAMAN PUBLIK
+  ========================================================= */
+
+  const rankedIds = useMemo(() => getRankedIds(members), [members]);
+
+  const unrankedMembers = useMemo(
+    () =>
+      members
+        .filter((m) => !orderIds.includes(m.id))
+        .sort((a, b) => a.name.localeCompare(b.name, "id")),
+    [members, orderIds]
+  );
+
+  /* =========================================================
      FILTER + URUTAN + PAGINASI
-     Urutan: terbaru ditambahkan di atas (id terbesar lebih dulu).
+     Urutan tabel: terbaru ditambahkan di atas.
   ========================================================= */
 
   const filtered = useMemo(() => {
@@ -562,6 +591,21 @@ export default function ProfilPenelitiAdminPage() {
     setModal("delete");
   };
 
+  const openOrderModal = () => {
+    setOrderIds(rankedIds);
+    setSaveError("");
+    setModal("order");
+  };
+
+  /* geser satu peneliti ke atas (-1) atau ke bawah (1) */
+  const moveOrder = (index: number, step: -1 | 1) => {
+    setOrderIds((current) => {
+      const next = [...current];
+      [next[index], next[index + step]] = [next[index + step], next[index]];
+      return next;
+    });
+  };
+
   function updateField<K extends keyof Researcher>(
     field: K,
     value: Researcher[K]
@@ -601,9 +645,7 @@ export default function ProfilPenelitiAdminPage() {
 
   /* =========================================================
      UPLOAD FOTO (tanpa batasan ukuran file atau resolusi)
-     Preview memakai URL sementara, file aslinya disimpan di
-     photoFile untuk dikirim ke server. Server yang memotong
-     foto ke rasio 4:5.
+     Server yang memotong foto ke rasio 4:5.
   ========================================================= */
 
   const handlePhotoUpload = (event: ChangeEvent<HTMLInputElement>) => {
@@ -696,6 +738,42 @@ export default function ProfilPenelitiAdminPage() {
   };
 
   /* =========================================================
+     SIMPAN URUTAN (PUT ke API)
+  ========================================================= */
+
+  const handleSaveOrder = async () => {
+    if (saving) return;
+
+    setSaving(true);
+    setSaveError("");
+
+    try {
+      const res = await fetch(ORDER_ENDPOINT, {
+        method: "PUT",
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: orderIds }),
+      });
+
+      if (!res.ok) throw new Error(await readError(res));
+
+      setMembers((current) =>
+        current.map((member) => {
+          const index = orderIds.indexOf(member.id);
+          return { ...member, order: index === -1 ? null : index + 1 };
+        })
+      );
+
+      closeModal();
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : "Gagal menyimpan urutan."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /* =========================================================
      DELETE (DELETE ke API)
   ========================================================= */
 
@@ -760,14 +838,26 @@ export default function ProfilPenelitiAdminPage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={openAddModal}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start whitespace-nowrap rounded-full bg-[#31551F] px-5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(49,85,31,0.18)] transition hover:bg-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] sm:self-auto"
-          >
-            <Plus size={16} strokeWidth={2.2} aria-hidden />
-            Tambah Peneliti
-          </button>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={openOrderModal}
+              disabled={loading || members.length === 0}
+              className={`${btnGhost} whitespace-nowrap`}
+            >
+              <ArrowUpDown size={15} strokeWidth={2} aria-hidden />
+              Atur Urutan
+            </button>
+
+            <button
+              type="button"
+              onClick={openAddModal}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#31551F] px-5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(49,85,31,0.18)] transition hover:bg-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
+            >
+              <Plus size={16} strokeWidth={2.2} aria-hidden />
+              Tambah Peneliti
+            </button>
+          </div>
         </div>
 
         {pageError && (
@@ -811,11 +901,12 @@ export default function ProfilPenelitiAdminPage() {
 
           <div className="w-full overflow-hidden rounded-[22px] bg-white">
             <div className="w-full overflow-x-auto">
-              <table className="w-full min-w-[820px] border-separate border-spacing-y-1 px-2 text-left">
+              <table className="w-full min-w-[900px] border-separate border-spacing-y-1 px-2 text-left">
                 <thead>
                   <tr>
                     <th className={`${thClass} min-w-[320px] pl-5`}>Peneliti</th>
                     <th className={`${thClass} min-w-[220px]`}>Program Studi</th>
+                    <th className={`${thClass} w-[80px] text-center`}>Urutan</th>
                     <th className={`${thClass} w-[120px]`}>ID SINTA</th>
                     <th className={`${thClass} w-[130px] text-center`}>Tautan SINTA</th>
                     <th className={`${thClass} w-[130px] text-center`}>Aksi</th>
@@ -826,6 +917,7 @@ export default function ProfilPenelitiAdminPage() {
                   {pageItems.map((member) => {
                     const cell = "bg-white group-hover:bg-[#EEF4EA]";
                     const sintaUrl = getSintaUrl(member.links);
+                    const rank = rankedIds.indexOf(member.id) + 1;
 
                     return (
                       <tr key={member.id} className="group">
@@ -849,6 +941,20 @@ export default function ProfilPenelitiAdminPage() {
                           <p className="text-[12.5px] font-medium leading-5 text-[#1F2A1A]">
                             {member.prodi}
                           </p>
+                        </td>
+
+                        {/* URUTAN */}
+
+                        <td
+                          className={`px-3 py-3 text-center align-middle transition-colors ${cell}`}
+                        >
+                          {rank > 0 ? (
+                            <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-[#EEF4EA] px-2 text-[12px] font-semibold text-[#31551F]">
+                              {rank}
+                            </span>
+                          ) : (
+                            <span className="text-[12px] text-[#A3ADA7]">-</span>
+                          )}
                         </td>
 
                         {/* ID SINTA (dari tautan) */}
@@ -912,7 +1018,7 @@ export default function ProfilPenelitiAdminPage() {
 
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-5 py-16 text-center">
+                      <td colSpan={6} className="px-5 py-16 text-center">
                         <div className="flex flex-col items-center">
                           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF4EA] text-[#5E6B58]">
                             <Users size={20} strokeWidth={1.8} />
@@ -991,6 +1097,126 @@ export default function ProfilPenelitiAdminPage() {
           <option key={o} value={o} />
         ))}
       </datalist>
+
+      {/* =====================================================
+          ATUR URUTAN MODAL
+      ===================================================== */}
+
+      {modal === "order" && (
+        <ModalShell onClose={safeClose} maxWidth="max-w-[560px]">
+          <div className="flex max-h-[92vh] flex-col">
+            <ModalHeader
+              title="Atur Urutan"
+              subtitle="Peneliti di daftar ini tampil paling atas di situs publik. Sisanya urut abjad."
+              onClose={safeClose}
+            />
+
+            {/* PENCARIAN (tetap di atas saat daftar di-scroll) */}
+            <div className="shrink-0 px-5 pt-5 sm:px-6">
+              <CariPeneliti
+                options={unrankedMembers}
+                onSelect={(id) => setOrderIds((current) => [...current, id])}
+              />
+
+              <p className="mt-2 text-[11.5px] text-[#8A948E]">
+                {orderIds.length} peneliti di daftar urutan
+              </p>
+            </div>
+
+            <div className="min-h-[160px] flex-1 overflow-y-auto px-5 pb-5 pt-3 sm:px-6">
+              {orderIds.length === 0 && (
+                <p className="mt-4 text-center text-[12.5px] text-[#8A948E]">
+                  Belum ada yang diatur. Semua peneliti tampil sesuai abjad.
+                </p>
+              )}
+
+              <ol className="space-y-2">
+                {orderIds.map((id, index) => {
+                  const member = members.find((m) => m.id === id);
+                  if (!member) return null;
+
+                  return (
+                    <li
+                      key={id}
+                      className="flex items-center gap-2 rounded-2xl border border-[#D9E2D3] px-3.5 py-2.5"
+                    >
+                      <span className="w-6 shrink-0 text-[13px] font-semibold text-[#31551F]">
+                        {index + 1}
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-[13px] font-semibold text-[#1F2A1A]">
+                          {member.name}
+                        </p>
+                        <p className="text-[12px] text-[#5E6B58]">{member.prodi}</p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => moveOrder(index, -1)}
+                        disabled={index === 0}
+                        aria-label={`Naikkan ${member.name}`}
+                        className={btnMove}
+                      >
+                        <ArrowUp size={16} strokeWidth={1.8} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => moveOrder(index, 1)}
+                        disabled={index === orderIds.length - 1}
+                        aria-label={`Turunkan ${member.name}`}
+                        className={btnMove}
+                      >
+                        <ArrowDown size={16} strokeWidth={1.8} />
+                      </button>
+
+                      <IconButton
+                        label="Keluarkan"
+                        danger
+                        onClick={() =>
+                          setOrderIds((current) => current.filter((x) => x !== id))
+                        }
+                      >
+                        <X size={16} strokeWidth={1.8} />
+                      </IconButton>
+                    </li>
+                  );
+                })}
+              </ol>
+
+              {saveError && (
+                <p
+                  role="alert"
+                  className="mt-4 rounded-xl bg-[#FFF1F1] px-3.5 py-2.5 text-[12px] font-medium leading-5 text-[#B91C1C]"
+                >
+                  {saveError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[#EEF2EF] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+              <button
+                type="button"
+                onClick={closeModal}
+                disabled={saving}
+                className={`${btnGhost} w-full sm:w-auto`}
+              >
+                Batal
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSaveOrder}
+                disabled={saving}
+                className={`${btnPrimary} w-full sm:w-auto`}
+              >
+                {saving ? "Menyimpan..." : "Simpan Urutan"}
+              </button>
+            </div>
+          </div>
+        </ModalShell>
+      )}
 
       {/* =====================================================
           ADD / EDIT MODAL
@@ -1213,6 +1439,80 @@ export default function ProfilPenelitiAdminPage() {
           <span className="font-medium text-[#1F2A1A]">{selected.name}</span>{" "}
           akan dihapus secara permanen dan tidak dapat dipulihkan.
         </ConfirmDelete>
+      )}
+    </div>
+  );
+}
+
+/* =========================================================
+   PENCARIAN PENELITI (untuk modal Atur Urutan)
+========================================================= */
+
+function CariPeneliti({
+  options,
+  onSelect,
+}: {
+  options: Researcher[];
+  onSelect: (id: number) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const keyword = query.toLowerCase().trim();
+
+  const results = options.filter((m) =>
+    `${m.name} ${m.prodi}`.toLowerCase().includes(keyword)
+  );
+
+  return (
+    <div>
+      <div className="relative">
+        <Search
+          size={16}
+          strokeWidth={1.8}
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8B9690]"
+        />
+
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Cari nama atau program studi..."
+          aria-label="Cari peneliti untuk ditambahkan ke urutan"
+          className={`${inputClass} pl-10`}
+        />
+      </div>
+
+      {keyword && (
+        <ul className="mt-2 max-h-52 overflow-y-auto rounded-xl border border-[#D9E2D3] p-1">
+          {results.map((m) => (
+            <li key={m.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelect(m.id);
+                  setQuery("");
+                }}
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-[#EEF4EA]"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-medium text-[#1F2A1A]">
+                    {m.name}
+                  </span>
+                  <span className="block text-[11.5px] text-[#5E6B58]">
+                    {m.prodi}
+                  </span>
+                </span>
+
+                <Plus size={15} strokeWidth={2} className="shrink-0 text-[#31551F]" />
+              </button>
+            </li>
+          ))}
+
+          {results.length === 0 && (
+            <li className="px-3 py-2.5 text-[12.5px] text-[#8A948E]">
+              Tidak ditemukan, atau sudah ada di daftar urutan.
+            </li>
+          )}
+        </ul>
       )}
     </div>
   );

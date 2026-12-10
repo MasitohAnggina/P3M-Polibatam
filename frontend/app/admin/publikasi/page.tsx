@@ -664,7 +664,7 @@ export default function PublikasiPage() {
 
             <p className="mt-2 text-[13px] leading-6 text-[#7A867F] sm:ml-[52px]">
               Kelola data publikasi ilmiah yang dihasilkan oleh sivitas
-              akademika Polibatam.
+              akademika Politeknik Negeri Batam.
             </p>
           </div>
 

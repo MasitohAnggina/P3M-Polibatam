@@ -225,7 +225,7 @@ const hkiTypes: InfoItem[] = [
 const relatedInfo: LinkItem[] = [
   {
     title: "Materi terkait HKI",
-    description: "Kumpulan materi HKI dari P3M Polibatam.",
+    description: "Kumpulan materi HKI dari P3M Politeknik Negeri Batam.",
     href: MATERI_HKI_URL,
     icon: FileText,
   },
@@ -667,7 +667,7 @@ export default function PendaftaranHKIPage() {
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle
             eyebrow="Sentra HKI"
-            title="Tim Pengelola Sentra HKI Polibatam"
+            title="Tim Pengelola Sentra HKI Politeknik Negeri Batam"
           />
 
           {/* dasar pengelolaan, satu kalimat sebelum tabel */}
@@ -692,7 +692,7 @@ export default function PendaftaranHKIPage() {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[720px] border-collapse">
                   <caption className="sr-only">
-                    Tim Pengelola Sentra HKI Polibatam
+                    Tim Pengelola Sentra HKI Politeknik Negeri Batam
                   </caption>
 
                   <thead>

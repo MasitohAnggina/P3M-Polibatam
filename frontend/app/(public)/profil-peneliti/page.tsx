@@ -13,221 +13,121 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   Hash,
   RotateCcw,
   Search,
   UserRound,
 } from "lucide-react";
 
-/* =========================================================
-   FONT + PALET (sama dengan Beranda dan Profil)
-   teks utama   : #1F2A1A
-   hijau utama  : #31551F
-   hijau gelap  : #213B14
-   hijau medium : #3F6B28
-   hijau aksen  : #8DC26F
-   hijau muda   : #EEF4EA
-   teks muted   : #667360
-   garis        : #D9E2D3
-   latar lembut : #F6F9F3
+/* Halaman /profil-peneliti (harus terdaftar di HERO_PATHS pada Navbar.tsx).
+   Data: GET /api/peneliti -> { data: ApiResearcher[] }
+   Peneliti yang punya "urutan" tampil di bagian skor tertinggi. */
 
-   LATAR SEKSI: putih. Warna lembut (#F6F9F3) hanya untuk hover
-   dan elemen kecil.
+const FEATURED_TITLE = "Peneliti dengan Skor SINTA Tertinggi";
+const FEATURED_NOTE = "Diurutkan dari skor tertinggi. Data SINTA per Desember 2026";
+const OTHERS_TITLE = "Peneliti Lainnya";
+const FIRST_PAGE_SIZE = 4; // peneliti lainnya di halaman 1
+const PAGE_SIZE = 10; // halaman 2 dan seterusnya
+const PAGE_WINDOW = 5;
 
-   HERO
-   Gaya hero disamakan dengan halaman Profil (dan Beranda): gradasi
-   hijau, judul muncul kata demi kata, lalu isi bergeser dan memudar
-   pelan saat di-scroll. Navbar (setinggi 72px) transparan di atas
-   hero, jadi <main> diberi -mt-[72px] dan hero diberi pt-[72px].
-   Halaman ini harus terdaftar di HERO_PATHS pada Navbar.tsx
-   ("/profil-peneliti").
-
-   Halaman ini adalah PROFIL PENELITI (direktori dosen):
-   - pencarian (nama atau program studi),
-   - kartu peneliti (foto, nama, program studi), 10 kartu per halaman,
-   - paginasi bergaya jendela: Sebelumnya, 5 nomor di sekitar halaman
-     aktif, Berikutnya (bukan menampilkan semua nomor sekaligus).
-   - klik kartu -> membuka profil peneliti di tautan yang
-     diisi admin (mis. profil SINTA), di tab baru.
-
-   DATA: diambil dari API Laravel (tanpa login)
-   GET /api/peneliti -> { data: ApiResearcher[] }
-   Data dikelola di halaman admin /admin/profil-peneliti.
-   Tautan profil memakai field `tautan` (lihat pickProfileUrl).
-========================================================= */
-
-/* Poppins bukan variable font, jadi weight harus ditulis */
 const poppins = Poppins({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
-/* gradasi hero (sama dengan Beranda dan Profil): halus dan satu arah,
-   hijau tua di kiri atas makin terang ke kanan bawah. Lapisan kedua
-   hanya menggelapkan bagian atas sedikit supaya teks putih navbar tetap
-   terbaca. */
 const HERO_GRADIENT = [
   "linear-gradient(180deg, rgba(10,28,5,0.35) 0%, rgba(10,28,5,0) 45%)",
   "linear-gradient(135deg,#1B4010 0%,#2F5F1F 38%,#4C8E32 72%,#78B35A 100%)",
 ].join(", ");
 
-/* set CSS variable --d (delay animasi) tanpa error TypeScript */
-const delayStyle = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
+const FOCUS =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]";
 
-/* =========================================================
-   API
-   Atur NEXT_PUBLIC_API_URL di .env.local, contoh:
-   NEXT_PUBLIC_API_URL=http://localhost:8000/api
-========================================================= */
+const delayStyle = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 const BASE_URL = API_URL.replace(/\/api\/?$/, "");
 const ENDPOINT = `${API_URL}/peneliti`;
 
-/* Jaga-jaga kalau API mengirim path relatif, bukan URL lengkap */
-function photoUrl(path: string | null): string {
-  if (!path) return "";
-  if (/^(https?:|blob:|data:)/.test(path)) return path;
-  return `${BASE_URL}/storage/${path.replace(/^\/?(storage\/)?/, "")}`;
-}
-
-/* =========================================================
-   TIPE DATA
-========================================================= */
+/* ---------- data ---------- */
 
 type Researcher = {
   id: number;
   name: string;
   prodi: string;
-  /** alamat foto lengkap; string kosong = tidak ada foto (tampil siluet) */
   photo: string;
-  /** tautan profil (mis. SINTA); string kosong = kartu tidak bisa diklik */
   profileUrl: string;
-  /** ID SINTA, diambil dari tautan profil; string kosong = tidak ada */
   sintaId: string;
+  order: number | null;
 };
 
-/* Bentuk data dari API Laravel (field lain diabaikan) */
 type ApiResearcher = {
   id: number;
   nama: string;
   prodi: string;
   foto: string | null;
   tautan: { label: string; url: string }[] | null;
+  urutan: number | null;
 };
 
-/* Pilih tautan profil: utamakan yang mengandung "sinta",
-   kalau tidak ada pakai tautan pertama. Hanya http(s) yang dipakai. */
+function photoUrl(path: string | null): string {
+  if (!path) return "";
+  if (/^(https?:|blob:|data:)/.test(path)) return path;
+  return `${BASE_URL}/storage/${path.replace(/^\/?(storage\/)?/, "")}`;
+}
+
+/* utamakan tautan SINTA, hanya http(s) */
 function pickProfileUrl(links: ApiResearcher["tautan"]): string {
   const valid = (links ?? [])
     .map((row) => (row.url ?? "").trim())
     .filter((url) => /^https?:\/\//i.test(url));
-
   return valid.find((url) => /sinta/i.test(url)) ?? valid[0] ?? "";
-}
-
-/* ID SINTA ada di URL profil: .../authors/profile/6808685 */
-function extractSintaId(url: string): string {
-  return url.match(/\/authors\/profile\/(\d+)/i)?.[1] ?? "";
 }
 
 function fromApi(item: ApiResearcher): Researcher {
   const profileUrl = pickProfileUrl(item.tautan);
-
   return {
     id: item.id,
     name: item.nama,
     prodi: item.prodi,
     photo: photoUrl(item.foto),
     profileUrl,
-    sintaId: extractSintaId(profileUrl),
+    sintaId: profileUrl.match(/\/authors\/profile\/(\d+)/i)?.[1] ?? "",
+    order: item.urutan ?? null,
   };
 }
 
-/* nama tanpa gelar, mis. "Dr. Rina Marlina, S.Kom." -> "Rina Marlina" */
+/* nama tanpa gelar, untuk urut abjad */
 function coreName(name: string) {
   return name.replace(/^(Dr\.|Prof\.|Ir\.)\s*/i, "").split(",")[0].trim();
 }
 
-/* =========================================================
-   HOOKS + ANIMASI
-========================================================= */
-
-function useInView<T extends HTMLElement>(
-  threshold = 0.15,
-  rootMargin = "0px 0px -50px 0px"
-) {
-  const ref = useRef<T>(null);
-  const [inView, setInView] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          observer.disconnect();
-        }
-      },
-      { threshold, rootMargin }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [threshold, rootMargin]);
-
-  return { ref, inView };
+function compareResearchers(a: Researcher, b: Researcher) {
+  if (a.order !== null && b.order !== null) return a.order - b.order;
+  if (a.order !== null) return -1;
+  if (b.order !== null) return 1;
+  return coreName(a.name).localeCompare(coreName(b.name), "id");
 }
 
-/* Pengguna yang mematikan animasi di perangkatnya: animasi hero
-   yang mengikuti scroll ikut dimatikan. */
-function usePrefersReducedMotion() {
-  const [reduce, setReduce] = useState(false);
+/* ---------- animasi ---------- */
 
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduce(query.matches);
-
-    const onChange = (e: MediaQueryListEvent) => setReduce(e.matches);
-    query.addEventListener("change", onChange);
-    return () => query.removeEventListener("change", onChange);
-  }, []);
-
-  return reduce;
-}
-
-/* Animasi hero yang mengikuti scroll (sama dengan Beranda dan Profil).
-   Mengisi variabel CSS --p (0 = hero di posisi awal, 1 = hero sudah
-   terscroll habis) pada elemen hero. Nilainya langsung ditulis ke DOM
-   (bukan state), jadi halaman tidak dirender ulang tiap scroll. */
-function useHeroScroll<T extends HTMLElement>(disabled: boolean) {
+/* animasi hero mengikuti scroll; dimatikan oleh CSS reduced motion */
+function useHeroScroll<T extends HTMLElement>() {
   const ref = useRef<T>(null);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-
-    if (disabled) {
-      el.style.removeProperty("--p");
-      return;
-    }
-
     let raf = 0;
 
     const update = () => {
       raf = 0;
-      /* hero belum tentu di paling atas halaman (ada navbar di atasnya),
-         jadi tinggi yang dipakai = posisi atas + tinggi hero */
-      const progress = Math.min(
-        Math.max(window.scrollY / Math.max(el.offsetTop + el.offsetHeight, 1), 0),
-        1
-      );
+      const height = Math.max(el.offsetTop + el.offsetHeight, 1);
+      const progress = Math.min(Math.max(window.scrollY / height, 0), 1);
       el.style.setProperty("--p", progress.toFixed(3));
     };
-
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
@@ -241,12 +141,11 @@ function useHeroScroll<T extends HTMLElement>(disabled: boolean) {
       window.removeEventListener("resize", onScroll);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [disabled]);
+  }, []);
 
   return ref;
 }
 
-/* Muncul dari bawah saat terlihat (disamakan dengan Beranda) */
 function Reveal({
   children,
   delay = 0,
@@ -256,7 +155,26 @@ function Reveal({
   delay?: number;
   className?: string;
 }) {
-  const { ref, inView } = useInView<HTMLDivElement>();
+  const ref = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15, rootMargin: "0px 0px -50px 0px" }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div
@@ -274,7 +192,6 @@ function Reveal({
   );
 }
 
-/* Garis progres scroll di bagian paling atas halaman (sama dengan Profil) */
 function ScrollProgress() {
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -282,9 +199,8 @@ function ScrollProgress() {
     const onScroll = () => {
       const el = document.documentElement;
       const max = el.scrollHeight - el.clientHeight;
-      const progress = max > 0 ? el.scrollTop / max : 0;
       if (barRef.current) {
-        barRef.current.style.transform = `scaleX(${progress})`;
+        barRef.current.style.transform = `scaleX(${max > 0 ? el.scrollTop / max : 0})`;
       }
     };
 
@@ -295,114 +211,46 @@ function ScrollProgress() {
 
   return (
     <div className="pointer-events-none fixed left-0 top-0 z-[60] h-[3px] w-full">
-      <div
-        ref={barRef}
-        className="h-full origin-left scale-x-0 bg-[#31551F]"
-      />
+      <div ref={barRef} className="h-full origin-left scale-x-0 bg-[#31551F]" />
     </div>
   );
 }
 
-/* =========================================================
-   FOTO PROFIL
-   Foto dimuat dari API. Kalau peneliti belum punya foto atau
-   file gagal dimuat, tampil siluet polos supaya kartu tidak kosong.
-========================================================= */
+/* ---------- komponen ---------- */
 
-function Avatar({
-  name,
-  photo,
-  className = "",
-  iconSize = 40,
-}: {
-  name: string;
-  photo: string;
-  className?: string;
-  iconSize?: number;
-}) {
+function Avatar({ name, photo }: { name: string; photo: string }) {
   const [failed, setFailed] = useState(false);
 
   return (
-    <div className={`overflow-hidden bg-[#EEF4EA] ${className}`}>
+    <span className="absolute inset-0 flex items-center justify-center overflow-hidden bg-[#EEF4EA]">
       {photo && !failed ? (
-        <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={photo}
-            alt={`Foto ${name}`}
-            onError={() => setFailed(true)}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover object-top"
-          />
-        </>
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={photo}
+          alt={`Foto ${name}`}
+          onError={() => setFailed(true)}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover object-top"
+        />
       ) : (
-        <div className="flex h-full w-full items-center justify-center">
-          <UserRound
-            size={iconSize}
-            strokeWidth={1.5}
-            aria-hidden
-            className="text-[#31551F]/70"
-          />
-        </div>
+        <UserRound size={48} strokeWidth={1.5} aria-hidden className="text-[#31551F]/70" />
       )}
+    </span>
+  );
+}
+
+function GroupTitle({ title, note }: { title: string; note?: string }) {
+  return (
+    <div className="mb-4 flex flex-col gap-1 border-b border-[#D9E2D3] pb-3 lg:flex-row lg:items-end lg:justify-between lg:gap-4">
+      <h3 className="text-[18px] font-semibold leading-[1.35] text-[#31551F] md:text-[21px]">
+        {title}
+      </h3>
+      {note && <p className="text-[12px] text-[#667360]">{note}</p>}
     </div>
   );
 }
 
-/* =========================================================
-   KOMPONEN KECIL
-========================================================= */
-
-/* Judul bagian: rata kiri, tanpa garis (sama dengan halaman lain) */
-function SectionTitle({
-  eyebrow,
-  title,
-  description,
-}: {
-  eyebrow?: string;
-  title: string;
-  description?: string;
-}) {
-  return (
-    <Reveal className="mb-9 md:mb-12">
-      {eyebrow && (
-        <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#3F6B28]">
-          {eyebrow}
-        </p>
-      )}
-
-      <h2 className="max-w-[720px] text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
-        {title}
-      </h2>
-
-      {description && (
-        <p className="mt-3 max-w-[620px] text-[14px] leading-[1.75] text-[#667360]">
-          {description}
-        </p>
-      )}
-    </Reveal>
-  );
-}
-
-function FieldLabel({
-  htmlFor,
-  children,
-}: {
-  htmlFor?: string;
-  children: ReactNode;
-}) {
-  return (
-    <label
-      htmlFor={htmlFor}
-      className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#31551F]"
-    >
-      {children}
-    </label>
-  );
-}
-
-/* Kotak pesan: memuat, gagal memuat, data kosong, tidak ditemukan */
 function Notice({
   title,
   text,
@@ -428,54 +276,24 @@ function Notice({
           <Search size={26} strokeWidth={1.6} />
         )}
       </span>
-
-      <p className="mt-5 text-[16px] font-semibold text-[#1F2A1A]">{title}</p>
-
+      <p className="mt-5 text-[16px] font-semibold">{title}</p>
       {text && (
         <p className="mx-auto mt-2 max-w-[420px] text-[13.5px] leading-[1.75] text-[#667360]">
           {text}
         </p>
       )}
-
       {actionLabel && onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="group mt-6 inline-flex items-center gap-2 rounded-md bg-[#31551F] px-5 py-3 text-[13px] font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
+          className={`mt-6 inline-flex items-center gap-2 rounded-md bg-[#31551F] px-5 py-3 text-[13px] font-semibold text-white hover:bg-[#3F6B28] ${FOCUS}`}
         >
           {actionLabel}
-          <ArrowRight
-            size={15}
-            strokeWidth={1.8}
-            className="transition-transform duration-300 group-hover:translate-x-1"
-          />
+          <ArrowRight size={15} strokeWidth={1.8} />
         </button>
       )}
     </div>
   );
-}
-
-/* =========================================================
-   PAGINASI (bergaya jendela)
-   Bentuk: [ Sebelumnya | 15 | 16 | 17 | 18 | 19 | Berikutnya ]
-   Hanya menampilkan PAGE_WINDOW nomor di sekitar halaman aktif,
-   jadi tetap ringkas walau ada banyak halaman.
-   - halaman aktif diusahakan di tengah jendela
-   - di awal / akhir, jendela bergeser supaya tetap berisi
-     PAGE_WINDOW nomor (mis. 1 2 3 4 5 saat di halaman 1)
-   - di HP, "Sebelumnya" dan "Berikutnya" menjadi panah saja
-========================================================= */
-
-const PAGE_SIZE = 10;
-const PAGE_WINDOW = 5;
-
-function getPageWindow(current: number, total: number, size = PAGE_WINDOW) {
-  const count = Math.min(size, total);
-
-  let start = current - Math.floor(count / 2);
-  start = Math.max(1, Math.min(start, total - count + 1));
-
-  return Array.from({ length: count }, (_, i) => start + i);
 }
 
 function Pagination({
@@ -487,17 +305,15 @@ function Pagination({
   total: number;
   onChange: (page: number) => void;
 }) {
-  const numbers = getPageWindow(current, total);
+  const count = Math.min(PAGE_WINDOW, total);
+  const start = Math.max(1, Math.min(current - Math.floor(count / 2), total - count + 1));
+  const numbers = Array.from({ length: count }, (_, i) => start + i);
 
-  const edgeClass =
-    "flex h-11 items-center justify-center gap-1 px-3 text-[13px] font-medium text-[#31551F] transition-colors duration-300 hover:bg-[#EEF4EA] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#31551F] disabled:pointer-events-none disabled:text-[#A3AE9E] sm:px-5";
+  const edgeClass = `flex h-11 items-center justify-center px-3 text-[13px] font-medium text-[#31551F] hover:bg-[#EEF4EA] disabled:pointer-events-none disabled:text-[#A3AE9E] sm:px-5 ${FOCUS}`;
 
   return (
-    <nav
-      aria-label="Halaman daftar peneliti"
-      className="mt-8 flex justify-center md:mt-10"
-    >
-      <div className="inline-flex items-stretch overflow-hidden rounded-xl border border-[#D9E2D3] bg-white">
+    <nav aria-label="Halaman daftar peneliti" className="mt-8 flex justify-center md:mt-10">
+      <div className="inline-flex items-stretch rounded-xl border border-[#D9E2D3] bg-white">
         <button
           type="button"
           onClick={() => onChange(current - 1)}
@@ -505,34 +321,26 @@ function Pagination({
           aria-label="Halaman sebelumnya"
           className={edgeClass}
         >
-          <ChevronLeft size={16} strokeWidth={2} aria-hidden className="sm:hidden" />
+          <ChevronLeft size={16} aria-hidden className="sm:hidden" />
           <span className="hidden sm:inline">Sebelumnya</span>
         </button>
 
-        {numbers.map((number) => {
-          const isActive = number === current;
-
-          return (
-            <button
-              key={number}
-              type="button"
-              onClick={() => onChange(number)}
-              aria-label={`Halaman ${number}`}
-              aria-current={isActive ? "page" : undefined}
-              className="flex h-11 min-w-[44px] items-center justify-center border-l border-[#D9E2D3] p-1 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#31551F]"
-            >
-              <span
-                className={`flex h-full w-full items-center justify-center rounded-lg px-2 text-[13px] font-semibold transition-colors duration-300 ${
-                  isActive
-                    ? "bg-[#31551F] text-white"
-                    : "text-[#4A5646] hover:bg-[#EEF4EA] hover:text-[#31551F]"
-                }`}
-              >
-                {number}
-              </span>
-            </button>
-          );
-        })}
+        {numbers.map((number) => (
+          <button
+            key={number}
+            type="button"
+            onClick={() => onChange(number)}
+            aria-label={`Halaman ${number}`}
+            aria-current={number === current ? "page" : undefined}
+            className={`h-11 min-w-[44px] border-l border-[#D9E2D3] text-[13px] font-semibold ${FOCUS} ${
+              number === current
+                ? "bg-[#31551F] text-white"
+                : "text-[#4A5646] hover:bg-[#EEF4EA]"
+            }`}
+          >
+            {number}
+          </button>
+        ))}
 
         <button
           type="button"
@@ -542,84 +350,62 @@ function Pagination({
           className={`${edgeClass} border-l border-[#D9E2D3]`}
         >
           <span className="hidden sm:inline">Berikutnya</span>
-          <ChevronRight size={16} strokeWidth={2} aria-hidden className="sm:hidden" />
+          <ChevronRight size={16} aria-hidden className="sm:hidden" />
         </button>
       </div>
     </nav>
   );
 }
 
-/* =========================================================
-   KARTU PENELITI
-   Foto di kiri; nama dan program studi di kanan.
-   Ada tautan profil -> seluruh kartu menjadi tautan ke profil
-   (tab baru). Tanpa tautan -> kartu biasa (tidak bisa diklik).
-========================================================= */
-
-function ResearcherCard({ researcher }: { researcher: Researcher }) {
+/* Foto menempel di kiri. rank hanya dibacakan pembaca layar. */
+function ResearcherCard({ researcher, rank }: { researcher: Researcher; rank?: number }) {
   const hasLink = researcher.profileUrl !== "";
-
   const baseClass =
-    "group relative flex h-full gap-4 overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-4 transition-all duration-500 md:gap-5 md:p-5";
+    "flex h-full min-h-[132px] overflow-hidden rounded-lg border border-[#D9E2D3] bg-white transition-shadow duration-300 sm:min-h-[144px]";
 
   const content = (
     <>
-      {/* sapuan warna saat hover */}
-      {hasLink && (
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#31551F] to-[#8DC26F] transition-transform duration-500 group-hover:scale-x-100" />
-      )}
+      <span className="relative block w-[96px] shrink-0 sm:w-[108px]">
+        {/* key: status gagal foto direset kalau foto berganti */}
+        <Avatar key={researcher.photo} name={researcher.name} photo={researcher.photo} />
+      </span>
 
-      <Avatar
-        name={researcher.name}
-        photo={researcher.photo}
-        className="h-[112px] w-[90px] shrink-0 rounded-xl ring-1 ring-[#D9E2D3] md:h-[128px] md:w-[102px]"
-      />
+      <span className="flex min-w-0 flex-1 flex-col p-3.5 sm:p-4">
+        {rank !== undefined && <span className="sr-only">Peringkat {rank}. </span>}
 
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span
-          className={`line-clamp-2 block text-[15px] font-semibold leading-[1.4] tracking-[-0.005em] text-[#1F2A1A] transition-colors duration-300 ${
-            hasLink ? "group-hover:text-[#31551F]" : ""
-          }`}
-        >
+        <span className="block break-words text-[14px] font-semibold leading-[1.45]">
           {researcher.name}
+          {hasLink && (
+            <ExternalLink
+              size={14}
+              aria-hidden
+              className="ml-1.5 inline-block align-[-1px] text-[#31551F]"
+            />
+          )}
         </span>
 
-        <span className="mt-1.5 line-clamp-2 block text-[12.5px] leading-[1.6] text-[#667360]">
+        <span className="mt-1.5 block text-[12px] leading-[1.6] text-[#667360]">
           {researcher.prodi}
         </span>
 
         {researcher.sintaId && (
-          <span className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-medium text-[#8A948E]">
-            <Hash size={13} strokeWidth={1.8} aria-hidden />
-            ID : {researcher.sintaId}
-          </span>
-        )}
-
-        {hasLink && (
-          <span className="mt-auto inline-flex items-center gap-1 self-end pt-3 text-[12.5px] font-semibold text-[#31551F]">
-            Lihat Profil
-            <ArrowRight
-              size={14}
-              strokeWidth={2}
-              aria-hidden
-              className="transition-transform duration-300 group-hover:translate-x-1"
-            />
+          <span className="mt-auto flex items-center gap-2 pt-3 text-[12px] font-semibold text-[#31551F]">
+            <Hash size={14} aria-hidden className="text-[#8A948E]" />
+            ID SINTA: {researcher.sintaId}
           </span>
         )}
       </span>
     </>
   );
 
-  if (!hasLink) {
-    return <div className={baseClass}>{content}</div>;
-  }
+  if (!hasLink) return <div className={baseClass}>{content}</div>;
 
   return (
     <a
       href={researcher.profileUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className={`${baseClass} hover:-translate-y-0.5 hover:border-[#8DC26F] hover:shadow-[0_14px_32px_rgba(49,85,31,0.12)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]`}
+      className={`${baseClass} hover:shadow-[0_10px_28px_rgba(49,85,31,0.16)] ${FOCUS}`}
     >
       {content}
       <span className="sr-only"> (buka profil di tab baru)</span>
@@ -627,19 +413,38 @@ function ResearcherCard({ researcher }: { researcher: Researcher }) {
   );
 }
 
-/* =========================================================
-   HALAMAN PROFIL PENELITI  (/profil-peneliti)
-========================================================= */
+/* satu baris satu peneliti, urutan dibaca dari atas ke bawah */
+function ResearcherGrid({
+  items,
+  ranks,
+}: {
+  items: Researcher[];
+  ranks?: Map<number, number>;
+}) {
+  return (
+    <ol className="grid gap-3">
+      {items.map((researcher) => (
+        <li key={researcher.id}>
+          <Reveal className="h-full">
+            <ResearcherCard researcher={researcher} rank={ranks?.get(researcher.id)} />
+          </Reveal>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/* ---------- halaman ---------- */
 
 export default function ProfilPenelitiPage() {
-  const reduceMotion = usePrefersReducedMotion();
-  const heroRef = useHeroScroll<HTMLElement>(reduceMotion);
+  const heroRef = useHeroScroll<HTMLElement>();
 
-  /* ---------- data dari API ---------- */
   const [researchers, setResearchers] = useState<Researcher[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -647,46 +452,28 @@ export default function ProfilPenelitiPage() {
     const load = async () => {
       setLoading(true);
       setLoadError("");
-
       try {
         const res = await fetch(ENDPOINT, {
           headers: { Accept: "application/json" },
           cache: "no-store",
           signal: controller.signal,
         });
-
         if (!res.ok) throw new Error(`Kode ${res.status}`);
-
         const json = await res.json();
-
         setResearchers(
-          ((json.data ?? []) as ApiResearcher[])
-            .map(fromApi)
-            .sort((a, b) =>
-              coreName(a.name).localeCompare(coreName(b.name), "id")
-            )
+          ((json.data ?? []) as ApiResearcher[]).map(fromApi).sort(compareResearchers)
         );
       } catch {
         if (controller.signal.aborted) return;
-
-        setLoadError(
-          "Data peneliti belum dapat dimuat. Periksa koneksi Anda lalu coba lagi."
-        );
+        setLoadError("Data peneliti belum dapat dimuat. Periksa koneksi Anda lalu coba lagi.");
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     load();
-
     return () => controller.abort();
   }, [reloadKey]);
-
-  /* ---------- pencarian + halaman ---------- */
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-
-  const hasActiveFilter = search.trim() !== "";
 
   const resetFilters = () => {
     setSearch("");
@@ -696,28 +483,31 @@ export default function ProfilPenelitiPage() {
   const results = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return researchers;
-
-    return researchers.filter((r) =>
-      [r.name, r.prodi].join(" ").toLowerCase().includes(q)
-    );
+    return researchers.filter((r) => `${r.name} ${r.prodi}`.toLowerCase().includes(q));
   }, [researchers, search]);
 
-  const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const firstIndex = (currentPage - 1) * PAGE_SIZE;
-  const pageResults = results.slice(firstIndex, firstIndex + PAGE_SIZE);
+  /* dihitung dari semua data, tidak berubah saat mencari */
+  const ranks = useMemo(
+    () => new Map(researchers.filter((r) => r.order !== null).map((r, i) => [r.id, i + 1])),
+    [researchers]
+  );
 
-  /* ganti halaman, lalu gulir ke awal daftar supaya
-     kartu halaman baru langsung terlihat dari atas */
+  const featured = results.filter((r) => r.order !== null);
+  const others = results.filter((r) => r.order === null);
+  /* halaman 1 berisi 4 kalau ada peneliti teratas, selain itu 10 */
+  const firstSize = featured.length > 0 ? FIRST_PAGE_SIZE : PAGE_SIZE;
+  const totalPages = 1 + Math.ceil(Math.max(0, others.length - firstSize) / PAGE_SIZE);
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = currentPage === 1 ? 0 : firstSize + (currentPage - 2) * PAGE_SIZE;
+  const pageResults = others.slice(
+    startIndex,
+    startIndex + (currentPage === 1 ? firstSize : PAGE_SIZE)
+  );
+
   const goToPage = (number: number) => {
     setPage(Math.min(Math.max(1, number), totalPages));
-
-    document
-      .getElementById("daftar-peneliti")
-      ?.scrollIntoView({ block: "start" });
+    document.getElementById("daftar-hasil")?.scrollIntoView({ block: "start" });
   };
-
-  const heroTitle = "Profil Peneliti";
 
   return (
     <main
@@ -725,68 +515,61 @@ export default function ProfilPenelitiPage() {
     >
       <ScrollProgress />
 
-      {/* =====================================================
-          HERO (sama dengan hero halaman Profil dan Beranda)
-          gradasi hijau, judul muncul kata demi kata saat dibuka,
-          lalu isi bergeser dan memudar pelan saat di-scroll.
-          pt-[72px] = tinggi navbar (main digeser naik 72px supaya
-          hero ada di belakang navbar yang transparan).
-      ===================================================== */}
       <section
         ref={heroRef}
-        className="hero-bg relative overflow-hidden pt-[72px] text-white"
+        className="relative overflow-hidden pt-[72px] text-white"
         style={{ backgroundImage: HERO_GRADIENT }}
       >
         <div className="hero-content relative z-10 mx-auto max-w-[1120px] px-5 pb-16 pt-14 text-center md:px-7 md:pb-24 md:pt-20">
           <div className="mx-auto max-w-[720px]">
-            {/* judul muncul kata demi kata */}
-            <h1 className="text-[36px] font-medium leading-[1.15] tracking-[-0.02em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
-              {heroTitle.split(" ").map((word, index) => (
-                <span key={`${word}-${index}`}>
+            <h1 className="text-[36px] font-medium leading-[1.15] tracking-[-0.02em] sm:text-[44px] md:text-[52px]">
+              {["Profil", "Peneliti"].map((word, index) => (
+                <span key={word}>
                   <span className="kata" style={delayStyle(120 + index * 80)}>
                     {word}
                   </span>{" "}
                 </span>
               ))}
             </h1>
-
             <p
-              className="timbul mx-auto mt-5 max-w-[850px] text-[14px] font-normal leading-[1.8] text-white/90 [text-shadow:0_1px_12px_rgba(12,32,6,0.35)] sm:text-[15px]"
+              className="timbul mx-auto mt-5 text-[14px] leading-[1.8] text-white/90 sm:text-[15px]"
               style={delayStyle(320)}
             >
-              Daftar dosen peneliti Politeknik Negeri Batam beserta tautan
-              profil SINTA masing-masing.
+              Daftar dosen peneliti Politeknik Negeri Batam beserta tautan profil SINTA
+              masing-masing.
             </p>
           </div>
         </div>
       </section>
 
-      {/* =====================================================
-          DAFTAR PENELITI
-      ===================================================== */}
-      <section
-        id="daftar-peneliti"
-        className="scroll-mt-24 bg-white py-16 md:py-20"
-      >
+      <section id="daftar-peneliti" className="scroll-mt-24 bg-white py-16 md:py-20">
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
-          <SectionTitle
-            eyebrow="Peneliti"
-            title="Dosen Peneliti Polibatam"
-            description="Cari peneliti berdasarkan nama atau program studi. Pilih peneliti untuk membuka profil lengkapnya."
-          />
+          <Reveal className="mb-9 md:mb-12">
+            <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#3F6B28]">
+              Peneliti
+            </p>
+            <h2 className="text-[26px] font-bold leading-[1.2] tracking-[-0.02em] sm:text-[30px] md:text-[34px]">
+              Dosen Peneliti Politeknik Negeri Batam
+            </h2>
+            <p className="mt-3 max-w-[620px] text-[14px] leading-[1.75] text-[#667360]">
+              Cari peneliti berdasarkan nama atau program studi. Pilih peneliti untuk membuka
+              profil lengkapnya.
+            </p>
+          </Reveal>
 
-          {/* ---------- PENCARIAN ---------- */}
           <Reveal>
-            <div className="rounded-2xl border border-[#D9E2D3] bg-white p-4 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-5">
-              <FieldLabel htmlFor="filter-cari">Pencarian</FieldLabel>
-
+            <div className="rounded-2xl border border-[#D9E2D3] bg-white p-4 md:p-5">
+              <label
+                htmlFor="filter-cari"
+                className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#31551F]"
+              >
+                Pencarian
+              </label>
               <div className="relative">
                 <Search
                   size={16}
-                  strokeWidth={1.8}
                   className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#667360]"
                 />
-
                 <input
                   id="filter-cari"
                   type="text"
@@ -796,52 +579,32 @@ export default function ProfilPenelitiPage() {
                     setPage(1);
                   }}
                   placeholder="Cari nama atau program studi..."
-                  className="h-10 w-full rounded-xl border border-[#D9E2D3] bg-white pl-11 pr-4 text-[13.5px] text-[#1F2A1A] outline-none transition-all duration-300 placeholder:text-[#A3AE9E] hover:border-[#8DC26F] focus:border-[#31551F] focus:ring-2 focus:ring-[#EEF4EA]"
+                  className="h-10 w-full rounded-xl border border-[#D9E2D3] bg-white pl-11 pr-4 text-[13.5px] outline-none placeholder:text-[#A3AE9E] hover:border-[#8DC26F] focus:border-[#31551F] focus:ring-2 focus:ring-[#EEF4EA]"
                 />
               </div>
             </div>
           </Reveal>
 
-          {/* ---------- INFO HASIL ---------- */}
           {!loading && !loadError && (
             <div className="mt-6 flex items-center justify-between gap-4">
               <p className="text-[13px] text-[#667360]" aria-live="polite">
-                {results.length > 0 ? (
-                  <>
-                    Menampilkan{" "}
-                    <span className="font-semibold text-[#1F2A1A]">
-                      {firstIndex + 1}-{firstIndex + pageResults.length}
-                    </span>{" "}
-                    dari{" "}
-                    <span className="font-semibold text-[#1F2A1A]">
-                      {results.length}
-                    </span>{" "}
-                    peneliti
-                  </>
-                ) : (
-                  <>
-                    Menampilkan{" "}
-                    <span className="font-semibold text-[#1F2A1A]">0</span>{" "}
-                    peneliti
-                  </>
-                )}
+                Menampilkan{" "}
+                <span className="font-semibold text-[#1F2A1A]">{results.length}</span> peneliti
               </p>
-
-              {hasActiveFilter && (
+              {search.trim() !== "" && (
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28]"
+                  className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#31551F]"
                 >
-                  <RotateCcw size={14} strokeWidth={2} aria-hidden />
+                  <RotateCcw size={14} aria-hidden />
                   Reset Pencarian
                 </button>
               )}
             </div>
           )}
 
-          {/* ---------- DAFTAR KARTU / STATUS ---------- */}
-          <div className="mt-5">
+          <div id="daftar-hasil" className="mt-5 scroll-mt-24">
             {loading ? (
               <Notice loading title="Memuat data peneliti..." />
             ) : loadError ? (
@@ -864,99 +627,47 @@ export default function ProfilPenelitiPage() {
                 onAction={resetFilters}
               />
             ) : (
-              <>
-                <ul className="grid gap-4 md:grid-cols-2">
-                  {pageResults.map((researcher, index) => (
-                    <li key={researcher.id}>
-                      <Reveal delay={(index % 2) * 80} className="h-full">
-                        <ResearcherCard researcher={researcher} />
-                      </Reveal>
-                    </li>
-                  ))}
-                </ul>
-
-                {/* ---------- PAGINASI ---------- */}
-                {totalPages > 1 && (
-                  <Pagination
-                    current={currentPage}
-                    total={totalPages}
-                    onChange={goToPage}
-                  />
+              <div className="space-y-12">
+                {featured.length > 0 && currentPage === 1 && (
+                  <div>
+                    <GroupTitle title={FEATURED_TITLE} note={FEATURED_NOTE} />
+                    <ResearcherGrid items={featured} ranks={ranks} />
+                  </div>
                 )}
-              </>
+                {others.length > 0 && (
+                  <div id="peneliti-lainnya" className="scroll-mt-24">
+                    {ranks.size > 0 && <GroupTitle title={OTHERS_TITLE} />}
+                    <ResearcherGrid items={pageResults} />
+                    {totalPages > 1 && (
+                      <Pagination current={currentPage} total={totalPages} onChange={goToPage} />
+                    )}
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </div>
       </section>
 
       <style>{`
-        html {
-          scroll-behavior: smooth;
-        }
-
-        /* ANIMASI HERO (sama dengan Beranda dan Profil) */
-
-        /* isi hero muncul dari bawah saat halaman dibuka */
-        .timbul {
-          animation: timbul 650ms cubic-bezier(.22,1,.36,1) both;
+        html { scroll-behavior: smooth; }
+        .timbul, .kata {
+          animation: timbul 700ms cubic-bezier(.22,1,.36,1) both;
           animation-delay: var(--d, 0ms);
         }
-
+        .kata { display: inline-block; }
         @keyframes timbul {
-          from {
-            opacity: 0;
-            transform: translateY(18px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
+          from { opacity: 0; transform: translateY(18px); filter: blur(6px); }
+          to { opacity: 1; transform: translateY(0); filter: blur(0); }
         }
-
-        /* judul hero: tiap kata naik sambil menajam */
-        .kata {
-          display: inline-block;
-          animation: kata 750ms cubic-bezier(.22,1,.36,1) both;
-          animation-delay: var(--d, 0ms);
-        }
-
-        @keyframes kata {
-          from {
-            opacity: 0;
-            transform: translateY(0.45em);
-            filter: blur(6px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-            filter: blur(0);
-          }
-        }
-
-        /* ANIMASI HERO SAAT SCROLL
-           --p = 0 (awal) sampai 1 (hero terscroll habis), diisi oleh
-           useHeroScroll. Tanpa animasi berulang: kalau scroll berhenti,
-           semuanya diam. */
         .hero-content {
           transform: translate3d(0, calc(var(--p, 0) * 70px), 0);
           opacity: max(0, calc(1 - var(--p, 0) * 1.25));
-          will-change: transform, opacity;
         }
-
         @media (prefers-reduced-motion: reduce) {
-          html {
-            scroll-behavior: auto;
-          }
-
-          .timbul,
-          .kata {
-            animation: none;
-          }
-
-          .hero-content {
-            transform: none;
-            opacity: 1;
-          }
+          html { scroll-behavior: auto; }
+          .timbul, .kata { animation: none; }
+          .hero-content { transform: none; opacity: 1; }
         }
       `}</style>
     </main>

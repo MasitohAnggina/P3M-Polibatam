@@ -12,6 +12,7 @@ class Penelitian extends Model
 
     protected $fillable = [
         'judul',
+        'judul_pbl',
         'ketua',
         'bidang',
         'kelompok',
@@ -21,11 +22,32 @@ class Penelitian extends Model
         'anggota',
         'kata_kunci',
         'gambar',
+        // media (diisi lewat tombol Media di admin, bukan dari Excel)
+        'poster',
+        'video_url',
+        // dari Excel
+        'jumlah_dosen',
+        'jumlah_mahasiswa',
+        'coe',
+        'dana',
+        'prodi',
+        'mitra',
+        'kkt',
+        'sdgs',
+        'lokasi',
+        'jumlah_ki',
+        'jenis_ki',
+        'row_key',
     ];
 
     protected $casts = [
-        'tahun'      => 'integer',
-        'anggota'    => 'array',
-        'kata_kunci' => 'array',
+        'tahun'            => 'integer',
+        'anggota'          => 'array',
+        'kata_kunci'       => 'array',
+        'poster'           => 'array',
+        'jumlah_dosen'     => 'integer',
+        'jumlah_mahasiswa' => 'integer',
+        'dana'             => 'integer',
+        'jumlah_ki'        => 'integer',
     ];
 }

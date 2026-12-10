@@ -1105,7 +1105,7 @@ function SystemInformation({ updatedAt }: { updatedAt: string | null }) {
 
         <p className="mt-1 text-[12px] leading-5 text-[#6E7A73]">
           Dashboard menampilkan ringkasan data yang dikelola pada sistem P3M
-          Polibatam. Gunakan menu di sidebar untuk menambah, mengubah, melihat,
+          Politeknik Negeri Batam. Gunakan menu di sidebar untuk menambah, mengubah, melihat,
           atau menghapus data.
         </p>
       </div>

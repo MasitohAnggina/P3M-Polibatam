@@ -1,9 +1,13 @@
 <?php
 
+// routes/api.php
+
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\PenelitiController;
 use App\Http\Controllers\Api\PenelitianController;
+use App\Http\Controllers\Api\PenelitianImportController;
 use App\Http\Controllers\Api\PengabdianController;
+use App\Http\Controllers\Api\PengabdianImportController;
 use App\Http\Controllers\Api\PublikasiController;
 use App\Http\Controllers\Api\StrukturOrganisasiController;
 use App\Http\Controllers\Api\InformasiController;
@@ -24,6 +28,7 @@ Route::get('/struktur-organisasi', [StrukturOrganisasiController::class, 'index'
 Route::get('/peneliti', [PenelitiController::class, 'index']);
 Route::get('/penelitian', [PenelitianController::class, 'index']);
 Route::get('/pengabdian', [PengabdianController::class, 'index']);
+Route::get('/pengabdian/{pengabdian}', [PengabdianController::class, 'show']);
 Route::get('/publikasi', [PublikasiController::class, 'index']);
 Route::get('/informasi', [InformasiController::class, 'index']);
 Route::get('/dokumen', [DokumenController::class, 'index']);
@@ -56,19 +61,28 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/peneliti', [PenelitiController::class, 'store']);
         Route::put('/peneliti/{peneliti}', [PenelitiController::class, 'update']);
         Route::delete('/peneliti/{peneliti}', [PenelitiController::class, 'destroy']);
+        Route::put('/peneliti-urutan', [PenelitiController::class, 'aturUrutan']);
 
-        // Penelitian
+        // Penelitian (data teks hanya lewat impor Excel)
+        Route::get('/penelitian/import/template', [PenelitianImportController::class, 'template']);
+        Route::get('/penelitian/export', [PenelitianImportController::class, 'export']);
+        Route::post('/penelitian/import/preview', [PenelitianImportController::class, 'preview']);
+        Route::post('/penelitian/import/commit', [PenelitianImportController::class, 'commit']);
+
         Route::get('/penelitian', [PenelitianController::class, 'index']);
         Route::get('/penelitian/{penelitian}', [PenelitianController::class, 'show']);
-        Route::post('/penelitian', [PenelitianController::class, 'store']);
-        Route::put('/penelitian/{penelitian}', [PenelitianController::class, 'update']);
+        Route::post('/penelitian/{penelitian}/media', [PenelitianController::class, 'media']);
         Route::delete('/penelitian/{penelitian}', [PenelitianController::class, 'destroy']);
 
-        // Pengabdian
+        // Pengabdian (data teks hanya lewat impor Excel)
+        Route::get('/pengabdian/import/template', [PengabdianImportController::class, 'template']);
+        Route::get('/pengabdian/export', [PengabdianImportController::class, 'export']);
+        Route::post('/pengabdian/import/preview', [PengabdianImportController::class, 'preview']);
+        Route::post('/pengabdian/import/commit', [PengabdianImportController::class, 'commit']);
+
         Route::get('/pengabdian', [PengabdianController::class, 'index']);
         Route::get('/pengabdian/{pengabdian}', [PengabdianController::class, 'show']);
-        Route::post('/pengabdian', [PengabdianController::class, 'store']);
-        Route::put('/pengabdian/{pengabdian}', [PengabdianController::class, 'update']);
+        Route::post('/pengabdian/{pengabdian}/media', [PengabdianController::class, 'media']);
         Route::delete('/pengabdian/{pengabdian}', [PengabdianController::class, 'destroy']);
 
         // Publikasi
@@ -99,7 +113,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/tim-hki/{timHki}', [TimHkiController::class, 'update']);
         Route::delete('/tim-hki/{timHki}', [TimHkiController::class, 'destroy']);
 
-                // Data HKI
+        // Data HKI
         Route::get('/hki', [HkiController::class, 'index']);
         Route::get('/hki/{hki}', [HkiController::class, 'show']);
         Route::post('/hki', [HkiController::class, 'store']);
