@@ -77,11 +77,8 @@ const navItems: NavItem[] = [
   },
   {
     label: "HKI",
+    href: "/admin/hki",
     icon: Copyright,
-    children: [
-      { label: "Data HKI", href: "/admin/hki" },
-      { label: "Tim Pengelola", href: "/admin/pengelola-hki" },
-    ],
   },
   {
     /* Pengumuman dan Agenda dikelola sebagai kategori di "Berita & Informasi" */

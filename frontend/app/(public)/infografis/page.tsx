@@ -35,6 +35,8 @@ import {
    Palet sama dengan halaman Pengabdian: teks #1F2A1A, hijau #31551F,
    hijau medium #3F6B28, hijau muda #E3EEDC, muted #5E6B58,
    garis #D9E2D3, latar lembut #F6F9F3.
+   Emas: #F5C96B (judul hero), #8A5A12 (teks di latar terang),
+   #E0A93A (aksen kartu dan grafik). Grafik hanya memakai hijau + emas.
 ========================================================= */
 
 const poppins = Poppins({
@@ -50,19 +52,19 @@ const HERO_GRADIENT = [
 
 const delayStyle = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
-/* warna seri: hijau, amber, biru, violet */
-const SERIES = ["#31551F", "#8A5A12", "#2F5F8A", "#5B4A8C"];
+/* warna seri: hijau tua, emas, hijau muda, emas tua */
+const SERIES = ["#31551F", "#E0A93A", "#8DC26F", "#8A5A12"];
 
 /* warna donat / batang bervariasi (7 warna = PRODI_PAGE_SIZE, jadi
    tiap halaman prodi tidak punya irisan berwarna kembar) */
 const PIE_COLORS = [
+  "#31551F",
+  "#E0A93A",
+  "#76AA58",
   "#8A5A12",
-  "#2F5F8A",
-  "#A23B3B",
-  "#5B4A8C",
-  "#A5532A",
-  "#1F6F6B",
-  "#5A7A22",
+  "#B7D6A5",
+  "#F5C96B",
+  "#213B14",
 ];
 
 const PRODI_PAGE_SIZE = 7;
@@ -78,7 +80,7 @@ const pageBtn =
   "flex h-10 w-10 items-center justify-center rounded-xl border border-[#D9E2D3] bg-white text-[#31551F] transition-all duration-300 hover:border-[#31551F] hover:bg-[#31551F] hover:text-white disabled:pointer-events-none disabled:opacity-40";
 const toolbarButton = `flex h-8 w-8 items-center justify-center rounded-lg text-[#31551F] transition-colors duration-300 enabled:hover:bg-[#E3EEDC] ${focusRing} disabled:cursor-not-allowed disabled:opacity-40`;
 const th =
-  "whitespace-nowrap px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#31551F]";
+  "whitespace-nowrap px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-white";
 const td = "whitespace-nowrap px-4 py-3 text-[12.5px] text-[#2F3B2A]";
 
 /* =========================================================
@@ -516,21 +518,27 @@ function SectionTitle({
   eyebrow,
   title,
   description,
+  accentWords = 1,
 }: {
   eyebrow?: string;
   title: string;
   description?: string;
+  /** jumlah kata terakhir judul yang berwarna emas */
+  accentWords?: number;
 }) {
+  const words = title.split(" ");
+  const accent = words.splice(-accentWords).join(" ");
+
   return (
     <Reveal className="mb-9 md:mb-12">
       {eyebrow && (
-        <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#3F6B28]">
+        <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#8A5A12]">
           {eyebrow}
         </p>
       )}
 
       <h2 className="max-w-[720px] text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
-        {title}
+        {words.join(" ")} <span className="text-[#8A5A12]">{accent}</span>
       </h2>
 
       {description && (
@@ -627,7 +635,11 @@ function PanelShell({
   const updatedAt = updatedAtProp ?? updatedFromContext;
 
   return (
-    <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white shadow-[0_8px_30px_rgba(31,42,26,0.05)]">
+    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white shadow-[0_8px_30px_rgba(31,42,26,0.05)] transition-all duration-500 hover:border-[#E0A93A] hover:shadow-[0_20px_44px_rgba(49,85,31,0.12)]">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#E0A93A] to-[#F5C96B] transition-transform duration-500 group-hover:scale-x-100 motion-reduce:transition-none"
+      />
       <h3 className="bg-[#31551F] px-5 py-3.5 text-center text-[13.5px] font-semibold leading-snug text-white sm:text-[14px]">
         {title}
       </h3>
@@ -1187,7 +1199,7 @@ function DataTable<T>({
 
       <div className="overflow-x-auto rounded-xl border border-[#D9E2D3]">
         <table className="w-full" style={{ minWidth }}>
-          <thead className="bg-[#E3EEDC]">
+          <thead className="bg-[#31551F]">
             <tr>
               <th className={`${th} w-14 text-left`}>No</th>
 
@@ -1215,7 +1227,7 @@ function DataTable<T>({
                     <button
                       type="button"
                       onClick={() => toggleSort(col.key)}
-                      className={`inline-flex items-center gap-1.5 uppercase tracking-[0.06em] transition-colors duration-300 hover:text-[#3F6B28] ${focusRing} ${
+                      className={`inline-flex items-center gap-1.5 uppercase tracking-[0.06em] transition-colors duration-300 hover:text-[#F5C96B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                         right ? "flex-row-reverse" : ""
                       }`}
                     >
@@ -1224,7 +1236,7 @@ function DataTable<T>({
                         size={13}
                         strokeWidth={2}
                         aria-hidden
-                        className={active ? "text-[#31551F]" : "text-[#A3AE9E]"}
+                        className={active ? "text-[#F5C96B]" : "text-white/50"}
                       />
                     </button>
                   </th>
@@ -2498,8 +2510,8 @@ export default function InfografisPage() {
           >
             <div className="hero-content relative z-10 mx-auto max-w-[1120px] px-5 pb-16 pt-14 text-center md:px-7 md:pb-24 md:pt-20">
               <div className="mx-auto max-w-[720px]">
-                <h1 className="text-[36px] font-medium leading-[1.15] tracking-[-0.02em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
-                  <span className="kata" style={delayStyle(120)}>
+                <h1 className="text-[36px] font-bold leading-[1.15] tracking-[0.01em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
+                  <span className="kata text-[#F5C96B]" style={delayStyle(120)}>
                     Infografis
                   </span>{" "}
                 </h1>
@@ -2522,6 +2534,7 @@ export default function InfografisPage() {
               <SectionTitle
                 eyebrow="Statistik P3M"
                 title="Statistik Keseluruhan P3M Politeknik Negeri Batam"
+                accentWords={3}
                 description="Total penelitian, pengabdian, publikasi, dan HKI. Setiap grafik punya filter sendiri, bisa diganti tampilannya (garis, batang, atau data), dan diunduh sebagai gambar (PNG) atau data (CSV) sesuai filternya."
               />
 

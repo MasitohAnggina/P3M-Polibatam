@@ -21,7 +21,6 @@ import {
   CalendarDays,
   ChevronRight,
   ClipboardList,
-  Compass,
   Cpu,
   Download,
   Factory,
@@ -29,14 +28,11 @@ import {
   FlaskConical,
   HandHeart,
   HeartPulse,
-  Layers,
   Library,
   Megaphone,
   Newspaper,
-  Route,
   Search,
   ShieldCheck,
-  Target,
   Users,
   WalletCards,
   Wheat,
@@ -59,11 +55,19 @@ const poppins = Poppins({
 });
 
 /* =========================================================
-   PALET WARNA (sama dengan halaman Penelitian)
-   Tiga warna: hijau #31551F (utama), emas #8A5A12 / #F5C96B,
-   dan biru #2F5F8A. Dipakai bergantian. Pengecualian: 8 bidang fokus
-   tetap punya warna sendiri supaya sama dengan halaman Penelitian.
-   teks #1F2A1A | muted #5E6B58 | garis #D9E2D3
+   PALET WARNA (hijau utama #31551F)
+   teks utama   : #1F2A1A
+   hijau utama  : #31551F
+   hijau gelap  : #213B14
+   hijau medium : #3F6B28
+   hijau aksen  : #8DC26F
+   hijau muda   : #EEF4EA
+   teks muted   : #5E6B58
+   garis        : #D9E2D3
+   latar sage   : #EEF5E8 (selang-seling dengan putih)
+   gradasi ikon : #31551F ke #76AA58
+   emas         : #F5C96B (teks di hero)
+   emas tua     : #8A5A12 (kata terakhir judul seksi, label langkah)
 
    SKALA FONT (Poppins)
    hero judul   : 34 / 44 / 54 / 60
@@ -72,10 +76,11 @@ const poppins = Poppins({
    isi          : 13.5-14 (leading 1.75)
    meta/chip    : 11-12.5
 
-   URUTAN SEKSI (latar putih, dipisah garis seperti Penelitian)
-   Hero (hijau) > Layanan > Statistik (hijau) > Berita
-   > Pengumuman & Agenda > Bidang Fokus > Alur Pengajuan
-   > Panduan & Unduhan > Akses Cepat
+   URUTAN SEKSI (latar berselang-seling)
+   Hero (hijau) > Layanan (sage) > Statistik (hijau) > Berita (putih)
+   > Pengumuman & Agenda (sage) > Bidang Fokus (putih)
+   > Alur Pengajuan (sage) > Panduan & Unduhan (putih)
+   > Akses Cepat (sage)
 
    BREAKPOINT GRID KARTU
    Grid kartu (Layanan, Statistik, Akses Cepat) berpindah ke 3 / 5
@@ -91,148 +96,6 @@ const poppins = Poppins({
 ========================================================= */
 
 /* =========================================================
-   WARNA AKSEN
-   Nilainya sama dengan `tones` di halaman Penelitian. Semua class
-   ditulis lengkap (tidak disambung) agar terbaca oleh Tailwind.
-========================================================= */
-
-type Tone = {
-  soft: string; // latar lembut (kotak ikon, badge)
-  text: string; // teks / ikon berwarna
-  solid: string; // warna pekat (garis atas, badge solid)
-  border: string; // garis tepi berwarna (kartu aktif)
-  hoverBorder: string;
-  hoverBg: string; // latar pekat saat kartu di-hover
-  groupHoverText: string;
-  groupHoverSolid: string;
-};
-
-type ToneName =
-  | "emerald"
-  | "sky"
-  | "amber"
-  | "blue"
-  | "rose"
-  | "violet"
-  | "orange"
-  | "cyan"
-  | "lime"
-  | "fuchsia";
-
-const tones: Record<ToneName, Tone> = {
-  emerald: {
-    soft: "bg-[#E3EEDC]",
-    text: "text-[#31551F]",
-    solid: "bg-[#31551F]",
-    border: "border-[#31551F]",
-    hoverBorder: "hover:border-[#31551F]",
-    hoverBg: "hover:bg-[#31551F]",
-    groupHoverText: "group-hover:text-[#31551F]",
-    groupHoverSolid: "group-hover:bg-[#31551F]",
-  },
-  sky: {
-    soft: "bg-[#E1EDF2]",
-    text: "text-[#2F6B85]",
-    solid: "bg-[#2F6B85]",
-    border: "border-[#2F6B85]",
-    hoverBorder: "hover:border-[#2F6B85]",
-    hoverBg: "hover:bg-[#2F6B85]",
-    groupHoverText: "group-hover:text-[#2F6B85]",
-    groupHoverSolid: "group-hover:bg-[#2F6B85]",
-  },
-  amber: {
-    soft: "bg-[#F8EED3]",
-    text: "text-[#8A5A12]",
-    solid: "bg-[#8A5A12]",
-    border: "border-[#8A5A12]",
-    hoverBorder: "hover:border-[#8A5A12]",
-    hoverBg: "hover:bg-[#8A5A12]",
-    groupHoverText: "group-hover:text-[#8A5A12]",
-    groupHoverSolid: "group-hover:bg-[#8A5A12]",
-  },
-  blue: {
-    soft: "bg-[#E3EDF5]",
-    text: "text-[#2F5F8A]",
-    solid: "bg-[#2F5F8A]",
-    border: "border-[#2F5F8A]",
-    hoverBorder: "hover:border-[#2F5F8A]",
-    hoverBg: "hover:bg-[#2F5F8A]",
-    groupHoverText: "group-hover:text-[#2F5F8A]",
-    groupHoverSolid: "group-hover:bg-[#2F5F8A]",
-  },
-  rose: {
-    soft: "bg-[#F6E4E2]",
-    text: "text-[#A23B3B]",
-    solid: "bg-[#A23B3B]",
-    border: "border-[#A23B3B]",
-    hoverBorder: "hover:border-[#A23B3B]",
-    hoverBg: "hover:bg-[#A23B3B]",
-    groupHoverText: "group-hover:text-[#A23B3B]",
-    groupHoverSolid: "group-hover:bg-[#A23B3B]",
-  },
-  violet: {
-    soft: "bg-[#ECE8F5]",
-    text: "text-[#5B4A8C]",
-    solid: "bg-[#5B4A8C]",
-    border: "border-[#5B4A8C]",
-    hoverBorder: "hover:border-[#5B4A8C]",
-    hoverBg: "hover:bg-[#5B4A8C]",
-    groupHoverText: "group-hover:text-[#5B4A8C]",
-    groupHoverSolid: "group-hover:bg-[#5B4A8C]",
-  },
-  orange: {
-    soft: "bg-[#F7E8DC]",
-    text: "text-[#A5532A]",
-    solid: "bg-[#A5532A]",
-    border: "border-[#A5532A]",
-    hoverBorder: "hover:border-[#A5532A]",
-    hoverBg: "hover:bg-[#A5532A]",
-    groupHoverText: "group-hover:text-[#A5532A]",
-    groupHoverSolid: "group-hover:bg-[#A5532A]",
-  },
-  cyan: {
-    soft: "bg-[#DFF0EE]",
-    text: "text-[#1F6F6B]",
-    solid: "bg-[#1F6F6B]",
-    border: "border-[#1F6F6B]",
-    hoverBorder: "hover:border-[#1F6F6B]",
-    hoverBg: "hover:bg-[#1F6F6B]",
-    groupHoverText: "group-hover:text-[#1F6F6B]",
-    groupHoverSolid: "group-hover:bg-[#1F6F6B]",
-  },
-  lime: {
-    soft: "bg-[#EAF1D8]",
-    text: "text-[#5A7A22]",
-    solid: "bg-[#5A7A22]",
-    border: "border-[#5A7A22]",
-    hoverBorder: "hover:border-[#5A7A22]",
-    hoverBg: "hover:bg-[#5A7A22]",
-    groupHoverText: "group-hover:text-[#5A7A22]",
-    groupHoverSolid: "group-hover:bg-[#5A7A22]",
-  },
-  fuchsia: {
-    soft: "bg-[#F4E3EE]",
-    text: "text-[#8E3F73]",
-    solid: "bg-[#8E3F73]",
-    border: "border-[#8E3F73]",
-    hoverBorder: "hover:border-[#8E3F73]",
-    hoverBg: "hover:bg-[#8E3F73]",
-    groupHoverText: "group-hover:text-[#8E3F73]",
-    groupHoverSolid: "group-hover:bg-[#8E3F73]",
-  },
-};
-
-/* garis warna di atas kartu (induknya harus relative + overflow-hidden) */
-function TopBar({ tone }: { tone: Tone }) {
-  return (
-    <span
-      aria-hidden
-      className={`absolute inset-x-0 top-0 h-1.5 ${tone.solid}`}
-    />
-  );
-}
-
-/* =========================================================
    DATA
 ========================================================= */
 
@@ -244,7 +107,6 @@ type Service = {
   href: string;
   icon: LucideIcon;
   external?: boolean;
-  tone: Tone;
 };
 
 /* href internal disamakan dengan menu di Navbar */
@@ -255,7 +117,6 @@ const services: Service[] = [
       "Program penelitian internal dan eksternal, mulai dari fasilitasi pendanaan dan pengelolaan kegiatan hingga dokumentasi hasil penelitian.",
     href: "/penelitian",
     icon: FlaskConical,
-    tone: tones.emerald,
   },
   {
     title: "Pengabdian",
@@ -263,7 +124,6 @@ const services: Service[] = [
       "Program pengabdian kepada masyarakat internal dan eksternal beserta skema pendanaannya.",
     href: "/pengabdian",
     icon: HandHeart,
-    tone: tones.amber,
   },
   {
     title: "Publikasi",
@@ -271,7 +131,6 @@ const services: Service[] = [
       "Menyediakan informasi mengenai publikasi ilmiah, karya akademik, dan hasil penelitian sivitas akademika.",
     href: "/publikasi",
     icon: BookOpen,
-    tone: tones.blue,
   },
   {
     title: "Jurnal",
@@ -279,7 +138,6 @@ const services: Service[] = [
       "Portal jurnal ilmiah Politeknik Negeri Batam untuk menelusuri dan membaca artikel dari jurnal-jurnal terbitan Polibatam.",
     href: "https://jurnal.polibatam.ac.id/",
     icon: Library,
-    tone: tones.emerald,
     external: true,
   },
   {
@@ -288,7 +146,6 @@ const services: Service[] = [
       "Hak Kekayaan Intelektual (HKI) adalah perlindungan atas hasil karya, seperti hak cipta, paten, dan desain industri. Informasi pendaftaran dan data HKI Polibatam.",
     href: "/hki/hki",
     icon: Award,
-    tone: tones.amber,
   },
   {
     title: "Informasi",
@@ -296,7 +153,6 @@ const services: Service[] = [
       "Pusat berita, pengumuman, panduan, dan agenda kegiatan terbaru P3M Politeknik Negeri Batam.",
     href: "/informasi",
     icon: Newspaper,
-    tone: tones.blue,
   },
 ];
 
@@ -310,17 +166,12 @@ type StatsData = {
   dosen: number;
 };
 
-const statCards: {
-  key: keyof StatsData;
-  label: string;
-  icon: LucideIcon;
-  tone: Tone;
-}[] = [
-  { key: "penelitian", label: "Penelitian", icon: FlaskConical, tone: tones.emerald },
-  { key: "pengabdian", label: "Pengabdian", icon: HandHeart, tone: tones.amber },
-  { key: "publikasi", label: "Publikasi", icon: FileText, tone: tones.blue },
-  { key: "hki", label: "HKI", icon: Award, tone: tones.amber },
-  { key: "dosen", label: "Dosen Aktif", icon: Users, tone: tones.emerald },
+const statCards: { key: keyof StatsData; label: string; icon: LucideIcon }[] = [
+  { key: "penelitian", label: "Penelitian", icon: FlaskConical },
+  { key: "pengabdian", label: "Pengabdian", icon: HandHeart },
+  { key: "publikasi", label: "Publikasi", icon: FileText },
+  { key: "hki", label: "HKI", icon: Award },
+  { key: "dosen", label: "Dosen Aktif", icon: Users },
 ];
 
 /* Berita, Pengumuman, dan Agenda diambil dari API Informasi
@@ -431,17 +282,6 @@ const newsTabs = [
 ] as const;
 type NewsTab = (typeof newsTabs)[number];
 
-/* warna tiap kategori berita (dipakai di tab, chip, dan daftar) */
-const categoryTones: Record<string, Tone> = {
-  Semua: tones.emerald,
-  Kegiatan: tones.blue,
-  Informasi: tones.emerald,
-  [ANNOUNCEMENT_CATEGORY]: tones.amber,
-  [AGENDA_CATEGORY]: tones.blue,
-};
-const toneOfCategory = (category: string) =>
-  categoryTones[category] ?? tones.emerald;
-
 /* jumlah berita terbaru yang ditampilkan di beranda */
 const NEWS_LIMIT = 6;
 
@@ -455,37 +295,31 @@ const NEWS_PER_PAGE = 4;
 const quickLinks = [
   {
     name: "SINTA",
-    tone: tones.emerald,
     desc: "Science & Technology Index",
     href: "https://sinta.kemdiktisaintek.go.id/affiliations/profile/564",
   },
   {
     name: "BIMA",
-    tone: tones.amber,
     desc: "Penelitian & Pengabdian",
     href: "https://bima.kemdiktisaintek.go.id/",
   },
   {
     name: "HILIRISET",
-    tone: tones.blue,
     desc: "Hilirisasi Riset Prioritas",
     href: "https://hiliriset.kemdiktisaintek.go.id/",
   },
   {
     name: "SEMESTA",
-    tone: tones.emerald,
     desc: "Pendanaan Sains & Teknologi",
     href: "https://semesta.kemdiktisaintek.go.id/",
   },
   {
     name: "PDKI",
-    tone: tones.amber,
     desc: "Pangkalan Data Kekayaan Intelektual",
     href: "https://pdki-indonesia.dgip.go.id/",
   },
   {
     name: "GARUDA",
-    tone: tones.blue,
     desc: "Garba Rujukan Digital",
     href: "https://garuda.kemdiktisaintek.go.id/",
   },
@@ -499,21 +333,27 @@ const quickLinks = [
    (idealnya dipindah ke satu file bersama, mis. src/data/focus.ts).
 ========================================================= */
 
-/* warna tiap bidang sama dengan halaman Penelitian */
-const focusAreas: {
-  title: string;
-  slug: string;
-  icon: LucideIcon;
-  tone: Tone;
-}[] = [
-  { title: "Ketahanan Pangan dan Pertanian", slug: "pangan", icon: Wheat, tone: tones.amber },
-  { title: "Transisi Energi, Material, dan Manufaktur", slug: "energi", icon: Zap, tone: tones.blue },
-  { title: "Kesehatan dan Kemandirian Obat Nasional", slug: "kesehatan", icon: HeartPulse, tone: tones.rose },
-  { title: "Rekayasa dan Teknologi Digital (AI, IoT, Semikonduktor)", slug: "digital", icon: Cpu, tone: tones.violet },
-  { title: "Pertahanan dan Keamanan", slug: "pertahanan", icon: ShieldCheck, tone: tones.orange },
-  { title: "Kemaritiman", slug: "kemaritiman", icon: Anchor, tone: tones.cyan },
-  { title: "Industri dan Hilirisasi", slug: "industri", icon: Factory, tone: tones.lime },
-  { title: "Kemandirian Sosial dan Budaya", slug: "sosial", icon: Users, tone: tones.fuchsia },
+const focusAreas: { title: string; slug: string; icon: LucideIcon }[] = [
+  { title: "Ketahanan Pangan dan Pertanian", slug: "pangan", icon: Wheat },
+  {
+    title: "Transisi Energi, Material, dan Manufaktur",
+    slug: "energi",
+    icon: Zap,
+  },
+  {
+    title: "Kesehatan dan Kemandirian Obat Nasional",
+    slug: "kesehatan",
+    icon: HeartPulse,
+  },
+  {
+    title: "Rekayasa dan Teknologi Digital (AI, IoT, Semikonduktor)",
+    slug: "digital",
+    icon: Cpu,
+  },
+  { title: "Pertahanan dan Keamanan", slug: "pertahanan", icon: ShieldCheck },
+  { title: "Kemaritiman", slug: "kemaritiman", icon: Anchor },
+  { title: "Industri dan Hilirisasi", slug: "industri", icon: Factory },
+  { title: "Kemandirian Sosial dan Budaya", slug: "sosial", icon: Users },
 ];
 
 /* =========================================================
@@ -525,39 +365,30 @@ const focusAreas: {
 
 const SIMP3M_URL = "https://simp3m.polibatam.ac.id/index.php?page=login";
 
-const steps: {
-  title: string;
-  description: string;
-  icon: LucideIcon;
-  tone: Tone;
-}[] = [
+const steps: { title: string; description: string; icon: LucideIcon }[] = [
   {
     title: "Ajukan Usulan",
     description:
       "Siapkan proposal sesuai panduan, lalu ajukan lewat SIMP3M pada masa pengusulan.",
     icon: ClipboardList,
-    tone: tones.emerald,
   },
   {
     title: "Seleksi dan Review",
     description:
       "Proposal dinilai oleh reviewer. Hasil seleksi diumumkan lewat halaman Pengumuman.",
     icon: Search,
-    tone: tones.amber,
   },
   {
     title: "Pelaksanaan dan Pendanaan",
     description:
       "Usulan yang lolos menerima pendanaan dan mulai dilaksanakan sesuai jadwal.",
     icon: WalletCards,
-    tone: tones.blue,
   },
   {
     title: "Laporan dan Luaran",
     description:
       "Kirim laporan kemajuan dan akhir, serta luaran seperti publikasi atau HKI.",
     icon: FileText,
-    tone: tones.emerald,
   },
 ];
 
@@ -572,14 +403,12 @@ const documents: {
   description: string;
   href: string;
   icon: LucideIcon;
-  tone: Tone;
 }[] = [
   {
     title: "Rencana Strategis Penelitian",
     description: "Arah dan prioritas penelitian Polibatam periode 2021-2025.",
     href: "http://p2m.polibatam.ac.id/wp-content/uploads/2021/08/Renstra-Penelitian-2021-2025.pdf",
     icon: FileText,
-    tone: tones.emerald,
   },
   {
     title: "Panduan Penelitian dan Pengabdian 2026",
@@ -587,7 +416,6 @@ const documents: {
       "Skema, persyaratan, dan ketentuan penelitian dan pengabdian kepada masyarakat.",
     href: "https://polbat-my.sharepoint.com/:b:/g/personal/p3m_polibatam_ac_id/IQAI9PcvgLjgQriZuVKH8eW8AX72_cv1jt0xpUUQW5m2tKc?e=pSyo2v",
     icon: BookOpen,
-    tone: tones.amber,
   },
   {
     title: "SIMP3M",
@@ -595,7 +423,6 @@ const documents: {
       "Sistem informasi P3M untuk mengajukan usulan dan mengelola kegiatan.",
     href: SIMP3M_URL,
     icon: ArrowUpRight,
-    tone: tones.blue,
   },
 ];
 
@@ -620,13 +447,13 @@ const HERO = {
     "Pusat Penelitian dan Pengabdian kepada Masyarakat Politeknik Negeri Batam mendukung pengembangan penelitian, inovasi, dan pengabdian kepada masyarakat.",
 };
 
-/* gradasi hero: halus dan satu arah, hijau tua di kiri atas mengalir
-   ke biru di kanan bawah. Lapisan kedua hanya menggelapkan bagian atas
+/* gradasi hero: halus dan satu arah, hijau tua di kiri atas makin
+   terang ke kanan bawah. Lapisan kedua hanya menggelapkan bagian atas
    sedikit (juga gradasi lurus, bukan bercak) supaya teks putih navbar
    tetap terbaca. Terlihat penuh sejak halaman dibuka. */
 const HERO_GRADIENT = [
   "linear-gradient(180deg, rgba(10,28,5,0.35) 0%, rgba(10,28,5,0) 45%)",
-  "linear-gradient(135deg,#1B4010 0%,#2F5F1F 40%,#2C6660 70%,#2F5F8A 100%)",
+  "linear-gradient(135deg,#1B4010 0%,#2F5F1F 38%,#4C8E32 72%,#78B35A 100%)",
 ].join(", ");
 
 /* mulai kata ke-4 ("Dampak Nyata.") judul hero berwarna emas.
@@ -834,7 +661,7 @@ function ScrollProgress() {
     >
       <div
         ref={barRef}
-        className="h-full origin-left scale-x-0 bg-[#E0A93A]"
+        className="h-full origin-left scale-x-0 bg-[#31551F]"
       />
     </div>
   );
@@ -844,31 +671,33 @@ function ScrollProgress() {
    KOMPONEN KECIL
 ========================================================= */
 
-/* judul seksi di tengah, dengan kotak ikon berwarna seperti Penelitian */
+/* garis hijau yang menyapu dari kiri saat kartu di-hover.
+   Induknya harus punya class: group relative overflow-hidden */
+function HoverLine() {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#31551F] to-[#8DC26F] transition-transform duration-500 ease-out group-hover:scale-x-100 motion-reduce:transition-none"
+    />
+  );
+}
+
+/* Kata terakhir judul seksi diberi warna emas tua (senada dengan hero). */
 function SectionTitle({
-  icon: Icon,
-  tone = tones.emerald,
   title,
   description,
 }: {
-  icon: LucideIcon;
-  tone?: Tone;
   title: string;
   description?: string;
 }) {
+  const words = title.split(" ");
+  const last = words.pop();
+
   return (
     <Reveal className="mb-10 text-center md:mb-14">
-      <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
-        <span
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl md:h-14 md:w-14 ${tone.soft} ${tone.text}`}
-        >
-          <Icon size={26} strokeWidth={1.8} aria-hidden />
-        </span>
-
-        <h2 className="text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
-          {title}
-        </h2>
-      </div>
+      <h2 className="text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
+        {words.join(" ")} <span className="text-[#8A5A12]">{last}</span>
+      </h2>
 
       {description && (
         <p className="mx-auto mt-3 max-w-[580px] text-[14px] leading-[1.75] text-[#5E6B58]">
@@ -881,18 +710,14 @@ function SectionTitle({
 
 function PanelHeader({
   icon: Icon,
-  tone,
   title,
 }: {
   icon: LucideIcon;
-  tone: Tone;
   title: string;
 }) {
   return (
     <div className="mb-1 flex items-center gap-3 border-b border-[#D9E2D3] pb-4">
-      <span
-        className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone.soft} ${tone.text}`}
-      >
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#31551F] to-[#76AA58] text-white">
         <Icon size={19} strokeWidth={1.8} />
       </span>
       <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1F2A1A]">
@@ -955,20 +780,16 @@ function NewsPhoto({
    Padding: p-6 (mobile), p-5 di 860-1023px (3 kolom masih sempit),
    p-7 mulai 1024px. */
 const serviceCardClass =
-  "group relative flex w-full flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-6 transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_20px_44px_rgba(31,42,26,0.12)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] min-[860px]:p-5 lg:p-7";
+  "group relative flex w-full flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-6 transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] min-[860px]:p-5 lg:p-7";
 
 function ServiceCard({ service }: { service: Service }) {
   const Icon = service.icon;
-  const { tone } = service;
-  const className = `${serviceCardClass} ${tone.hoverBorder}`;
 
   const content = (
     <>
-      <TopBar tone={tone} />
+      <HoverLine />
 
-      <span
-        className={`flex h-14 w-14 items-center justify-center rounded-2xl transition-all duration-500 group-hover:text-white ${tone.soft} ${tone.text} ${tone.groupHoverSolid}`}
-      >
+      <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-[#31551F] to-[#76AA58] text-white transition-all duration-500 group-hover:scale-110">
         <Icon size={26} strokeWidth={1.6} />
       </span>
 
@@ -980,9 +801,7 @@ function ServiceCard({ service }: { service: Service }) {
         {service.description}
       </p>
 
-      <span
-        className={`mt-auto inline-flex items-center gap-0.5 pt-5 text-[13px] font-semibold ${tone.text}`}
-      >
+      <span className="mt-auto inline-flex items-center gap-0.5 pt-5 text-[13px] font-semibold text-[#31551F]">
         {service.external ? "Kunjungi Situs" : "Selengkapnya"}
         {service.external ? (
           <>
@@ -1012,7 +831,7 @@ function ServiceCard({ service }: { service: Service }) {
         href={service.href}
         target="_blank"
         rel="noopener noreferrer"
-        className={className}
+        className={serviceCardClass}
       >
         {content}
       </a>
@@ -1020,7 +839,7 @@ function ServiceCard({ service }: { service: Service }) {
   }
 
   return (
-    <Link href={service.href} className={className}>
+    <Link href={service.href} className={serviceCardClass}>
       {content}
     </Link>
   );
@@ -1267,11 +1086,9 @@ export default function HomePage() {
           3 kolom (>= 860px)
       ===================================================== */}
 
-      <section id="layanan" className="scroll-mt-24 bg-white py-20 md:py-28">
+      <section id="layanan" className="scroll-mt-24 bg-[#EEF5E8] py-20 md:py-28">
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle
-            icon={Layers}
-            tone={tones.blue}
             title="Layanan Utama"
             description="Layanan P3M Politeknik Negeri Batam untuk mendukung penelitian, pengabdian, publikasi, jurnal ilmiah, pengelolaan kekayaan intelektual, dan informasi kegiatan."
           />
@@ -1302,7 +1119,7 @@ export default function HomePage() {
       ===================================================== */}
 
       <section
-        className="relative overflow-hidden bg-[#1F425F] py-14 text-white md:py-16"
+        className="relative overflow-hidden bg-[#31551F] py-14 text-white md:py-16"
         style={{
           backgroundImage:
             "radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px)",
@@ -1311,11 +1128,11 @@ export default function HomePage() {
       >
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#F5C96B]/20 blur-3xl"
+          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#8DC26F]/15 blur-3xl"
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[#8DC26F]/15 blur-3xl"
+          className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[#8DC26F]/10 blur-3xl"
         />
 
         <div className="relative mx-auto max-w-[1120px] px-5 md:px-7">
@@ -1323,7 +1140,7 @@ export default function HomePage() {
               minimal sekitar 660px (laptop dan desktop). Di HP otomatis
               turun jadi 2 kolom. Tidak bergantung pada breakpoint. */}
           <div
-            className="grid gap-4"
+            className="grid gap-x-4 gap-y-10"
             style={{
               gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
             }}
@@ -1332,23 +1149,20 @@ export default function HomePage() {
               const Icon = stat.icon;
 
               return (
-                <Reveal key={stat.label} delay={index * 90} className="flex">
-                  <div className="relative w-full overflow-hidden rounded-2xl bg-white px-3 pb-5 pt-7 text-center shadow-[0_14px_32px_rgba(8,20,4,0.18)]">
-                    <TopBar tone={stat.tone} />
-                    <span
-                      className={`mx-auto flex h-12 w-12 items-center justify-center rounded-2xl ${stat.tone.soft} ${stat.tone.text}`}
-                    >
-                      <Icon size={22} strokeWidth={1.8} aria-hidden />
-                    </span>
-                    <p
-                      className={`mt-4 text-[30px] font-bold leading-none tracking-[-0.02em] tabular-nums md:text-[36px] ${stat.tone.text}`}
-                    >
-                      {statsError ? "-" : <Counter to={statsData?.[stat.key] ?? 0} />}
-                    </p>
-                    <p className="mt-2 text-[12.5px] font-medium text-[#5E6B58]">
-                      {stat.label}
-                    </p>
-                  </div>
+                <Reveal
+                  key={stat.label}
+                  delay={index * 90}
+                  className="text-center"
+                >
+                  <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-white/10 text-[#CFE8BF]">
+                    <Icon size={22} strokeWidth={1.6} />
+                  </span>
+                  <p className="mt-4 text-[30px] font-bold leading-none tracking-[-0.02em] tabular-nums md:text-[36px]">
+                    {statsError ? "-" : <Counter to={statsData?.[stat.key] ?? 0} />}
+                  </p>
+                  <p className="mt-2 text-[12.5px] font-medium text-white/75">
+                    {stat.label}
+                  </p>
                 </Reveal>
               );
             })}
@@ -1367,16 +1181,9 @@ export default function HomePage() {
           {/* HEADER: judul kiri, tombol kanan */}
           <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <div className="flex items-center gap-3.5 md:gap-4">
-                <span
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl md:h-14 md:w-14 ${tones.blue.soft} ${tones.blue.text}`}
-                >
-                  <Newspaper size={26} strokeWidth={1.8} aria-hidden />
-                </span>
-                <h2 className="text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
-                  Berita Terbaru
-                </h2>
-              </div>
+              <h2 className="text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
+                Berita <span className="text-[#8A5A12]">Terbaru</span>
+              </h2>
               <p className="mt-2 max-w-[520px] text-[14px] leading-[1.75] text-[#5E6B58]">
                 Informasi terbaru mengenai kegiatan, program, pengumuman, dan
                 perkembangan P3M Politeknik Negeri Batam.
@@ -1400,7 +1207,6 @@ export default function HomePage() {
           <Reveal delay={60} className="mb-6 flex flex-wrap gap-2">
             {newsTabs.map((tab) => {
               const isActive = newsTab === tab;
-              const tone = toneOfCategory(tab);
 
               return (
                 <button
@@ -1410,8 +1216,8 @@ export default function HomePage() {
                   aria-pressed={isActive}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-[12px] font-medium transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] ${
                     isActive
-                      ? `${tone.border} ${tone.solid} text-white`
-                      : `border-transparent ${tone.soft} ${tone.text} ${tone.hoverBorder}`
+                      ? "border-[#31551F] bg-[#31551F] text-white"
+                      : "border-[#D9E2D3] bg-white text-[#4A5646] hover:border-[#31551F] hover:text-[#31551F]"
                   }`}
                 >
                   {tab}
@@ -1486,9 +1292,7 @@ export default function HomePage() {
                       style={delayStyle(0)}
                     >
                       {/* chip kategori: sama dengan halaman Informasi */}
-                      <span
-                        className={`rounded-full px-3 py-1 text-[11px] font-semibold text-white shadow-sm ${toneOfCategory(featuredNews.category).solid}`}
-                      >
+                      <span className="rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold text-[#31551F] shadow-sm backdrop-blur-sm">
                         {featuredNews.category}
                       </span>
                       <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-white/90">
@@ -1564,7 +1368,6 @@ export default function HomePage() {
                     const globalIndex = sidePageStart + i;
                     /* highlight hijau hanya muncul setelah item ini diklik */
                     const isSelected = clickedNews === globalIndex;
-                    const tone = toneOfCategory(item.category);
 
                     return (
                       <button
@@ -1572,9 +1375,9 @@ export default function HomePage() {
                         type="button"
                         onClick={() => selectNews(globalIndex)}
                         aria-pressed={isSelected}
-                        className={`timbul group relative flex min-h-[88px] w-full flex-1 items-center gap-3.5 overflow-hidden rounded-2xl border p-3 text-left shadow-[0_4px_18px_rgba(31,42,26,0.04)] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(31,42,26,0.12)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] ${tone.hoverBorder} ${
+                        className={`timbul group relative flex min-h-[88px] w-full flex-1 items-center gap-3.5 overflow-hidden rounded-2xl border p-3 text-left shadow-[0_4px_18px_rgba(31,42,26,0.04)] transition-all duration-500 hover:-translate-y-1 hover:border-[#8DC26F] hover:shadow-[0_16px_36px_rgba(49,85,31,0.14)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] ${
                           isSelected
-                            ? `${tone.border} ${tone.soft}`
+                            ? "border-[#31551F] bg-[#EEF4EA]"
                             : "border-[#D9E2D3] bg-white"
                         }`}
                         style={delayStyle(i * 70)}
@@ -1590,21 +1393,21 @@ export default function HomePage() {
 
                         <div className="min-w-0 flex-1">
                           <p className="flex items-center gap-2 text-[11px] font-medium text-[#5E6B58]">
-                            <span className={`font-semibold ${tone.text}`}>
+                            <span className="font-semibold text-[#3F6B28]">
                               {item.category}
                             </span>
                             <span className="inline-flex items-center gap-1">
                               <CalendarDays
                                 size={12}
                                 strokeWidth={1.8}
-                                className={tone.text}
+                                className="text-[#3F6B28]"
                               />
                               {item.date}
                             </span>
                           </p>
                           <h4
-                            className={`mt-1 line-clamp-2 text-[13px] font-semibold leading-[1.45] transition-colors duration-300 ${tone.groupHoverText} ${
-                              isSelected ? tone.text : "text-[#1F2A1A]"
+                            className={`mt-1 line-clamp-2 text-[13px] font-semibold leading-[1.45] transition-colors duration-300 group-hover:text-[#31551F] ${
+                              isSelected ? "text-[#31551F]" : "text-[#1F2A1A]"
                             }`}
                           >
                             {item.title}
@@ -1613,10 +1416,10 @@ export default function HomePage() {
 
                         {/* lingkaran panah: sama dengan kartu Informasi */}
                         <span
-                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all duration-300 group-hover:text-white ${tone.groupHoverSolid} ${
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all duration-300 group-hover:bg-[#31551F] group-hover:text-white ${
                             isSelected
-                              ? `${tone.solid} text-white`
-                              : `${tone.soft} ${tone.text}`
+                              ? "bg-[#31551F] text-white"
+                              : "bg-[#EEF4EA] text-[#31551F]"
                           }`}
                         >
                           <ArrowRight
@@ -1629,7 +1432,7 @@ export default function HomePage() {
                         {/* sapuan warna saat hover */}
                         <span
                           aria-hidden
-                          className={`pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 transition-transform duration-500 group-hover:scale-x-100 ${tone.solid}`}
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#31551F] to-[#8DC26F] transition-transform duration-500 group-hover:scale-x-100"
                         />
                       </button>
                     );
@@ -1672,11 +1475,9 @@ export default function HomePage() {
       ===================================================== */}
 
       {showAnnouncementSection && (
-        <section className="border-t border-[#D9E2D3] bg-white py-20 md:py-28">
+        <section className="bg-[#EEF5E8] py-20 md:py-28">
           <div className="mx-auto max-w-[1120px] px-5 md:px-7">
             <SectionTitle
-              icon={Megaphone}
-              tone={tones.amber}
               title="Pengumuman & Agenda"
               description="Pengumuman resmi dan agenda kegiatan terbaru dari P3M Politeknik Negeri Batam."
             />
@@ -1685,13 +1486,8 @@ export default function HomePage() {
               {/* PENGUMUMAN */}
               {showAnnouncements && (
                 <Reveal>
-                  <div className="relative overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-6 pt-7 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-8 md:pt-9">
-                    <TopBar tone={tones.amber} />
-                    <PanelHeader
-                      icon={Megaphone}
-                      tone={tones.amber}
-                      title="Pengumuman"
-                    />
+                  <div className="rounded-2xl border border-[#D9E2D3] bg-white p-6 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-8">
+                    <PanelHeader icon={Megaphone} title="Pengumuman" />
 
                     {announcements.length > 0 ? (
                       <div>
@@ -1703,12 +1499,12 @@ export default function HomePage() {
                                 href={detailHref(item.id)}
                                 className="group flex items-center gap-4 border-b border-[#E7EDE3] py-4 last:border-b-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
                               >
-                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8A5A12] text-[12.5px] font-semibold text-white transition-transform duration-300 group-hover:scale-105">
+                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#31551F] text-[12.5px] font-semibold text-white transition-transform duration-300 group-hover:scale-105">
                                   {String(index + 1).padStart(2, "0")}
                                 </span>
 
                                 <span className="min-w-0 flex-1">
-                                  <span className="line-clamp-2 block text-[13.5px] font-medium leading-snug text-[#2F3B2A] transition-colors duration-300 group-hover:text-[#8A5A12]">
+                                  <span className="line-clamp-2 block text-[13.5px] font-medium leading-snug text-[#2F3B2A] transition-colors duration-300 group-hover:text-[#31551F]">
                                     {item.title}
                                   </span>
                                   <span className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-[#5E6B58]">
@@ -1716,7 +1512,7 @@ export default function HomePage() {
                                       size={12}
                                       strokeWidth={1.8}
                                       aria-hidden
-                                      className="text-[#8A5A12]"
+                                      className="text-[#3F6B28]"
                                     />
                                     {item.date}
                                   </span>
@@ -1726,7 +1522,7 @@ export default function HomePage() {
                                   size={18}
                                   strokeWidth={2}
                                   aria-hidden
-                                  className="shrink-0 text-[#A3AE9E] transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#8A5A12]"
+                                  className="shrink-0 text-[#A3AE9E] transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#31551F]"
                                 />
                               </Link>
                             </Reveal>
@@ -1741,7 +1537,7 @@ export default function HomePage() {
                     {announcements.length > ANNOUNCEMENT_LIMIT && (
                       <Link
                         href="/informasi#pengumuman-agenda"
-                        className="group mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#8A5A12] transition-colors duration-300 hover:text-[#8A5A12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
+                        className="group mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
                       >
                         Lihat semua pengumuman
                         <ArrowRight
@@ -1759,13 +1555,8 @@ export default function HomePage() {
               {/* AGENDA KEGIATAN */}
               {showAgendas && (
                 <Reveal delay={80}>
-                  <div className="relative overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-6 pt-7 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-8 md:pt-9">
-                    <TopBar tone={tones.blue} />
-                    <PanelHeader
-                      icon={CalendarDays}
-                      tone={tones.blue}
-                      title="Agenda Kegiatan"
-                    />
+                  <div className="rounded-2xl border border-[#D9E2D3] bg-white p-6 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-8">
+                    <PanelHeader icon={CalendarDays} title="Agenda Kegiatan" />
 
                     {agendas.length > 0 ? (
                       <div>
@@ -1775,16 +1566,16 @@ export default function HomePage() {
                               href={detailHref(item.id)}
                               className="group flex items-center gap-4 border-b border-[#E7EDE3] py-4 last:border-b-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
                             >
-                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E3EDF5] text-[#2F5F8A] transition-colors duration-300 group-hover:bg-[#2F5F8A] group-hover:text-white">
+                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F] transition-colors duration-300 group-hover:bg-[#31551F] group-hover:text-white">
                                 <CalendarDays size={18} strokeWidth={1.8} />
                               </span>
 
                               <span className="min-w-0 flex-1">
-                                <span className="line-clamp-2 block text-[13.5px] font-medium leading-snug text-[#2F3B2A] transition-colors duration-300 group-hover:text-[#2F5F8A]">
+                                <span className="line-clamp-2 block text-[13.5px] font-medium leading-snug text-[#2F3B2A] transition-colors duration-300 group-hover:text-[#31551F]">
                                   {item.title}
                                 </span>
                                 <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] leading-5 text-[#5E6B58]">
-                                  <span className="rounded-md bg-[#E3EDF5] px-2 py-0.5 font-medium text-[#2F5F8A]">
+                                  <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 font-medium text-[#3F6B28]">
                                     {item.date}
                                   </span>
                                   {item.excerpt && (
@@ -1799,7 +1590,7 @@ export default function HomePage() {
                                 size={18}
                                 strokeWidth={2}
                                 aria-hidden
-                                className="shrink-0 text-[#A3AE9E] transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#2F5F8A]"
+                                className="shrink-0 text-[#A3AE9E] transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#31551F]"
                               />
                             </Link>
                           </Reveal>
@@ -1812,7 +1603,7 @@ export default function HomePage() {
                     {agendas.length > AGENDA_LIMIT && (
                       <Link
                         href="/informasi#pengumuman-agenda"
-                        className="group mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#2F5F8A] transition-colors duration-300 hover:text-[#2F5F8A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
+                        className="group mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
                       >
                         Lihat semua agenda
                         <ArrowRight
@@ -1838,11 +1629,9 @@ export default function HomePage() {
           grid: 2 kolom (HP), 4 kolom (>= 768px)
       ===================================================== */}
 
-      <section id="bidang-fokus" className="scroll-mt-24 border-t border-[#D9E2D3] bg-white py-20 md:py-28">
+      <section id="bidang-fokus" className="scroll-mt-24 bg-white py-20 md:py-28">
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle
-            icon={Target}
-            tone={tones.emerald}
             title="Bidang Fokus Riset"
             description="Delapan bidang prioritas penelitian Politeknik Negeri Batam. Pilih salah satu untuk melihat penelitiannya."
           />
@@ -1859,25 +1648,18 @@ export default function HomePage() {
                 >
                   <Link
                     href={`/penelitian#daftar-${area.slug}`}
-                    className={`group relative flex w-full flex-col items-start overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-5 pt-6 transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_20px_44px_rgba(31,42,26,0.12)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] md:p-6 md:pt-7 ${area.tone.hoverBorder}`}
+                    className="group relative flex w-full flex-col items-start overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-5 transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] md:p-6"
                   >
-                    <TopBar tone={area.tone} />
-
-                    <span
-                      className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-all duration-500 group-hover:text-white ${area.tone.soft} ${area.tone.text} ${area.tone.groupHoverSolid}`}
-                    >
+                    <HoverLine />
+                    <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#31551F] to-[#76AA58] text-white transition-all duration-500 group-hover:scale-110">
                       <Icon size={24} strokeWidth={1.6} aria-hidden />
                     </span>
 
-                    <h3
-                      className={`mt-4 text-[14px] font-semibold leading-[1.5] text-[#1F2A1A] transition-colors duration-300 md:text-[14.5px] ${area.tone.groupHoverText}`}
-                    >
+                    <h3 className="mt-4 text-[14px] font-semibold leading-[1.5] text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F] md:text-[14.5px]">
                       {area.title}
                     </h3>
 
-                    <span
-                      className={`mt-auto inline-flex items-center gap-0.5 pt-4 text-[12.5px] font-semibold ${area.tone.text}`}
-                    >
+                    <span className="mt-auto inline-flex items-center gap-0.5 pt-4 text-[12.5px] font-semibold text-[#31551F]">
                       Lihat penelitian
                       <ChevronRight
                         size={14}
@@ -1901,11 +1683,9 @@ export default function HomePage() {
           grid: 1 kolom (HP), 2 kolom (>= 640px), 4 kolom (>= 1024px)
       ===================================================== */}
 
-      <section id="alur" className="scroll-mt-24 border-t border-[#D9E2D3] bg-white py-20 md:py-28">
+      <section id="alur" className="scroll-mt-24 bg-[#EEF5E8] py-20 md:py-28">
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle
-            icon={Route}
-            tone={tones.amber}
             title="Alur Pengajuan"
             description="Empat tahap sederhana dari pengajuan usulan penelitian atau pengabdian sampai pelaporan hasil."
           />
@@ -1916,28 +1696,21 @@ export default function HomePage() {
 
               return (
                 <Reveal key={step.title} delay={index * 100} className="flex">
-                  <article
-                    className={`relative flex w-full flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-6 pt-7 transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_20px_44px_rgba(31,42,26,0.12)] md:p-7 md:pt-8 ${step.tone.hoverBorder}`}
-                  >
-                    <TopBar tone={step.tone} />
-
+                  <article className="group relative flex w-full flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-6 transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)] md:p-7">
+                    <HoverLine />
                     {/* nomor langkah */}
                     <span
                       aria-hidden
-                      className={`absolute right-5 top-5 text-[40px] font-bold leading-none tracking-[-0.04em] opacity-20 ${step.tone.text}`}
+                      className="absolute right-5 top-4 text-[40px] font-bold leading-none tracking-[-0.04em] text-[#E0EDD8]"
                     >
                       {String(index + 1).padStart(2, "0")}
                     </span>
 
-                    <span
-                      className={`relative flex h-12 w-12 items-center justify-center rounded-2xl text-white ${step.tone.solid}`}
-                    >
+                    <span className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#31551F] to-[#76AA58] text-white transition-transform duration-500 group-hover:scale-110">
                       <Icon size={22} strokeWidth={1.7} aria-hidden />
                     </span>
 
-                    <p
-                      className={`mt-5 text-[11.5px] font-semibold uppercase tracking-[0.12em] ${step.tone.text}`}
-                    >
+                    <p className="mt-5 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#8A5A12]">
                       Langkah {index + 1}
                     </p>
 
@@ -1981,11 +1754,9 @@ export default function HomePage() {
           grid otomatis: kolom minimal 280px
       ===================================================== */}
 
-      <section id="panduan" className="scroll-mt-24 border-t border-[#D9E2D3] bg-white py-20 md:py-28">
+      <section id="panduan" className="scroll-mt-24 bg-white py-20 md:py-28">
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle
-            icon={BookOpen}
-            tone={tones.blue}
             title="Panduan & Unduhan"
             description="Dokumen dan tautan yang sering dibutuhkan dosen dan peneliti."
           />
@@ -2006,20 +1777,15 @@ export default function HomePage() {
                     href={doc.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`group relative flex w-full items-start gap-4 overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-5 pt-6 transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_20px_44px_rgba(31,42,26,0.12)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] md:p-6 md:pt-7 ${doc.tone.hoverBorder}`}
+                    className="group relative flex w-full items-start gap-4 overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-5 transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] md:p-6"
                   >
-                    <TopBar tone={doc.tone} />
-
-                    <span
-                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-all duration-500 group-hover:text-white ${doc.tone.soft} ${doc.tone.text} ${doc.tone.groupHoverSolid}`}
-                    >
+                    <HoverLine />
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#31551F] to-[#76AA58] text-white transition-all duration-500 group-hover:scale-110">
                       <Icon size={22} strokeWidth={1.6} aria-hidden />
                     </span>
 
                     <span className="min-w-0 flex-1">
-                      <span
-                        className={`block text-[15.5px] font-semibold leading-snug text-[#1F2A1A] transition-colors duration-300 ${doc.tone.groupHoverText}`}
-                      >
+                      <span className="block text-[15.5px] font-semibold leading-snug text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]">
                         {doc.title}
                       </span>
 
@@ -2027,9 +1793,7 @@ export default function HomePage() {
                         {doc.description}
                       </span>
 
-                      <span
-                        className={`mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold ${doc.tone.text}`}
-                      >
+                      <span className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#31551F]">
                         <Download size={14} strokeWidth={2} aria-hidden />
                         Buka dokumen
                         <span className="sr-only"> (membuka tab baru)</span>
@@ -2049,11 +1813,9 @@ export default function HomePage() {
           6 tautan = 2 baris x 3 kolom di layar lebar
       ===================================================== */}
 
-      <section className="border-t border-[#D9E2D3] bg-white py-20 md:py-28">
+      <section className="bg-[#EEF5E8] py-20 md:py-28">
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle
-            icon={Compass}
-            tone={tones.emerald}
             title="Akses Cepat"
             description="Tautan ke platform penelitian dan publikasi yang sering digunakan sivitas akademika."
           />
@@ -2065,17 +1827,10 @@ export default function HomePage() {
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`group relative flex items-center justify-between gap-4 overflow-hidden rounded-xl border border-[#D9E2D3] bg-white py-4 pl-6 pr-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(31,42,26,0.22)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] ${link.tone.hoverBg} ${link.tone.hoverBorder}`}
+                  className="group flex items-center justify-between gap-4 rounded-xl border border-[#D9E2D3] bg-white px-5 py-4 transition-all duration-300 hover:-translate-y-1 hover:border-[#31551F] hover:bg-[#31551F] hover:shadow-[0_14px_32px_rgba(49,85,31,0.22)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
                 >
-                  <span
-                    aria-hidden
-                    className={`absolute inset-y-0 left-0 w-1.5 ${link.tone.solid}`}
-                  />
-
                   <span>
-                    <span
-                      className={`block text-[14px] font-semibold transition-colors duration-300 group-hover:text-white ${link.tone.text}`}
-                    >
+                    <span className="block text-[14px] font-semibold text-[#1F2A1A] transition-colors duration-300 group-hover:text-white">
                       {link.name}
                     </span>
                     <span className="mt-0.5 block text-[11.5px] text-[#5E6B58] transition-colors duration-300 group-hover:text-white/75">
@@ -2083,9 +1838,7 @@ export default function HomePage() {
                     </span>
                   </span>
 
-                  <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-300 group-hover:bg-white/15 group-hover:text-white ${link.tone.soft} ${link.tone.text}`}
-                  >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EEF4EA] text-[#31551F] transition-all duration-300 group-hover:bg-white/15 group-hover:text-white">
                     <ArrowUpRight
                       size={17}
                       strokeWidth={2}

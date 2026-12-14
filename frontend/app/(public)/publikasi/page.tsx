@@ -55,7 +55,7 @@ const ITEMS_PER_PAGE = 3;
    hijau medium : #3F6B28
    hijau aksen  : #8DC26F
    hijau muda   : #EEF4EA
-   teks muted   : #667360
+   teks muted   : #5E6B58
    garis        : #D9E2D3
    latar lembut : #F6F9F3
 
@@ -378,20 +378,24 @@ function SectionTitle({
   title: string;
   description?: string;
 }) {
+  /* kata terakhir judul emas, sama dengan Beranda */
+  const words = title.split(" ");
+  const last = words.pop();
+
   return (
     <Reveal className="mb-9 md:mb-12">
       {eyebrow && (
-        <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#3F6B28]">
+        <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#8A5A12]">
           {eyebrow}
         </p>
       )}
 
       <h2 className="max-w-[720px] text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
-        {title}
+        {words.join(" ")} <span className="text-[#8A5A12]">{last}</span>
       </h2>
 
       {description && (
-        <p className="mt-3 max-w-[620px] text-[14px] leading-[1.75] text-[#667360]">
+        <p className="mt-3 max-w-[620px] text-[14px] leading-[1.75] text-[#5E6B58]">
           {description}
         </p>
       )}
@@ -445,7 +449,7 @@ function SelectField({
       <ChevronDown
         size={16}
         strokeWidth={1.8}
-        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#667360]"
+        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#5E6B58]"
       />
     </div>
   );
@@ -513,7 +517,7 @@ function Pagination({
             <span
               key={`gap-${index}`}
               aria-hidden
-              className="px-1 text-[12.5px] text-[#667360]"
+              className="px-1 text-[12.5px] text-[#5E6B58]"
             >
               …
             </span>
@@ -654,7 +658,7 @@ function PublicationCard({
         </h4>
 
         {/* INFO SINGKAT: kategori, indeks, tahun */}
-        <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] leading-[1.6] text-[#667360]">
+        <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] leading-[1.6] text-[#5E6B58]">
           <span>{category}</span>
 
           {item.index && (
@@ -728,7 +732,7 @@ function PublicationCard({
 function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="grid gap-1 py-3.5 sm:grid-cols-[190px_1fr] sm:gap-4">
-      <dt className="font-medium text-[#667360]">{label}</dt>
+      <dt className="font-medium text-[#5E6B58]">{label}</dt>
       <dd className="break-words font-medium leading-[1.8] text-[#1F2A1A]">
         {value}
       </dd>
@@ -803,7 +807,7 @@ function PublicationDetail({
                     </span>
                   )}
 
-                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#667360]">
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#5E6B58]">
                     <CalendarDays size={14} strokeWidth={2} aria-hidden />
                     {item.year}
                   </span>
@@ -867,8 +871,8 @@ function PublicationDetail({
         {others.length > 0 && (
           <div className="mt-14 border-t border-[#D9E2D3] pt-10 md:mt-16 md:pt-12">
             <Reveal>
-              <h2 className="text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#31551F] sm:text-[24px]">
-                Publikasi Lainnya
+              <h2 className="text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#1F2A1A] sm:text-[24px]">
+                Publikasi <span className="text-[#8A5A12]">Lainnya</span>
               </h2>
             </Reveal>
 
@@ -884,7 +888,7 @@ function PublicationDetail({
                         <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 text-[11px] font-semibold text-[#3F6B28]">
                           {other.category}
                         </span>
-                        <span className="text-[11.5px] font-medium text-[#667360]">
+                        <span className="text-[11.5px] font-medium text-[#5E6B58]">
                           {other.year}
                         </span>
                       </span>
@@ -1110,10 +1114,10 @@ export default function PublikasiPage() {
       >
         <div className="hero-content relative z-10 mx-auto max-w-[1120px] px-5 pb-16 pt-14 text-center md:px-7 md:pb-24 md:pt-20">
           <div className="mx-auto max-w-[720px]">
-            <h1 className="text-[36px] font-medium leading-[1.15] tracking-[-0.02em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
+            <h1 className="text-[36px] font-semibold uppercase leading-[1.15] tracking-[0.04em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
               {"Publikasi".split(" ").map((word, index) => (
                 <span key={`${word}-${index}`}>
-                  <span className="kata" style={delayStyle(120 + index * 80)}>
+                  <span className="kata text-[#F5C96B]" style={delayStyle(120 + index * 80)}>
                     {word}
                   </span>{" "}
                 </span>
@@ -1138,7 +1142,7 @@ export default function PublikasiPage() {
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle
             eyebrow="Publikasi P3M"
-            title="Publikasi"
+            title="Daftar Publikasi"
             description="Daftar publikasi dan karya ilmiah yang berkaitan dengan penelitian dan pengabdian kepada masyarakat."
           />
 
@@ -1154,7 +1158,7 @@ export default function PublikasiPage() {
                     <Search
                       size={16}
                       strokeWidth={1.8}
-                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#667360]"
+                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#5E6B58]"
                     />
 
                     <input
@@ -1215,7 +1219,7 @@ export default function PublikasiPage() {
 
           {/* ---------- INFO HASIL ---------- */}
           <div className="mt-6 flex items-center justify-between gap-4">
-            <p className="text-[13px] text-[#667360]">
+            <p className="text-[13px] text-[#5E6B58]">
               Menampilkan{" "}
               <span className="font-semibold text-[#1F2A1A]">
                 {totalResults}
@@ -1236,7 +1240,7 @@ export default function PublikasiPage() {
 
           {/* ---------- KELOMPOK PUBLIKASI ---------- */}
           {loading ? (
-            <p className="mt-10 text-center text-[13.5px] text-[#667360]">
+            <p className="mt-10 text-center text-[13.5px] text-[#5E6B58]">
               Memuat data publikasi...
             </p>
           ) : loadError ? (
@@ -1285,7 +1289,7 @@ export default function PublikasiPage() {
                           <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1F2A1A]">
                             {publication.category}
                           </h3>
-                          <p className="mt-0.5 text-[11.5px] text-[#667360]">
+                          <p className="mt-0.5 text-[11.5px] text-[#5E6B58]">
                             {publication.items.length} publikasi
                           </p>
                         </div>
@@ -1348,7 +1352,7 @@ export default function PublikasiPage() {
                   Publikasi tidak ditemukan
                 </p>
 
-                <p className="mx-auto mt-2 max-w-[420px] text-[13.5px] leading-[1.75] text-[#667360]">
+                <p className="mx-auto mt-2 max-w-[420px] text-[13.5px] leading-[1.75] text-[#5E6B58]">
                   {entries.length === 0
                     ? "Belum ada publikasi yang dipublikasikan."
                     : "Tidak ada publikasi yang sesuai dengan jenis, tahun, atau kata kunci yang dipilih."}

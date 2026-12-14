@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Poppins } from "next/font/google";
+import ExportHkiButton from "./ExportHkiButton";
 
 import {
   ChevronDown,
@@ -458,14 +459,17 @@ export default function AdminHkiPage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={openAddModal}
-            className={`${btnPrimary} w-full sm:w-auto`}
-          >
-            <Plus size={16} strokeWidth={2} />
-            Tambah Data HKI
-          </button>
+                    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <ExportHkiButton items={filteredItems} disabled={loading} />
+            <button
+              type="button"
+              onClick={openAddModal}
+              className={`${btnPrimary} w-full sm:w-auto`}
+            >
+              <Plus size={16} strokeWidth={2} />
+              Tambah Data HKI
+            </button>
+          </div>
         </div>
 
         {/* ERROR HALAMAN */}

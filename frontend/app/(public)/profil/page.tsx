@@ -46,8 +46,13 @@ const poppins = Poppins({
    teks muted   : #5E6B58
    garis        : #D9E2D3
 
-   LATAR SEKSI: putih semua (sama dengan Beranda). Pemisah antar
-   seksi memakai garis tipis #D9E2D3, bukan warna latar berbeda.
+   LATAR SEKSI: berselang-seling hijau muda #EEF5E8 dan putih (sama
+   dengan Beranda). Kotak ikon bergradasi #31551F ke #76AA58.
+   ATURAN WARNA TEKS
+   judul        : #1F2A1A di latar terang, putih di latar hijau
+   aksen judul  : #8A5A12 (kata terakhir)
+   label kecil  : #8A5A12 di latar terang, #F5C96B di latar hijau
+   isi          : #5E6B58 di latar terang, putih 90% di latar hijau
 
    SKALA FONT
    hero judul   : 36 / 44 / 52
@@ -315,12 +320,27 @@ function ScrollProgress() {
    KOMPONEN KECIL
 ========================================================= */
 
+/* garis hijau yang menyapu dari kiri saat kartu di-hover (sama dengan
+   Beranda). Induknya harus punya class: group relative overflow-hidden */
+function HoverLine() {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#31551F] to-[#8DC26F] transition-transform duration-500 ease-out group-hover:scale-x-100 motion-reduce:transition-none"
+    />
+  );
+}
+
 /* Judul bagian: rata kiri, huruf kapital (sesuai mockup). */
+/* Kata terakhir judul diberi warna emas tua (senada dengan emas hero). */
 function SectionTitle({ title }: { title: string }) {
+  const words = title.split(" ");
+  const last = words.pop();
+
   return (
     <Reveal className="mb-8 md:mb-12">
       <h2 className="text-[24px] font-bold uppercase leading-[1.2] tracking-[-0.005em] text-[#1F2A1A] sm:text-[28px] md:text-[32px]">
-        {title}
+        {words.join(" ")} <span className="text-[#8A5A12]">{last}</span>
       </h2>
     </Reveal>
   );
@@ -461,10 +481,13 @@ export default function ProfilPage() {
         <div className="hero-content relative z-10 mx-auto max-w-[1120px] px-5 pb-16 pt-14 text-center md:px-7 md:pb-24 md:pt-20">
           <div className="mx-auto max-w-[720px]">
             {/* judul muncul kata demi kata */}
-            <h1 className="text-[36px] font-medium leading-[1.15] tracking-[-0.02em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
+            <h1 className="text-[36px] font-semibold uppercase leading-[1.15] tracking-[0.04em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
               {heroTitle.split(" ").map((word, index) => (
                 <span key={`${word}-${index}`}>
-                  <span className="kata" style={delayStyle(120 + index * 80)}>
+                  <span
+                    className="kata text-[#F5C96B]"
+                    style={delayStyle(120 + index * 80)}
+                  >
                     {word}
                   </span>{" "}
                 </span>
@@ -485,15 +508,16 @@ export default function ProfilPage() {
       {/* =====================================================
           TENTANG P3M
       ===================================================== */}
-      <section id="tentang" className="scroll-mt-20 bg-white py-16 md:py-20">
+      <section id="tentang" className="scroll-mt-20 bg-[#EEF5E8] py-16 md:py-20">
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <Reveal>
-            <p className="text-[13px] font-semibold text-[#3F6B28]">
+            <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#8A5A12]">
               Tentang Kami
             </p>
 
-            <h2 className="mt-2 max-w-[640px] text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#31551F] sm:text-[24px] md:text-[28px]">
-              Pusat Penelitian dan Pengabdian kepada Masyarakat
+            <h2 className="mt-2 max-w-[760px] text-[21px] font-bold uppercase leading-[1.3] tracking-[-0.02em] text-[#1F2A1A] sm:text-[24px] md:text-[28px]">
+              Pusat Penelitian dan Pengabdian{" "}
+              <span className="inline-block text-[#8A5A12]">kepada Masyarakat</span>
             </h2>
           </Reveal>
 
@@ -518,7 +542,7 @@ export default function ProfilPage() {
       ===================================================== */}
       <section
         id="visi-misi"
-        className="scroll-mt-20 border-t border-[#D9E2D3] bg-white py-16 md:py-20"
+        className="scroll-mt-20 bg-white py-16 md:py-20"
       >
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle title="Visi dan Misi" />
@@ -526,10 +550,12 @@ export default function ProfilPage() {
           <div className="grid gap-5 md:grid-cols-2 md:gap-6">
             {/* VISI (hijau pekat) */}
             <Reveal className="h-full">
-              <article className="group h-full min-h-[240px] rounded-2xl bg-[#31551F] p-7 text-white transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_20px_44px_rgba(49,85,31,0.28)] md:p-10">
-                <Eye size={30} strokeWidth={1.6} className="text-[#CFE8BF]" />
+              <article className="group relative h-full min-h-[240px] overflow-hidden rounded-2xl bg-gradient-to-br from-[#31551F] to-[#4C8E32] p-7 text-white transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_20px_44px_rgba(49,85,31,0.28)] md:p-10">
+                <span className="flex h-14 w-14 items-center justify-center rounded-xl border border-white/25 bg-white/15 transition-transform duration-500 group-hover:scale-110">
+                  <Eye size={28} strokeWidth={1.6} aria-hidden />
+                </span>
 
-                <h3 className="mt-4 text-[18px] font-semibold uppercase tracking-[0.04em]">
+                <h3 className="mt-4 text-[18px] font-semibold uppercase tracking-[0.04em] text-white">
                   Visi
                 </h3>
 
@@ -541,19 +567,22 @@ export default function ProfilPage() {
 
             {/* MISI (putih) */}
             <Reveal delay={110} className="h-full">
-              <article className="group h-full min-h-[240px] rounded-2xl border border-[#D9E2D3] bg-white p-7 transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)] md:p-10">
-                <Target size={30} strokeWidth={1.6} className="text-[#31551F]" />
+              <article className="group relative h-full min-h-[240px] overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-7 transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)] md:p-10">
+                <HoverLine />
+                <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-[#31551F] to-[#76AA58] text-white transition-transform duration-500 group-hover:scale-110">
+                  <Target size={28} strokeWidth={1.6} aria-hidden />
+                </span>
 
-                <h3 className="mt-4 text-[18px] font-semibold uppercase tracking-[0.04em] text-[#31551F]">
+                <h3 className="mt-4 text-[18px] font-semibold uppercase tracking-[0.04em] text-[#1F2A1A]">
                   Misi
                 </h3>
 
-                <ol className="mt-3 space-y-2">
+                <ol className="mt-4 space-y-3">
                   {misi.map((item, index) => (
                     <li key={item}>
-                      <div className="flex gap-2 text-[14px] leading-[1.75] text-[#5E6B58]">
-                        <span className="shrink-0 font-semibold text-[#31551F]">
-                          {index + 1}.
+                      <div className="flex gap-3 text-[14px] leading-[1.75] text-[#5E6B58]">
+                        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#31551F] text-[12px] font-semibold text-white">
+                          {index + 1}
                         </span>
                         <span>{item}</span>
                       </div>
@@ -571,14 +600,14 @@ export default function ProfilPage() {
       ===================================================== */}
       <section
         id="struktur-organisasi"
-        className="scroll-mt-20 border-t border-[#D9E2D3] bg-white py-16 md:py-20"
+        className="scroll-mt-20 bg-[#EEF5E8] py-16 md:py-20"
       >
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle title="Struktur Organisasi" />
 
           {organization.length === 0 ? (
             <Reveal>
-              <div className="rounded-2xl border border-dashed border-[#D9E2D3] bg-[#EEF4EA]/50 px-6 py-14 text-center">
+              <div className="rounded-2xl border border-dashed border-[#B9CBB0] bg-white px-6 py-14 text-center">
                 <p className="text-[14px] font-medium text-[#1F2A1A]">
                   {orgLoading
                     ? "Memuat data..."
@@ -609,18 +638,16 @@ export default function ProfilPage() {
                           className="flex h-full w-full items-center justify-center"
                           aria-hidden
                         >
-                          <UserRound
-                            size={56}
-                            strokeWidth={1.5}
-                            className="text-[#31551F]/70 transition-transform duration-500 group-hover:scale-110"
-                          />
+                          <span className="flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-[#31551F] to-[#76AA58] text-white transition-transform duration-500 group-hover:scale-110">
+                            <UserRound size={40} strokeWidth={1.5} />
+                          </span>
                         </div>
                       )}
                     </div>
 
                     {/* JABATAN & NAMA */}
                     <div className="px-4 pb-5 pt-3.5 text-center">
-                      <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#3F6B28]">
+                      <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#8A5A12]">
                         {person.role}
                       </p>
 
@@ -629,8 +656,7 @@ export default function ProfilPage() {
                       </h3>
                     </div>
 
-                    {/* sapuan warna saat hover */}
-                    <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#31551F] to-[#8DC26F] transition-transform duration-500 group-hover:scale-x-100" />
+                    <HoverLine />
                   </article>
                 </Reveal>
               ))}
@@ -644,7 +670,7 @@ export default function ProfilPage() {
       ===================================================== */}
       <section
         id="kontak"
-        className="scroll-mt-20 border-t border-[#D9E2D3] bg-white py-16 md:py-20"
+        className="scroll-mt-20 bg-white py-16 md:py-20"
       >
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle title="Kontak P3M" />
@@ -655,20 +681,22 @@ export default function ProfilPage() {
               {kontak.map((item, index) => {
                 const Icon = item.icon;
                 const cardClass =
-                  "group flex h-full min-h-[88px] items-center gap-4 rounded-2xl bg-[#31551F] px-6 py-5 text-white transition-all duration-300 hover:-translate-y-1 hover:bg-[#3F6B28] hover:shadow-[0_14px_32px_rgba(49,85,31,0.28)]";
+                  "group relative flex h-full min-h-[88px] items-center gap-4 overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)] px-6 py-5";
                 /* email dan telepon bisa diklik (membuka aplikasi email / telepon) */
                 const isi = (
                   <>
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
+                    <HoverLine />
+
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#31551F] to-[#76AA58] text-white transition-transform duration-500 group-hover:scale-110">
                       <Icon size={20} strokeWidth={1.8} aria-hidden />
                     </span>
 
                     <div className="min-w-0">
-                      <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-white">
+                      <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-[#8A5A12]">
                         {item.label}
                       </p>
 
-                      <p className="mt-0.5 break-words text-[13.5px] font-normal leading-[1.6] text-white/90">
+                      <p className="mt-0.5 break-words text-[13.5px] font-normal leading-[1.6] text-[#1F2A1A]">
                         {item.value}
                       </p>
                     </div>

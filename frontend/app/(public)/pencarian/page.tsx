@@ -28,7 +28,10 @@ import {
 /* =========================================================
    FONT + PALET (sama dengan Beranda, Penelitian, Pengabdian)
    hijau utama #31551F, gelap #213B14, medium #3F6B28,
-   aksen #8DC26F, muda #EEF4EA, muted #5E6B58, garis #D9E2D3
+   aksen #8DC26F, muda #EEF4EA, muted #5E6B58, garis #D9E2D3,
+   latar hasil #EEF5E8.
+   Emas: #F5C96B (judul hero, tombol), #8A5A12 (teks di latar
+   terang), #E0A93A (aksen kartu).
 ========================================================= */
 
 const poppins = Poppins({
@@ -194,7 +197,7 @@ function Highlight({ text, keyword }: { text: string; keyword: string }) {
         part.toLowerCase() === keyword.toLowerCase() ? (
           <mark
             key={index}
-            className="rounded-sm bg-[#DDEFD2] px-0.5 text-[#213B14]"
+            className="rounded-sm bg-[#FBE7B5] px-0.5 text-[#213B14]"
           >
             {part}
           </mark>
@@ -301,10 +304,13 @@ function SearchContent() {
         style={{ backgroundImage: HERO_GRADIENT }}
       >
         <div className="hero-content relative z-10 mx-auto max-w-[1120px] px-5 pb-14 pt-14 text-center md:px-7 md:pb-20 md:pt-20">
-          <h1 className="text-[36px] font-medium leading-[1.15] tracking-[-0.02em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
+          <h1 className="text-[36px] font-bold leading-[1.15] tracking-[0.01em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
             {"Hasil Pencarian".split(" ").map((word, index) => (
               <span key={`${word}-${index}`}>
-                <span className="kata" style={delayStyle(120 + index * 80)}>
+                <span
+                  className={`kata ${index === 1 ? "text-[#F5C96B]" : ""}`}
+                  style={delayStyle(120 + index * 80)}
+                >
                   {word}
                 </span>{" "}
               </span>
@@ -337,7 +343,7 @@ function SearchContent() {
             <button
               type="submit"
               disabled={input.trim().length < MIN_CHARS}
-              className="h-10 shrink-0 rounded-full bg-[#31551F] px-5 text-[13px] font-semibold text-white transition-colors duration-300 hover:bg-[#3F6B28] disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-10 shrink-0 rounded-full bg-[#F5C96B] px-5 text-[13px] font-semibold text-[#2B2108] transition-colors duration-300 hover:bg-[#FFD985] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Cari
             </button>
@@ -348,7 +354,7 @@ function SearchContent() {
       {/* =====================================================
           HASIL
       ===================================================== */}
-      <section className="bg-white py-12 md:py-16">
+      <section className="bg-[#EEF5E8] py-12 md:py-16">
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           {!validKeyword ? (
             <Notice
@@ -370,9 +376,9 @@ function SearchContent() {
             <>
               <p className="text-[14px] text-[#5E6B58]">
                 Ditemukan{" "}
-                <span className="font-semibold text-[#1F2A1A]">{data.total}</span>{" "}
+                <span className="font-semibold text-[#8A5A12]">{data.total}</span>{" "}
                 hasil untuk &ldquo;
-                <span className="font-semibold text-[#1F2A1A]">{data.query}</span>
+                <span className="font-semibold text-[#8A5A12]">{data.query}</span>
                 &rdquo;
               </p>
 
@@ -421,8 +427,8 @@ function SearchContent() {
 
                   return (
                     <div key={group.jenis}>
-                      <div className="mb-4 flex items-center gap-3 border-b border-[#D9E2D3] pb-3">
-                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F]">
+                      <div className="mb-4 flex items-center gap-3 border-b border-[#CFDDC6] pb-3">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#31551F] to-[#76AA58] text-white">
                           <Icon size={17} strokeWidth={1.8} aria-hidden />
                         </span>
 
@@ -430,7 +436,7 @@ function SearchContent() {
                           {config.label}
                         </h2>
 
-                        <span className="text-[12.5px] text-[#5E6B58]">
+                        <span className="text-[12.5px] font-medium text-[#8A5A12]">
                           {group.total} hasil
                         </span>
                       </div>
@@ -440,8 +446,13 @@ function SearchContent() {
                           <li key={`${group.jenis}-${item.id}`}>
                             <Link
                               href={config.hrefOf(item.id)}
-                              className="group flex items-center gap-4 rounded-2xl border border-[#D9E2D3] bg-white p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#8DC26F] hover:shadow-[0_14px_32px_rgba(49,85,31,0.10)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
+                              className="group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#E0A93A] hover:shadow-[0_14px_32px_rgba(49,85,31,0.10)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
                             >
+                              <span
+                                aria-hidden
+                                className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#E0A93A] to-[#F5C96B] transition-transform duration-500 group-hover:scale-x-100 motion-reduce:transition-none"
+                              />
+
                               <span className="min-w-0 flex-1">
                                 <span className="line-clamp-2 block text-[14.5px] font-semibold leading-[1.5] text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]">
                                   <Highlight text={item.judul} keyword={data.query} />
@@ -456,7 +467,7 @@ function SearchContent() {
                                     )}
 
                                     {item.tahun && (
-                                      <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 text-[11.5px] font-semibold text-[#3F6B28]">
+                                      <span className="rounded-md bg-[#FBF1D9] px-2 py-0.5 text-[11.5px] font-semibold text-[#8A5A12]">
                                         {item.tahun}
                                       </span>
                                     )}
@@ -480,7 +491,7 @@ function SearchContent() {
                           Menampilkan {group.hasil.length} dari {group.total} hasil.{" "}
                           <Link
                             href={config.listHref}
-                            className="font-semibold text-[#31551F] underline-offset-2 hover:underline"
+                            className="font-semibold text-[#8A5A12] underline-offset-2 hover:underline"
                           >
                             Lihat semua di halaman {config.label}
                           </Link>
@@ -548,7 +559,7 @@ function SearchContent() {
 function Notice({ title, text }: { title: string; text: string }) {
   return (
     <div className="rounded-2xl border border-dashed border-[#B9CBB0] bg-white px-5 py-14 text-center">
-      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF4EA] text-[#31551F]">
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#31551F] to-[#76AA58] text-white">
         <Search size={20} aria-hidden />
       </div>
 

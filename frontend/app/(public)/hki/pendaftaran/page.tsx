@@ -13,9 +13,9 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
+  CalendarDays,
   Copyright,
   Cpu,
-  ExternalLink,
   FileText,
   Lightbulb,
   PenTool,
@@ -409,16 +409,20 @@ function SectionTitle({
   title: string;
   description?: string;
 }) {
+  /* kata terakhir judul emas, sama dengan Beranda */
+  const words = title.split(" ");
+  const last = words.pop();
+
   return (
-    <Reveal className="mb-7 md:mb-9">
+    <Reveal className="mb-8 md:mb-10">
       {eyebrow && (
-        <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#3F6B28]">
+        <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#8A5A12]">
           {eyebrow}
         </p>
       )}
 
-      <h2 className="max-w-[720px] text-[24px] font-bold leading-[1.25] tracking-[-0.02em] text-[#1F2A1A] sm:text-[27px] md:text-[30px]">
-        {title}
+      <h2 className="max-w-[820px] [text-wrap:balance] text-[24px] font-bold leading-[1.25] tracking-[-0.02em] text-[#1F2A1A] sm:text-[27px] md:text-[30px]">
+        {words.join(" ")} <span className="text-[#8A5A12]">{last}</span>
       </h2>
 
       {description && (
@@ -431,35 +435,46 @@ function SectionTitle({
 }
 
 /* =========================================================
-   CARD RINGKAS
-   Ikon kecil di kiri, judul dan teks di kanan.
-   Tinggi card mengikuti card terpanjang di barisnya, jadi atas
-   dan bawah tiap baris selalu sejajar (h-full + min-height).
-   LinkCard = card yang menjadi tautan ke situs luar
-   (dibuka di tab baru).
+   CARD
+   InfoCard : ikon di kiri, judul dan teks di kanan.
+   LinkCard : tautan ke situs luar (tab baru), ikon di atas dan
+              "Buka Tautan" selalu menempel di bawah.
+   Tinggi card mengikuti card terpanjang di barisnya.
 ========================================================= */
 
 const cardClass =
-  "group relative flex h-full min-h-[104px] w-full items-start gap-4 overflow-hidden rounded-xl border border-[#D9E2D3] bg-white p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#8DC26F] hover:shadow-[0_10px_24px_rgba(49,85,31,0.10)] sm:p-5";
+  "group relative flex h-full w-full overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-6 shadow-[0_6px_22px_rgba(31,42,26,0.05)] transition-all duration-500 hover:-translate-y-1 hover:border-[#8DC26F] hover:shadow-[0_18px_40px_rgba(49,85,31,0.14)]";
 
 const iconBoxClass =
-  "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EEF4EA] text-[#31551F] transition-colors duration-300 group-hover:bg-[#31551F] group-hover:text-white";
+  "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#31551F] to-[#76AA58] text-white transition-transform duration-500 group-hover:scale-110";
+
+/* garis yang menyapu dari kiri saat kartu di-hover (sama dengan Beranda) */
+function HoverLine() {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#31551F] to-[#8DC26F] transition-transform duration-500 group-hover:scale-x-100 motion-reduce:transition-none"
+    />
+  );
+}
 
 function InfoCard({ item }: { item: InfoItem }) {
   const Icon = item.icon;
 
   return (
-    <article className={cardClass}>
+    <article className={`${cardClass} items-start gap-4`}>
+      <HoverLine />
+
       <span className={iconBoxClass}>
-        <Icon size={20} strokeWidth={1.7} aria-hidden />
+        <Icon size={22} strokeWidth={1.7} aria-hidden />
       </span>
 
       <div className="min-w-0">
-        <h3 className="text-[14.5px] font-semibold leading-[1.4] text-[#1F2A1A]">
+        <h3 className="text-[15.5px] font-semibold leading-[1.4] text-[#1F2A1A]">
           {item.title}
         </h3>
 
-        <p className="mt-1 text-[13px] leading-[1.65] text-[#5E6B58]">
+        <p className="mt-1.5 text-[13px] leading-[1.7] text-[#5E6B58]">
           {item.description}
         </p>
       </div>
@@ -475,32 +490,32 @@ function LinkCard({ item }: { item: LinkItem }) {
       href={item.href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`${cardClass} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]`}
+      className={`${cardClass} flex-col items-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]`}
     >
+      <HoverLine />
+
       <span className={iconBoxClass}>
-        <Icon size={20} strokeWidth={1.7} aria-hidden />
+        <Icon size={22} strokeWidth={1.7} aria-hidden />
       </span>
 
-      <div className="min-w-0 flex-1">
-        <h3 className="text-[14.5px] font-semibold leading-[1.4] text-[#1F2A1A]">
-          {item.title}
-        </h3>
+      <h3 className="mt-5 text-[15.5px] font-semibold leading-[1.4] text-[#1F2A1A]">
+        {item.title}
+      </h3>
 
-        <p className="mt-1 text-[13px] leading-[1.65] text-[#5E6B58]">
-          {item.description}
-        </p>
+      <p className="mt-1.5 text-[13px] leading-[1.7] text-[#5E6B58]">
+        {item.description}
+      </p>
 
-        <span className="mt-2.5 inline-flex items-center gap-0.5 text-[13px] font-semibold text-[#31551F]">
-          Buka Tautan
-          <ArrowUpRight
-            size={15}
-            strokeWidth={2.2}
-            aria-hidden
-            className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-          />
-          <span className="sr-only"> (membuka tab baru)</span>
-        </span>
-      </div>
+      <span className="mt-auto inline-flex items-center gap-1 pt-5 text-[13px] font-semibold text-[#31551F]">
+        Buka Tautan
+        <ArrowUpRight
+          size={15}
+          strokeWidth={2.2}
+          aria-hidden
+          className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+        />
+        <span className="sr-only"> (membuka tab baru)</span>
+      </span>
     </a>
   );
 }
@@ -510,9 +525,9 @@ function LinkCard({ item }: { item: LinkItem }) {
 ========================================================= */
 
 const thClass =
-  "px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-[0.06em] text-[#3F6B28] sm:px-5";
+  "px-4 py-3.5 text-left text-[12px] font-semibold uppercase tracking-[0.06em] text-white sm:px-5";
 
-const tdClass = "px-4 py-3.5 align-top text-[13.5px] leading-[1.6] sm:px-5";
+const tdClass = "px-4 py-4 align-middle text-[13.5px] leading-[1.6] sm:px-5";
 
 export default function PendaftaranHKIPage() {
   const reduceMotion = usePrefersReducedMotion();
@@ -535,10 +550,10 @@ export default function PendaftaranHKIPage() {
         <div className="hero-content relative z-10 mx-auto max-w-[1120px] px-5 pb-14 pt-12 text-center md:px-7 md:pb-20 md:pt-16">
           <div className="mx-auto max-w-[720px]">
             {/* judul muncul kata demi kata */}
-            <h1 className="text-[36px] font-medium leading-[1.15] tracking-[-0.02em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
+            <h1 className="text-[32px] font-semibold uppercase leading-[1.15] tracking-[0.04em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
               {"Pendaftaran HKI".split(" ").map((word, index) => (
                 <span key={`${word}-${index}`}>
-                  <span className="kata" style={delayStyle(120 + index * 80)}>
+                  <span className="kata text-[#F5C96B]" style={delayStyle(120 + index * 80)}>
                     {word}
                   </span>{" "}
                 </span>
@@ -587,7 +602,7 @@ export default function PendaftaranHKIPage() {
       ===================================================== */}
       <section
         id="jenis-hki"
-        className="scroll-mt-20 border-t border-[#D9E2D3] bg-white py-14 md:py-20"
+        className="scroll-mt-20 bg-[#EEF5E8] py-14 md:py-20"
       >
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle
@@ -621,35 +636,59 @@ export default function PendaftaranHKIPage() {
         <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[#8DC26F]/10 blur-3xl" />
 
         <div className="relative mx-auto max-w-[1120px] px-5 md:px-7">
-          <Reveal className="mx-auto max-w-[560px] text-center">
-            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/10 text-[#CFE8BF]">
-              <ExternalLink size={20} strokeWidth={1.6} aria-hidden />
-            </span>
+          <Reveal className="grid items-center gap-8 md:grid-cols-[1.1fr_1fr] md:gap-12">
+            <div>
+              <h2 className="text-[24px] font-bold leading-[1.25] tracking-[-0.02em] md:text-[30px]">
+                Ajukan HKI melalui{" "}
+                <span className="text-[#F5C96B]">SIMP3M</span>
+              </h2>
 
-            <h2 className="mt-4 text-[22px] font-bold leading-[1.25] tracking-[-0.02em] md:text-[27px]">
-              Ajukan HKI melalui SIMP3M
-            </h2>
+              <p className="mt-3 max-w-[460px] text-[14px] leading-[1.75] text-white/80">
+                Perhatikan tanggal pengajuan karena menentukan bulan
+                pemrosesan.
+              </p>
 
-            <p className="mt-2.5 text-[14px] leading-[1.7] text-white/80">
-              Pengajuan sampai tanggal 15 diproses pada bulan berjalan.
-              Setelahnya diproses pada bulan berikutnya.
-            </p>
+              {/* link eksternal: pakai <a> biasa, bukan next/link */}
+              <a
+                href={simp3mLogin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group mt-6 inline-flex items-center gap-2 rounded-md bg-[#F5C96B] px-6 py-3 text-[13.5px] font-semibold text-[#2B2108] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#FFD985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                Buka SIMP3M
+                <ArrowRight
+                  size={15}
+                  strokeWidth={2}
+                  aria-hidden
+                  className="transition-transform duration-300 group-hover:translate-x-1"
+                />
+                <span className="sr-only"> (membuka tab baru)</span>
+              </a>
+            </div>
 
-            {/* link eksternal: pakai <a> biasa, bukan next/link */}
-            <a
-              href={simp3mLogin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group mt-6 inline-flex items-center gap-2 rounded-md bg-white px-5 py-3 text-[13px] font-semibold text-[#31551F] shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#EEF4EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              Buka SIMP3M
-              <ArrowRight
-                size={15}
-                strokeWidth={1.8}
-                aria-hidden
-                className="transition-transform duration-300 group-hover:translate-x-1"
-              />
-            </a>
+            {/* jadwal pengajuan */}
+            <ul className="grid gap-4 sm:grid-cols-2">
+              {[
+                { when: "Sampai tanggal 15", then: "Diproses pada bulan berjalan." },
+                { when: "Setelah tanggal 15", then: "Diproses pada bulan berikutnya." },
+              ].map((row) => (
+                <li
+                  key={row.when}
+                  className="rounded-2xl border border-white/15 bg-white/10 p-5"
+                >
+                  <CalendarDays
+                    size={22}
+                    strokeWidth={1.7}
+                    aria-hidden
+                    className="text-[#F5C96B]"
+                  />
+                  <p className="mt-3 text-[15px] font-semibold">{row.when}</p>
+                  <p className="mt-1 text-[13px] leading-[1.7] text-white/80">
+                    {row.then}
+                  </p>
+                </li>
+              ))}
+            </ul>
           </Reveal>
         </div>
       </section>
@@ -688,7 +727,36 @@ export default function PendaftaranHKIPage() {
           </Reveal>
 
           <Reveal>
-            <div className="overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white">
+            {/* HP: satu kartu per anggota, tanpa geser samping */}
+            <ul className="space-y-3 md:hidden">
+              {TEAM.map((member) => (
+                <li
+                  key={`${member.role}-${member.name}`}
+                  className="rounded-2xl border border-[#D9E2D3] bg-white p-5 shadow-[0_6px_22px_rgba(31,42,26,0.05)]"
+                >
+                  <p className="text-[12px] font-medium leading-[1.5] text-[#31551F]">
+                    {member.role}
+                  </p>
+                  <p className="mt-1 text-[15px] font-semibold text-[#1F2A1A]">
+                    {member.name}
+                  </p>
+                  {member.departments.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {member.departments.map((department) => (
+                        <span
+                          key={department}
+                          className="rounded-full bg-[#EEF4EA] px-2.5 py-1 text-[11.5px] font-medium leading-none text-[#31551F]"
+                        >
+                          {department}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+
+            <div className="hidden overflow-hidden md:block rounded-2xl border border-[#D9E2D3] bg-white shadow-[0_8px_30px_rgba(31,42,26,0.06)]">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[720px] border-collapse">
                   <caption className="sr-only">
@@ -696,7 +764,7 @@ export default function PendaftaranHKIPage() {
                   </caption>
 
                   <thead>
-                    <tr className="border-b border-[#D9E2D3] bg-[#EEF4EA]">
+                    <tr className="bg-[#31551F]">
                       <th scope="col" className={`${thClass} w-[64px]`}>
                         No
                       </th>
@@ -718,8 +786,10 @@ export default function PendaftaranHKIPage() {
                         key={`${member.role}-${member.name}`}
                         className="border-t border-[#D9E2D3] transition-colors duration-300 first:border-t-0 hover:bg-[#F6F9F3]"
                       >
-                        <td className={`${tdClass} font-semibold text-[#31551F]`}>
-                          {index + 1}
+                        <td className={tdClass}>
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF4EA] text-[12.5px] font-semibold text-[#31551F]">
+                            {index + 1}
+                          </span>
                         </td>
 
                         <td className={`${tdClass} text-[#31551F]`}>
@@ -734,7 +804,16 @@ export default function PendaftaranHKIPage() {
 
                         <td className={`${tdClass} text-[#5E6B58]`}>
                           {member.departments.length > 0 ? (
-                            member.departments.join(", ")
+                            <span className="flex flex-wrap gap-1.5">
+                              {member.departments.map((department) => (
+                                <span
+                                  key={department}
+                                  className="rounded-full bg-[#EEF4EA] px-2.5 py-1 text-[11.5px] font-medium leading-none text-[#31551F]"
+                                >
+                                  {department}
+                                </span>
+                              ))}
+                            </span>
                           ) : (
                             <span aria-label="Tidak ada" className="text-[#A3AE9E]">
                               —
@@ -757,7 +836,7 @@ export default function PendaftaranHKIPage() {
       ===================================================== */}
       <section
         id="informasi-terkait"
-        className="scroll-mt-20 border-t border-[#D9E2D3] bg-white py-14 md:py-20"
+        className="scroll-mt-20 bg-[#EEF5E8] py-14 md:py-20"
       >
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle

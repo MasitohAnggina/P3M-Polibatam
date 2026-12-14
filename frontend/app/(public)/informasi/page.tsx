@@ -53,7 +53,7 @@ const delayStyle = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
    hijau medium : #3F6B28
    hijau aksen  : #8DC26F
    hijau muda   : #EEF4EA
-   teks muted   : #667360
+   teks muted   : #5E6B58
    garis        : #D9E2D3
    latar lembut : #F6F9F3
 ========================================================= */
@@ -444,20 +444,24 @@ function SectionTitle({
   title: string;
   description?: string;
 }) {
+  /* kata terakhir judul emas, sama dengan Beranda */
+  const words = title.split(" ");
+  const last = words.pop();
+
   return (
     <Reveal className="mb-9 md:mb-12">
       {eyebrow && (
-        <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#3F6B28] sm:text-[12px]">
+        <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8A5A12] sm:text-[12px]">
           {eyebrow}
         </p>
       )}
 
       <h2 className="max-w-[720px] text-[24px] font-bold leading-[1.25] tracking-[-0.02em] text-[#1F2A1A] sm:text-[28px] md:text-[32px]">
-        {title}
+        {words.join(" ")} <span className="text-[#8A5A12]">{last}</span>
       </h2>
 
       {description && (
-        <p className="mt-3 max-w-[620px] text-[13px] leading-[1.8] text-[#667360] sm:text-[14px]">
+        <p className="mt-3 max-w-[620px] text-[13px] leading-[1.8] text-[#5E6B58] sm:text-[14px]">
           {description}
         </p>
       )}
@@ -531,7 +535,7 @@ function SelectField({
       <ChevronDown
         size={16}
         strokeWidth={1.8}
-        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#667360]"
+        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#5E6B58]"
       />
     </div>
   );
@@ -597,7 +601,7 @@ const panelLinkClass =
 
 function PanelMessage({ children }: { children: ReactNode }) {
   return (
-    <p className="py-8 text-center text-[13px] leading-[1.8] text-[#667360]">
+    <p className="py-8 text-center text-[13px] leading-[1.8] text-[#5E6B58]">
       {children}
     </p>
   );
@@ -646,7 +650,7 @@ function AnnouncementAgendaSection({
   return (
     <section
       id="pengumuman-agenda"
-      className="scroll-mt-20 bg-[#F6F9F3] py-20 md:py-24"
+      className="scroll-mt-20 bg-[#EEF5E8] py-20 md:py-24"
     >
       <div className="mx-auto max-w-[1120px] px-5 md:px-7">
         <SectionTitle
@@ -675,7 +679,7 @@ function AnnouncementAgendaSection({
 
                       <span className="min-w-0 flex-1">
                         <span className={rowTitleClass}>{item.title}</span>
-                        <span className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-[#667360]">
+                        <span className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-[#5E6B58]">
                           <CalendarDays
                             size={12}
                             strokeWidth={1.8}
@@ -744,7 +748,7 @@ function AnnouncementAgendaSection({
 
                         <span className="min-w-0 flex-1">
                           <span className={rowTitleClass}>{item.title}</span>
-                          <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] leading-5 text-[#667360]">
+                          <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] leading-5 text-[#5E6B58]">
                             <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 font-medium text-[#3F6B28]">
                               {item.date}
                             </span>
@@ -924,12 +928,12 @@ function InformationDetail({
                 {item.category}
               </span>
 
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#667360]">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#5E6B58]">
                 <CalendarDays size={14} strokeWidth={2} aria-hidden />
                 {item.date}
               </span>
 
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#667360]">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#5E6B58]">
                 <User size={14} strokeWidth={2} aria-hidden />
                 {item.author ?? "P3M"}
               </span>
@@ -958,7 +962,7 @@ function InformationDetail({
                             {block.items.map((li, liIndex) => (
                               <li
                                 key={liIndex}
-                                className="flex gap-3 text-[14px] leading-[1.8] text-[#667360]"
+                                className="flex gap-3 text-[14px] leading-[1.8] text-[#5E6B58]"
                               >
                                 <span className="mt-[10px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#31551F]" />
                                 <span className="min-w-0 whitespace-pre-line break-words">
@@ -1057,7 +1061,7 @@ function InformationDetail({
                                         className={`whitespace-pre-line break-words px-4 py-3 ${
                                           colIndex === 0
                                             ? "font-medium text-[#1F2A1A]"
-                                            : "text-[#667360]"
+                                            : "text-[#5E6B58]"
                                         }`}
                                       >
                                         {row[colIndex] ?? ""}
@@ -1078,7 +1082,7 @@ function InformationDetail({
                           {splitParagraphs(block.text).map((text, pIndex) => (
                             <p
                               key={pIndex}
-                              className="whitespace-pre-line break-words text-[14px] leading-[1.9] text-[#667360]"
+                              className="whitespace-pre-line break-words text-[14px] leading-[1.9] text-[#5E6B58]"
                             >
                               {text}
                             </p>
@@ -1088,7 +1092,7 @@ function InformationDetail({
                     })}
                   </div>
                 ) : (
-                  <p className="text-[14px] leading-[1.9] text-[#667360]">
+                  <p className="text-[14px] leading-[1.9] text-[#5E6B58]">
                     Isi lengkap informasi ini sedang disiapkan.
                   </p>
                 )}
@@ -1134,8 +1138,8 @@ function InformationDetail({
           {others.length > 0 && (
             <div className="mt-14 border-t border-[#D9E2D3] pt-10 md:mt-16 md:pt-12">
               <Reveal>
-                <h2 className="text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#31551F] sm:text-[24px]">
-                  Informasi Lainnya
+                <h2 className="text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#1F2A1A] sm:text-[24px]">
+                  Informasi <span className="text-[#8A5A12]">Lainnya</span>
                 </h2>
               </Reveal>
 
@@ -1161,7 +1165,7 @@ function InformationDetail({
                             <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 text-[11px] font-semibold text-[#3F6B28]">
                               {other.category}
                             </span>
-                            <span className="text-[11.5px] font-medium text-[#667360]">
+                            <span className="text-[11.5px] font-medium text-[#5E6B58]">
                               {other.date}
                             </span>
                           </span>
@@ -1385,11 +1389,11 @@ export default function InformasiPage() {
           >
             <div className="hero-content relative z-10 mx-auto max-w-[1120px] px-5 pb-16 pt-14 text-center md:px-7 md:pb-24 md:pt-20">
               <div className="mx-auto max-w-[720px]">
-                <h1 className="text-[36px] font-medium leading-[1.15] tracking-[-0.02em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
+                <h1 className="text-[36px] font-semibold uppercase leading-[1.15] tracking-[0.04em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
                   {"Pengumuman & Berita".split(" ").map((word, index) => (
                     <span key={`${word}-${index}`}>
                       <span
-                        className="kata"
+                        className="kata text-[#F5C96B]"
                         style={delayStyle(120 + index * 80)}
                       >
                         {word}
@@ -1447,7 +1451,7 @@ export default function InformasiPage() {
                         <Search
                           size={16}
                           strokeWidth={1.8}
-                          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#667360]"
+                          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#5E6B58]"
                         />
 
                         <input
@@ -1467,7 +1471,7 @@ export default function InformasiPage() {
               {/* ---------- INFO HASIL + URUTAN ---------- */}
               <Reveal delay={80}>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D9E2D3] bg-[#F6F9F3] px-4 py-3">
-                  <p className="inline-flex items-center gap-2 text-[12px] text-[#667360] sm:text-[13px]">
+                  <p className="inline-flex items-center gap-2 text-[12px] text-[#5E6B58] sm:text-[13px]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#8DC26F]" />
                     Menampilkan{" "}
                     <span className="font-semibold text-[#31551F]">
@@ -1534,7 +1538,7 @@ export default function InformasiPage() {
 
                         {/* ISI */}
                         <div className="flex flex-1 flex-col p-5 md:p-6">
-                          <p className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#667360]">
+                          <p className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#5E6B58]">
                             <CalendarDays
                               size={14}
                               strokeWidth={1.8}
@@ -1584,7 +1588,7 @@ export default function InformasiPage() {
                     </p>
 
                     {emptyDescription && (
-                      <p className="mx-auto mt-2 max-w-[420px] text-[13px] leading-[1.8] text-[#667360] sm:text-[14px]">
+                      <p className="mx-auto mt-2 max-w-[420px] text-[13px] leading-[1.8] text-[#5E6B58] sm:text-[14px]">
                         {emptyDescription}
                       </p>
                     )}

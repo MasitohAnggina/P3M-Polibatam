@@ -759,6 +759,8 @@ function SectionTitle({
   description?: string;
 }) {
   const TitleIcon = icon;
+  const words = title.split(" ");
+  const last = words.pop();
 
   return (
     <Reveal className="mb-8 md:mb-10">
@@ -770,7 +772,7 @@ function SectionTitle({
         </span>
 
         <h2 className="max-w-[640px] text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
-          {title}
+          {words.join(" ")} <span className="text-[#8A5A12]">{last}</span>
         </h2>
       </div>
 
@@ -958,10 +960,10 @@ export default function PenelitianPage() {
           >
             <div className="hero-content relative z-10 mx-auto max-w-[1120px] px-5 pb-16 pt-14 text-center md:px-7 md:pb-24 md:pt-20">
               <div className="mx-auto max-w-[720px]">
-                <h1 className="text-[36px] font-medium leading-[1.15] tracking-[-0.02em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
+                <h1 className="text-[36px] font-semibold uppercase leading-[1.15] tracking-[0.04em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
                   {"Penelitian".split(" ").map((word, index) => (
                     <span key={`${word}-${index}`}>
-                      <span className="kata" style={delayStyle(120 + index * 80)}>
+                      <span className="kata text-[#F5C96B]" style={delayStyle(120 + index * 80)}>
                         {word}
                       </span>{" "}
                     </span>
@@ -994,8 +996,9 @@ export default function PenelitianPage() {
                     <Compass size={26} strokeWidth={1.8} aria-hidden />
                   </span>
 
-                  <h2 className="max-w-[640px] text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#31551F] sm:text-[24px] md:text-[28px]">
-                    Penelitian yang terarah dan berkelanjutan
+                  <h2 className="max-w-[640px] text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#1F2A1A] sm:text-[24px] md:text-[28px]">
+                    Penelitian yang terarah dan{" "}
+                    <span className="text-[#8A5A12]">berkelanjutan</span>
                   </h2>
                 </div>
               </Reveal>
@@ -1076,7 +1079,7 @@ export default function PenelitianPage() {
 
           <section
             id="program-penelitian"
-            className="scroll-mt-20 border-t border-[#D9E2D3] bg-white py-16 md:py-20"
+            className="scroll-mt-20 bg-[#EEF5E8] py-16 md:py-20"
           >
             <div className="mx-auto max-w-[1120px] px-5 md:px-7">
               <SectionTitle
@@ -1198,7 +1201,7 @@ export default function PenelitianPage() {
 
           <section
             id="bidang-fokus"
-            className="scroll-mt-20 border-t border-[#D9E2D3] bg-white py-16 md:py-20"
+            className="scroll-mt-20 bg-white py-16 md:py-20"
           >
             <div className="mx-auto max-w-[1120px] px-5 md:px-7">
               <SectionTitle
@@ -2205,13 +2208,15 @@ function ResearchDetail({
         {others.length > 0 && (
           <div className="mt-14 border-t border-[#D9E2D3] pt-10 md:mt-16 md:pt-12">
             <Reveal>
-              <h2 className="flex items-center gap-3 text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#31551F] sm:text-[24px]">
+              <h2 className="flex items-center gap-3 text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#1F2A1A] sm:text-[24px]">
                 <span
                   className={`flex h-10 w-10 items-center justify-center rounded-xl ${tones.amber.soft} ${tones.amber.text}`}
                 >
                   <Sparkles size={20} strokeWidth={1.9} aria-hidden />
                 </span>
-                Penelitian Lainnya
+                <span>
+                  Penelitian <span className="text-[#8A5A12]">Lainnya</span>
+                </span>
               </h2>
             </Reveal>
 

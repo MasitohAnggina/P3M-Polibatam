@@ -30,7 +30,7 @@ import {
    Font, warna, dan animasi sama dengan halaman lain.
    teks utama #1F2A1A | hijau #31551F | hijau gelap #213B14
    hijau medium #3F6B28 | aksen #8DC26F | hijau muda #EEF4EA
-   muted #667360 | garis #D9E2D3 | latar lembut #F6F9F3
+   muted #5E6B58 | garis #D9E2D3 | latar lembut #F6F9F3
 ========================================================= */
 
 const poppins = Poppins({
@@ -315,20 +315,24 @@ function SectionTitle({
   title: string;
   description?: string;
 }) {
+  /* kata terakhir judul emas, sama dengan Beranda */
+  const words = title.split(" ");
+  const last = words.pop();
+
   return (
     <Reveal className="mb-12 md:mb-16">
       {eyebrow && (
-        <p className="mb-4 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#3F6B28]">
+        <p className="mb-4 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#8A5A12]">
           {eyebrow}
         </p>
       )}
 
       <h2 className="max-w-[720px] text-[26px] font-bold leading-[1.25] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
-        {title}
+        {words.join(" ")} <span className="text-[#8A5A12]">{last}</span>
       </h2>
 
       {description && (
-        <p className="mt-4 max-w-[620px] text-[14px] leading-[1.85] text-[#667360]">
+        <p className="mt-4 max-w-[620px] text-[14px] leading-[1.85] text-[#5E6B58]">
           {description}
         </p>
       )}
@@ -387,7 +391,7 @@ function SelectField({
         size={16}
         strokeWidth={1.8}
         aria-hidden
-        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#667360]"
+        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#5E6B58]"
       />
     </div>
   );
@@ -416,7 +420,7 @@ function EmptyState({
         </p>
 
         {description && (
-          <p className="mx-auto mt-3 max-w-[420px] text-[13.5px] leading-[1.85] text-[#667360]">
+          <p className="mx-auto mt-3 max-w-[420px] text-[13.5px] leading-[1.85] text-[#5E6B58]">
             {description}
           </p>
         )}
@@ -473,7 +477,7 @@ function DocumentCard({ item }: { item: DocumentItem }) {
 
       {/* BARIS ATAS: tanggal, format, unduh */}
       <div className="flex items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] font-medium text-[#667360]">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] font-medium text-[#5E6B58]">
           <span className="inline-flex items-center gap-2">
             <CalendarDays
               size={13}
@@ -648,10 +652,10 @@ export default function DokumenPanduanPage() {
       >
         <div className="hero-content relative z-10 mx-auto max-w-[1120px] px-5 pb-16 pt-14 text-center md:px-7 md:pb-24 md:pt-20">
           <div className="mx-auto max-w-[720px]">
-            <h1 className="text-[36px] font-medium leading-[1.15] tracking-[-0.02em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
+            <h1 className="text-[36px] font-semibold uppercase leading-[1.15] tracking-[0.04em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
               {"Dokumen & Panduan".split(" ").map((word, index) => (
                 <span key={`${word}-${index}`}>
-                  <span className="kata" style={delayStyle(120 + index * 80)}>
+                  <span className="kata text-[#F5C96B]" style={delayStyle(120 + index * 80)}>
                     {word}
                   </span>{" "}
                 </span>
@@ -692,7 +696,7 @@ export default function DokumenPanduanPage() {
                       size={16}
                       strokeWidth={1.8}
                       aria-hidden
-                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#667360]"
+                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#5E6B58]"
                     />
 
                     <input
@@ -753,7 +757,7 @@ export default function DokumenPanduanPage() {
 
           {/* ---------- INFO HASIL ---------- */}
           <div className="mt-10 flex items-center justify-between gap-4">
-            <p aria-live="polite" className="text-[13px] text-[#667360]">
+            <p aria-live="polite" className="text-[13px] text-[#5E6B58]">
               Menampilkan{" "}
               <span className="font-semibold text-[#1F2A1A]">
                 {filtered.length}

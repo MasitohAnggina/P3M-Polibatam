@@ -3,6 +3,7 @@
 import type { ChangeEvent, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Poppins } from "next/font/google";
+import ExportPublikasiButton from "./ExportPublikasiButton";
 
 import {
   BookOpen,
@@ -668,10 +669,13 @@ export default function PublikasiPage() {
             </p>
           </div>
 
-          <button type="button" onClick={openAddModal} className={`${btnPrimary} w-full sm:w-auto`}>
-            <Plus size={16} strokeWidth={2} />
-            Tambah Publikasi
-          </button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+  <ExportPublikasiButton items={filteredPublications} disabled={loading} />
+  <button type="button" onClick={openAddModal} className={`${btnPrimary} w-full sm:w-auto`}>
+    <Plus size={16} strokeWidth={2} />
+    Tambah Publikasi
+  </button>
+</div>
         </div>
 
         {/* =====================================================

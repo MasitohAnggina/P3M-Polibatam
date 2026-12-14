@@ -60,6 +60,9 @@ const delayStyle = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
    hijau muda   : #EEF4EA
    teks muted   : #667360
    garis        : #D9E2D3
+   latar sage   : #EEF5E8
+   emas         : #F5C96B (judul hero, tombol utama di blok hijau)
+   emas tua     : #8A5A12 (teks di latar terang)
 ========================================================= */
 
 /* =========================================================
@@ -334,16 +337,19 @@ function SectionTitle({
   title: string;
   description?: string;
 }) {
+  const words = title.split(" ");
+  const last = words.pop();
+
   return (
     <Reveal className="mb-9 md:mb-12">
       {eyebrow && (
-        <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#3F6B28]">
+        <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#8A5A12]">
           {eyebrow}
         </p>
       )}
 
       <h2 className="max-w-[720px] text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
-        {title}
+        {words.join(" ")} <span className="text-[#8A5A12]">{last}</span>
       </h2>
 
       {description && (
@@ -615,7 +621,7 @@ function YearTable({
             </colgroup>
 
             <thead>
-              <tr className="bg-[#EEF4EA] text-[13px] font-semibold text-[#31551F]">
+              <tr className="bg-[#31551F] text-[13px] font-semibold text-white">
                 <th scope="col" className="px-5 py-4">
                   No
                 </th>
@@ -784,7 +790,7 @@ function HKIDetail({
           <div className="mt-14 border-t border-[#D9E2D3] pt-10 md:mt-16 md:pt-12">
             <Reveal>
               <h2 className="text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#31551F] sm:text-[24px]">
-                HKI Lainnya
+                HKI <span className="text-[#8A5A12]">Lainnya</span>
               </h2>
             </Reveal>
 
@@ -794,8 +800,14 @@ function HKIDetail({
                   <Reveal delay={index * 90} className="h-full">
                     <a
                       href={detailHref(other)}
-                      className="group flex h-full flex-col rounded-2xl border border-[#D9E2D3] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#8DC26F] hover:shadow-[0_14px_32px_rgba(49,85,31,0.10)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
+                      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#E0A93A] hover:shadow-[0_14px_32px_rgba(49,85,31,0.10)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
                     >
+                      {/* garis emas menyapu saat hover */}
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#E0A93A] to-[#F5C96B] transition-transform duration-500 group-hover:scale-x-100 motion-reduce:transition-none"
+                      />
+
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 text-[11px] font-semibold text-[#3F6B28]">
                           {other.type}
@@ -1008,11 +1020,11 @@ export default function HKIPage() {
             <div className="hero-content relative z-10 mx-auto max-w-[1120px] px-5 pb-16 pt-14 text-center md:px-7 md:pb-24 md:pt-20">
               <div className="mx-auto max-w-[720px]">
                 {/* judul muncul kata demi kata */}
-                <h1 className="text-[36px] font-medium leading-[1.15] tracking-[-0.02em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
+                <h1 className="text-[36px] font-bold leading-[1.15] tracking-[0.02em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
                   {"HKI".split(" ").map((word, index) => (
                     <span key={`${word}-${index}`}>
                       <span
-                        className="kata"
+                        className="kata text-[#F5C96B]"
                         style={delayStyle(120 + index * 80)}
                       >
                         {word}
@@ -1178,7 +1190,7 @@ export default function HKIPage() {
           {/* =====================================================
               AJAKAN PENDAFTARAN
           ===================================================== */}
-          <section className="bg-white pb-16 pt-2 md:pb-20 md:pt-4">
+          <section className="bg-[#EEF5E8] py-12 md:py-14">
             <div className="mx-auto max-w-[1120px] px-5 md:px-7">
               <Reveal>
                 <div
@@ -1208,7 +1220,7 @@ export default function HKIPage() {
                         href={simp3mLogin}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group inline-flex items-center gap-2 rounded-md bg-white px-4 py-2.5 text-[12.5px] font-semibold text-[#31551F] shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#EEF4EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        className="group inline-flex items-center gap-2 rounded-md bg-[#F5C96B] px-4 py-2.5 text-[12.5px] font-semibold text-[#2B2108] shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#FFD985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                       >
                         Buka SIMP3M
                         <ArrowRight

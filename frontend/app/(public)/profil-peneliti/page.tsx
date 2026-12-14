@@ -37,6 +37,9 @@ const poppins = Poppins({
   display: "swap",
 });
 
+/* Warna: hijau #31551F, latar daftar #EEF5E8.
+   Emas: #F5C96B (judul hero), #8A5A12 (teks di latar terang),
+   #E0A93A (aksen kartu). */
 const HERO_GRADIENT = [
   "linear-gradient(180deg, rgba(10,28,5,0.35) 0%, rgba(10,28,5,0) 45%)",
   "linear-gradient(135deg,#1B4010 0%,#2F5F1F 38%,#4C8E32 72%,#78B35A 100%)",
@@ -240,11 +243,23 @@ function Avatar({ name, photo }: { name: string; photo: string }) {
   );
 }
 
-function GroupTitle({ title, note }: { title: string; note?: string }) {
+function GroupTitle({
+  title,
+  note,
+  accentWords = 1,
+}: {
+  title: string;
+  note?: string;
+  /** jumlah kata terakhir judul yang berwarna emas */
+  accentWords?: number;
+}) {
+  const words = title.split(" ");
+  const accent = words.splice(-accentWords).join(" ");
+
   return (
-    <div className="mb-4 flex flex-col gap-1 border-b border-[#D9E2D3] pb-3 lg:flex-row lg:items-end lg:justify-between lg:gap-4">
+    <div className="mb-4 flex flex-col gap-1 border-b border-[#CFDDC6] pb-3 lg:flex-row lg:items-end lg:justify-between lg:gap-4">
       <h3 className="text-[18px] font-semibold leading-[1.35] text-[#31551F] md:text-[21px]">
-        {title}
+        {words.join(" ")} <span className="text-[#8A5A12]">{accent}</span>
       </h3>
       {note && <p className="text-[12px] text-[#667360]">{note}</p>}
     </div>
@@ -269,9 +284,9 @@ function Notice({
       role={loading ? "status" : undefined}
       className="rounded-2xl border border-[#D9E2D3] bg-white px-6 py-14 text-center"
     >
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F]">
+      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-[#31551F] to-[#76AA58] text-white">
         {loading ? (
-          <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#31551F]/25 border-t-[#31551F] motion-reduce:animate-none" />
+          <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/30 border-t-white motion-reduce:animate-none" />
         ) : (
           <Search size={26} strokeWidth={1.6} />
         )}
@@ -357,11 +372,12 @@ function Pagination({
   );
 }
 
-/* Foto menempel di kiri. rank hanya dibacakan pembaca layar. */
+/* Foto menempel di kiri, SINTA dan tombol profil di kanan
+   (di HP pindah ke bawah nama). rank hanya dibacakan pembaca layar. */
 function ResearcherCard({ researcher, rank }: { researcher: Researcher; rank?: number }) {
   const hasLink = researcher.profileUrl !== "";
   const baseClass =
-    "flex h-full min-h-[132px] overflow-hidden rounded-lg border border-[#D9E2D3] bg-white transition-shadow duration-300 sm:min-h-[144px]";
+    "group relative flex h-full min-h-[132px] overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white transition-all duration-300";
 
   const content = (
     <>
@@ -370,28 +386,34 @@ function ResearcherCard({ researcher, rank }: { researcher: Researcher; rank?: n
         <Avatar key={researcher.photo} name={researcher.name} photo={researcher.photo} />
       </span>
 
-      <span className="flex min-w-0 flex-1 flex-col p-3.5 sm:p-4">
+      <span className="flex min-w-0 flex-1 flex-col justify-center gap-3 p-4 md:flex-row md:items-center md:justify-between md:gap-6 md:px-6">
         {rank !== undefined && <span className="sr-only">Peringkat {rank}. </span>}
 
-        <span className="block break-words text-[14px] font-semibold leading-[1.45]">
-          {researcher.name}
-          {hasLink && (
-            <ExternalLink
-              size={14}
-              aria-hidden
-              className="ml-1.5 inline-block align-[-1px] text-[#31551F]"
-            />
-          )}
+        <span className="block min-w-0">
+          <span className="block break-words text-[14px] font-semibold leading-[1.45] transition-colors duration-300 group-hover:text-[#31551F] md:text-[15.5px]">
+            {researcher.name}
+          </span>
+          <span className="mt-1 block text-[12px] leading-[1.6] text-[#667360] md:text-[13px]">
+            {researcher.prodi}
+          </span>
         </span>
 
-        <span className="mt-1.5 block text-[12px] leading-[1.6] text-[#667360]">
-          {researcher.prodi}
-        </span>
-
-        {researcher.sintaId && (
-          <span className="mt-auto flex items-center gap-2 pt-3 text-[12px] font-semibold text-[#31551F]">
-            <Hash size={14} aria-hidden className="text-[#8A948E]" />
-            ID SINTA: {researcher.sintaId}
+        {(researcher.sintaId || hasLink) && (
+          <span className="flex shrink-0 items-center gap-3">
+            {researcher.sintaId && (
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#FBF1D9] px-3 py-1.5 text-[12px] font-semibold tabular-nums text-[#8A5A12]">
+                <Hash size={13} aria-hidden />
+                ID SINTA: {researcher.sintaId}
+              </span>
+            )}
+            {hasLink && (
+              <span
+                aria-hidden
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D9E2D3] text-[#31551F] transition-colors duration-300 group-hover:border-[#31551F] group-hover:bg-[#31551F] group-hover:text-white"
+              >
+                <ExternalLink size={15} />
+              </span>
+            )}
           </span>
         )}
       </span>
@@ -405,8 +427,12 @@ function ResearcherCard({ researcher, rank }: { researcher: Researcher; rank?: n
       href={researcher.profileUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className={`${baseClass} hover:shadow-[0_10px_28px_rgba(49,85,31,0.16)] ${FOCUS}`}
+      className={`${baseClass} hover:border-[#E0A93A] hover:shadow-[0_14px_32px_rgba(49,85,31,0.12)] ${FOCUS}`}
     >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#E0A93A] to-[#F5C96B] transition-transform duration-500 group-hover:scale-x-100 motion-reduce:transition-none"
+      />
       {content}
       <span className="sr-only"> (buka profil di tab baru)</span>
     </a>
@@ -522,10 +548,13 @@ export default function ProfilPenelitiPage() {
       >
         <div className="hero-content relative z-10 mx-auto max-w-[1120px] px-5 pb-16 pt-14 text-center md:px-7 md:pb-24 md:pt-20">
           <div className="mx-auto max-w-[720px]">
-            <h1 className="text-[36px] font-medium leading-[1.15] tracking-[-0.02em] sm:text-[44px] md:text-[52px]">
+            <h1 className="text-[36px] font-bold leading-[1.15] tracking-[0.01em] sm:text-[44px] md:text-[52px]">
               {["Profil", "Peneliti"].map((word, index) => (
                 <span key={word}>
-                  <span className="kata" style={delayStyle(120 + index * 80)}>
+                  <span
+                    className={`kata ${index === 1 ? "text-[#F5C96B]" : ""}`}
+                    style={delayStyle(120 + index * 80)}
+                  >
                     {word}
                   </span>{" "}
                 </span>
@@ -542,14 +571,14 @@ export default function ProfilPenelitiPage() {
         </div>
       </section>
 
-      <section id="daftar-peneliti" className="scroll-mt-24 bg-white py-16 md:py-20">
+      <section id="daftar-peneliti" className="scroll-mt-24 bg-[#EEF5E8] py-14 md:py-20">
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <Reveal className="mb-9 md:mb-12">
-            <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#3F6B28]">
+            <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#8A5A12]">
               Peneliti
             </p>
             <h2 className="text-[26px] font-bold leading-[1.2] tracking-[-0.02em] sm:text-[30px] md:text-[34px]">
-              Dosen Peneliti Politeknik Negeri Batam
+              Dosen Peneliti <span className="text-[#8A5A12]">Politeknik Negeri Batam</span>
             </h2>
             <p className="mt-3 max-w-[620px] text-[14px] leading-[1.75] text-[#667360]">
               Cari peneliti berdasarkan nama atau program studi. Pilih peneliti untuk membuka
@@ -558,7 +587,7 @@ export default function ProfilPenelitiPage() {
           </Reveal>
 
           <Reveal>
-            <div className="rounded-2xl border border-[#D9E2D3] bg-white p-4 md:p-5">
+            <div className="rounded-2xl border border-[#D9E2D3] bg-white p-4 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-5">
               <label
                 htmlFor="filter-cari"
                 className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#31551F]"
@@ -568,6 +597,7 @@ export default function ProfilPenelitiPage() {
               <div className="relative">
                 <Search
                   size={16}
+                  aria-hidden
                   className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#667360]"
                 />
                 <input
@@ -579,32 +609,32 @@ export default function ProfilPenelitiPage() {
                     setPage(1);
                   }}
                   placeholder="Cari nama atau program studi..."
-                  className="h-10 w-full rounded-xl border border-[#D9E2D3] bg-white pl-11 pr-4 text-[13.5px] outline-none placeholder:text-[#A3AE9E] hover:border-[#8DC26F] focus:border-[#31551F] focus:ring-2 focus:ring-[#EEF4EA]"
+                  className="h-11 w-full rounded-xl border border-[#D9E2D3] bg-[#F6F9F3] pl-11 pr-4 text-[13.5px] outline-none placeholder:text-[#8A9684] hover:border-[#8DC26F] focus:border-[#31551F] focus:bg-white focus:ring-2 focus:ring-[#EEF4EA]"
                 />
               </div>
+
+              {!loading && !loadError && (
+                <div className="mt-3 flex items-center justify-between gap-4">
+                  <p className="text-[13px] text-[#667360]" aria-live="polite">
+                    Menampilkan{" "}
+                    <span className="font-semibold text-[#8A5A12]">{results.length}</span> peneliti
+                  </p>
+                  {search.trim() !== "" && (
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      className={`inline-flex items-center gap-1.5 rounded text-[12.5px] font-semibold text-[#8A5A12] ${FOCUS}`}
+                    >
+                      <RotateCcw size={14} aria-hidden />
+                      Reset Pencarian
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </Reveal>
 
-          {!loading && !loadError && (
-            <div className="mt-6 flex items-center justify-between gap-4">
-              <p className="text-[13px] text-[#667360]" aria-live="polite">
-                Menampilkan{" "}
-                <span className="font-semibold text-[#1F2A1A]">{results.length}</span> peneliti
-              </p>
-              {search.trim() !== "" && (
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#31551F]"
-                >
-                  <RotateCcw size={14} aria-hidden />
-                  Reset Pencarian
-                </button>
-              )}
-            </div>
-          )}
-
-          <div id="daftar-hasil" className="mt-5 scroll-mt-24">
+          <div id="daftar-hasil" className="mt-8 scroll-mt-24">
             {loading ? (
               <Notice loading title="Memuat data peneliti..." />
             ) : loadError ? (
@@ -630,7 +660,11 @@ export default function ProfilPenelitiPage() {
               <div className="space-y-12">
                 {featured.length > 0 && currentPage === 1 && (
                   <div>
-                    <GroupTitle title={FEATURED_TITLE} note={FEATURED_NOTE} />
+                    <GroupTitle
+                      title={FEATURED_TITLE}
+                      note={FEATURED_NOTE}
+                      accentWords={3}
+                    />
                     <ResearcherGrid items={featured} ranks={ranks} />
                   </div>
                 )}
