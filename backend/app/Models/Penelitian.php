@@ -28,7 +28,7 @@ class Penelitian extends Model
         // dari Excel
         'jumlah_dosen',
         'jumlah_mahasiswa',
-        'coe',
+        'cox',
         'dana',
         'prodi',
         'mitra',

@@ -616,36 +616,20 @@ function AnnouncementAgendaSection({
   loading: boolean;
   loadError: string;
 }) {
-  /* tombol "Lihat semua" membuka sisa item langsung di panel */
-  const [showAllAnnouncements, setShowAllAnnouncements] = useState(false);
-  const [showAllAgendas, setShowAllAgendas] = useState(false);
+  /* tombol "Lihat semua" membuka sisa item langsung di kartu */
+  const [showAll, setShowAll] = useState(false);
 
-  /* terbaru di atas */
-  const newestFirst = (a: Information, b: Information) =>
-    parseDate(b.dateValue) - parseDate(a.dateValue);
+  /* pengumuman dan agenda digabung, terbaru di atas */
+  const items = entries
+    .filter(
+      (item) =>
+        item.category === ANNOUNCEMENT_CATEGORY ||
+        item.category === AGENDA_CATEGORY
+    )
+    .sort((a, b) => parseDate(b.dateValue) - parseDate(a.dateValue));
 
-  const announcements = entries
-    .filter((item) => item.category === ANNOUNCEMENT_CATEGORY)
-    .sort(newestFirst);
-
-  const agendas = entries
-    .filter((item) => item.category === AGENDA_CATEGORY)
-    .sort(newestFirst);
-
-  const visibleAnnouncements = showAllAnnouncements
-    ? announcements
-    : announcements.slice(0, ANNOUNCEMENT_LIMIT);
-
-  const visibleAgendas = showAllAgendas
-    ? agendas
-    : agendas.slice(0, AGENDA_LIMIT);
-
-  const emptyText = (name: string) =>
-    loading
-      ? "Memuat..."
-      : loadError
-        ? loadError
-        : `Belum ada ${name}.`;
+  const limit = ANNOUNCEMENT_LIMIT + AGENDA_LIMIT;
+  const visibleItems = showAll ? items : items.slice(0, limit);
 
   return (
     <section
@@ -659,34 +643,33 @@ function AnnouncementAgendaSection({
           description="Pengumuman resmi dan agenda kegiatan terbaru dari P3M Politeknik Negeri Batam."
         />
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* PENGUMUMAN */}
-          <Reveal className="h-full">
-            <div className={panelClass}>
-              <PanelHeader icon={Megaphone} title="Pengumuman" />
+        <Reveal>
+          <div className={panelClass}>
+            <PanelHeader icon={Megaphone} title="Terbaru" />
 
-              {announcements.length > 0 ? (
-                <div>
-                  {visibleAnnouncements.map((item, index) => (
+            {items.length > 0 ? (
+              <div>
+                {visibleItems.map((item) => {
+                  const isAgenda = item.category === AGENDA_CATEGORY;
+                  const Icon = isAgenda ? CalendarDays : Megaphone;
+
+                  return (
                     <a
                       key={getId(item)}
                       href={getDetailHash(item)}
                       className={rowClass}
                     >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#31551F] text-[12.5px] font-semibold text-white transition-transform duration-300 group-hover:scale-105">
-                        {String(index + 1).padStart(2, "0")}
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F] transition-colors duration-300 group-hover:bg-[#31551F] group-hover:text-white">
+                        <Icon size={18} strokeWidth={1.8} aria-hidden />
                       </span>
 
                       <span className="min-w-0 flex-1">
                         <span className={rowTitleClass}>{item.title}</span>
-                        <span className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-[#5E6B58]">
-                          <CalendarDays
-                            size={12}
-                            strokeWidth={1.8}
-                            aria-hidden
-                            className="text-[#3F6B28]"
-                          />
-                          {item.date}
+                        <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] leading-5 text-[#5E6B58]">
+                          <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 font-medium text-[#3F6B28]">
+                            {item.category}
+                          </span>
+                          <span>{item.date}</span>
                         </span>
                       </span>
 
@@ -697,104 +680,37 @@ function AnnouncementAgendaSection({
                         className={rowChevronClass}
                       />
                     </a>
-                  ))}
-                </div>
-              ) : (
-                <PanelMessage>{emptyText("pengumuman")}</PanelMessage>
-              )}
+                  );
+                })}
+              </div>
+            ) : (
+              <PanelMessage>
+                {loading
+                  ? "Memuat..."
+                  : loadError || "Belum ada pengumuman atau agenda."}
+              </PanelMessage>
+            )}
 
-              {announcements.length > ANNOUNCEMENT_LIMIT && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllAnnouncements((current) => !current)}
-                  aria-expanded={showAllAnnouncements}
-                  className={panelLinkClass}
-                >
-                  {showAllAnnouncements
-                    ? "Tampilkan lebih sedikit"
-                    : "Lihat semua pengumuman"}
-                  <ChevronDown
-                    size={15}
-                    strokeWidth={2}
-                    aria-hidden
-                    className={`transition-transform duration-300 ${
-                      showAllAnnouncements ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-              )}
-            </div>
-          </Reveal>
-
-          {/* AGENDA KEGIATAN */}
-          <Reveal delay={80} className="h-full">
-            <div className={panelClass}>
-              <PanelHeader icon={CalendarDays} title="Agenda Kegiatan" />
-
-              {agendas.length > 0 ? (
-                <div>
-                  {visibleAgendas.map((item) => {
-                    const excerpt = makeExcerpt(item.content);
-
-                    return (
-                      <a
-                        key={getId(item)}
-                        href={getDetailHash(item)}
-                        className={rowClass}
-                      >
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F] transition-colors duration-300 group-hover:bg-[#31551F] group-hover:text-white">
-                          <CalendarDays size={18} strokeWidth={1.8} />
-                        </span>
-
-                        <span className="min-w-0 flex-1">
-                          <span className={rowTitleClass}>{item.title}</span>
-                          <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] leading-5 text-[#5E6B58]">
-                            <span className="rounded-md bg-[#EEF4EA] px-2 py-0.5 font-medium text-[#3F6B28]">
-                              {item.date}
-                            </span>
-                            {excerpt && (
-                              <span className="line-clamp-1">{excerpt}</span>
-                            )}
-                          </span>
-                        </span>
-
-                        <ChevronRight
-                          size={18}
-                          strokeWidth={2}
-                          aria-hidden
-                          className={rowChevronClass}
-                        />
-                      </a>
-                    );
-                  })}
-                </div>
-              ) : (
-                <PanelMessage>{emptyText("agenda")}</PanelMessage>
-              )}
-
-              {agendas.length > AGENDA_LIMIT && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllAgendas((current) => !current)}
-                  aria-expanded={showAllAgendas}
-                  className={panelLinkClass}
-                >
-                  {showAllAgendas
-                    ? "Tampilkan lebih sedikit"
-                    : "Lihat semua agenda"}
-                  <ChevronDown
-                    size={15}
-                    strokeWidth={2}
-                    aria-hidden
-                    className={`transition-transform duration-300 ${
-                      showAllAgendas ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-              )}
-            </div>
-          </Reveal>
-        </div>
+            {items.length > limit && (
+              <button
+                type="button"
+                onClick={() => setShowAll((current) => !current)}
+                aria-expanded={showAll}
+                className={panelLinkClass}
+              >
+                {showAll ? "Tampilkan lebih sedikit" : "Lihat semua"}
+                <ChevronDown
+                  size={15}
+                  strokeWidth={2}
+                  aria-hidden
+                  className={`transition-transform duration-300 ${
+                    showAll ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+            )}
+          </div>
+        </Reveal>
       </div>
     </section>
   );

@@ -21,7 +21,7 @@ class PenelitianExcelImporter
     /* Urutan kolom di template */
     public const HEADERS = [
         'No', 'Tahun', 'Jenis Hibah', 'Skema', 'Nama Peneliti', 'Judul', 'Judul PBL',
-        'Jumlah Dosen', 'Jumlah Mahasiswa', 'CoE', 'Dana', 'Bidang Fokus', 'Prodi',
+        'Jumlah Dosen', 'Jumlah Mahasiswa', 'CoX', 'Dana', 'Bidang Fokus', 'Prodi',
         'Mitra', 'KKT', 'SDGs', 'Lokasi', 'Jumlah KI', 'Jenis KI',
     ];
 
@@ -35,7 +35,7 @@ class PenelitianExcelImporter
         'peneliti' => 'ketua', 'ketua' => 'ketua', 'ketuapengusul' => 'ketua',
         'judul' => 'judul', 'judulpenelitian' => 'judul', 'judulpbl' => 'judul_pbl',
         'jumlahdosen' => 'jumlah_dosen', 'jumlahmahasiswa' => 'jumlah_mahasiswa',
-        'coe' => 'coe', 'dana' => 'dana', 'bidangfokus' => 'bidang', 'bidang' => 'bidang',
+        'cox' => 'cox', 'dana' => 'dana', 'bidangfokus' => 'bidang', 'bidang' => 'bidang',
         'prodi' => 'prodi', 'programstudi' => 'prodi', 'mitra' => 'mitra', 'kkt' => 'kkt',
         'sdgs' => 'sdgs', 'lokasi' => 'lokasi', 'lokasikegiatan' => 'lokasi',
         'jumlahki' => 'jumlah_ki', 'jeniski' => 'jenis_ki',
@@ -56,7 +56,7 @@ class PenelitianExcelImporter
         '/judul|topik/' => 'judul',
         '/tahun|thn|tapelaksanaan/' => 'tahun',
         '/dana|anggaran|biaya|nilaihibah/' => 'dana',
-        '/coe|centerofexcellence/' => 'coe',
+        '/cox|centerofexcellence/' => 'cox',
         '/mitra|kerjasama|industri/' => 'mitra',
         '/kkt|tkt|tingkatkesiapan/' => 'kkt',
         '/sdg/' => 'sdgs',
@@ -248,7 +248,7 @@ class PenelitianExcelImporter
                 'judul_pbl'        => $this->opsional($mentah['judul_pbl'] ?? null, 500, 'Judul PBL', $warn),
                 'jumlah_dosen'     => $this->angka($mentah['jumlah_dosen'] ?? null, 'Jumlah Dosen', $warn),
                 'jumlah_mahasiswa' => $this->angka($mentah['jumlah_mahasiswa'] ?? null, 'Jumlah Mahasiswa', $warn),
-                'coe'              => $this->opsional($mentah['coe'] ?? null, 255, 'CoE', $warn),
+                'cox'              => $this->opsional($mentah['cox'] ?? null, 255, 'CoX', $warn),
                 'dana'             => $this->angka($mentah['dana'] ?? null, 'Dana', $warn),
                 'prodi'            => $this->opsional($mentah['prodi'] ?? null, 255, 'Prodi', $warn),
                 'mitra'            => $this->opsional($mentah['mitra'] ?? null, 500, 'Mitra', $warn),
@@ -451,23 +451,30 @@ class PenelitianExcelImporter
     }
 
     private function angka(mixed $nilai, string $label, array &$warn): ?int
-    {
-        if ($nilai === null || $this->teks($nilai) === '') return null;
+{
+    if ($nilai === null || $this->teks($nilai) === '') return null;
 
-        if (is_int($nilai) || is_float($nilai)) {
-            return max(0, (int) round((float) $nilai));
-        }
-
-        $digit = preg_replace('/\D/', '', (string) $nilai) ?? '';
-
-        if ($digit === '') {
-            $warn[] = "{$label} bukan angka, dikosongkan.";
-
-            return null;
-        }
-
-        return (int) $digit;
+    if (is_int($nilai) || is_float($nilai)) {
+        return max(0, (int) round((float) $nilai));
     }
+
+    // sisakan angka, titik, dan koma ("Rp", spasi, dll. dibuang)
+    $teks = preg_replace('/[^\d.,]/', '', (string) $nilai) ?? '';
+    $teks = trim($teks, '.,');
+
+    // buang desimal di belakang, mis. ",00" atau ".00"
+    $teks = preg_replace('/[.,]\d{1,2}$/', '', $teks) ?? '';
+
+    $digit = preg_replace('/\D/', '', $teks) ?? '';
+
+    if ($digit === '') {
+        $warn[] = "{$label} bukan angka, dikosongkan.";
+
+        return null;
+    }
+
+    return (int) $digit;
+}
 
     private function kelompokDariJenis(string $nilai): ?string
     {

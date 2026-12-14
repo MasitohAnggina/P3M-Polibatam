@@ -129,13 +129,13 @@ type ApiMember = {
    Polibatam University Berdampak. Sudah diringkas supaya mudah
    dibaca. Perlu diverifikasi ke pimpinan P3M sebelum rilis. */
 const visi =
-  "Menjadi pusat penelitian dan pengabdian kepada masyarakat vokasi yang unggul, inovatif, dan berdampak nyata bagi masyarakat, industri, dan pembangunan berkelanjutan.";
+  "Menjadi pusat penelitian dan pengabdian kepada masyarakat yang bermutu, adaptif, inovatif, dan bermitra erat dengan industri dan masyarakat.";
 
 const misi = [
   "Menyusun peta jalan penelitian dan pengabdian yang selaras dengan Renstra Polibatam.",
-  "Mengoordinasikan penelitian dan pengabdian bagi dosen dan mahasiswa, termasuk informasi pendanaan.",
-  "Mengelola publikasi ilmiah dan pelindungan kekayaan intelektual.",
-  "Memperluas kolaborasi dengan industri, pemerintah, dan masyarakat.",
+  "Mengoordinasikan, memantau, dan mengevaluasi kegiatan penelitian dan pengabdian dosen dan mahasiswa, termasuk informasi pendanaannya.",
+  "Menyebarluaskan dan memublikasikan hasil penelitian dan pengabdian, serta mendorong pelindungan kekayaan intelektual.",
+  "Memperluas kerja sama dengan industri, pemerintah, dan masyarakat.",
 ];
 
 /* Bentuk data kontak dari API (GET /api/kontak) */
@@ -523,15 +523,11 @@ export default function ProfilPage() {
 
           <Reveal delay={100} className="mt-5">
             <p className="text-justify text-[14px] leading-[1.75] text-[#5E6B58]">
-              P3M adalah unsur pembantu pimpinan Politeknik Negeri Batam yang
-              mengoordinasikan penelitian, pengabdian kepada masyarakat,
-              publikasi ilmiah, dan inovasi.
+              P3M adalah unsur pembantu pimpinan Politeknik Negeri Batam yang menyelenggarakan dan mengoordinasikan kegiatan penelitian serta pengabdian kepada masyarakat bagi dosen dan mahasiswa, dan bertanggung jawab langsung kepada Direktur.
             </p>
 
             <p className="mt-3 text-justify text-[14px] leading-[1.75] text-[#5E6B58]">
-              Melalui P3M, dosen dan mahasiswa dapat mengajukan penelitian
-              dan pengabdian, mempublikasikan karya ilmiah, serta
-              mendaftarkan hak kekayaan intelektual (HKI).
+              P3M juga mengidentifikasi dan menyosialisasikan sumber pendanaan, menginisiasi kerja sama di bidang penelitian dan pengabdian, serta menyediakan informasi publikasi ilmiah dan hak kekayaan intelektual (HKI).
             </p>
           </Reveal>
         </div>

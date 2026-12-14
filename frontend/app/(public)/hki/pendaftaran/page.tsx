@@ -583,7 +583,7 @@ export default function PendaftaranHKIPage() {
           <SectionTitle
             eyebrow="Tentang HKI"
             title="Apa itu Hak Kekayaan Intelektual?"
-            description="Hak hukum atas karya hasil pemikiran, agar pencipta atau penemunya dapat menikmati manfaatnya. Di Indonesia, HKI terbagi dua kelompok."
+            description="Hak hukum atas karya hasil pemikiran, agar pencipta atau penemunya dapat menikmati manfaatnya. HKI secara umum terbagi dua kelompok."
           />
 
           <div className="kartu-grid kartu-grid--dua">

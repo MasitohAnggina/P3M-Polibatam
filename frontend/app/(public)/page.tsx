@@ -375,19 +375,19 @@ const steps: { title: string; description: string; icon: LucideIcon }[] = [
   {
     title: "Seleksi dan Review",
     description:
-      "Proposal dinilai oleh reviewer. Hasil seleksi diumumkan lewat halaman Pengumuman.",
+      "Proposal diperiksa secara administrasi dan substansi oleh reviewer. Hasilnya diumumkan lewat halaman Pengumuman.",
     icon: Search,
   },
   {
-    title: "Pelaksanaan dan Pendanaan",
+    title: "Kontrak dan Pelaksanaan",
     description:
-      "Usulan yang lolos menerima pendanaan dan mulai dilaksanakan sesuai jadwal.",
+      "Pengusul yang lolos melengkapi revisi proposal dan RAB, menandatangani kontrak, lalu melaksanakan kegiatan sesuai jadwal.",
     icon: WalletCards,
   },
   {
-    title: "Laporan dan Luaran",
+    title: "Monev, Laporan, dan Luaran",
     description:
-      "Kirim laporan kemajuan dan akhir, serta luaran seperti publikasi atau HKI.",
+      "Kirim laporan kemajuan, ikuti monev, serahkan laporan akhir beserta luaran sesuai skema, lalu ikuti seminar hasil.",
     icon: FileText,
   },
 ];
@@ -403,6 +403,7 @@ const documents: {
   description: string;
   href: string;
   icon: LucideIcon;
+  isWebsite?: boolean;
 }[] = [
   {
     title: "Rencana Strategis Penelitian",
@@ -417,12 +418,13 @@ const documents: {
     href: "https://polbat-my.sharepoint.com/:b:/g/personal/p3m_polibatam_ac_id/IQAI9PcvgLjgQriZuVKH8eW8AX72_cv1jt0xpUUQW5m2tKc?e=pSyo2v",
     icon: BookOpen,
   },
-  {
+    {
     title: "SIMP3M",
     description:
       "Sistem informasi P3M untuk mengajukan usulan dan mengelola kegiatan.",
     href: SIMP3M_URL,
     icon: ArrowUpRight,
+    isWebsite: true,
   },
 ];
 
@@ -1794,10 +1796,14 @@ export default function HomePage() {
                       </span>
 
                       <span className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#31551F]">
-                        <Download size={14} strokeWidth={2} aria-hidden />
-                        Buka dokumen
-                        <span className="sr-only"> (membuka tab baru)</span>
-                      </span>
+  {doc.isWebsite ? (
+    <ArrowUpRight size={14} strokeWidth={2} aria-hidden />
+  ) : (
+    <Download size={14} strokeWidth={2} aria-hidden />
+  )}
+  {doc.isWebsite ? "Buka website" : "Buka dokumen"}
+  <span className="sr-only"> (membuka tab baru)</span>
+</span>
                     </span>
                   </a>
                 </Reveal>

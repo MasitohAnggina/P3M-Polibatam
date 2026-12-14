@@ -2510,7 +2510,7 @@ export default function InfografisPage() {
           >
             <div className="hero-content relative z-10 mx-auto max-w-[1120px] px-5 pb-16 pt-14 text-center md:px-7 md:pb-24 md:pt-20">
               <div className="mx-auto max-w-[720px]">
-                <h1 className="text-[36px] font-bold leading-[1.15] tracking-[0.01em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
+                <h1 className="text-[36px] font-semibold uppercase leading-[1.15] tracking-[0.04em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
                   <span className="kata text-[#F5C96B]" style={delayStyle(120)}>
                     Infografis
                   </span>{" "}

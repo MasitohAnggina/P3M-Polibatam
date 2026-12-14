@@ -370,7 +370,7 @@ type CommunityService = {
   dana: number | null;
   jumlahDosen: number | null;
   jumlahMahasiswa: number | null;
-  coe: string;
+  cox: string;
   kkt: string;
   sdgs: string;
   lokasi: string;
@@ -399,7 +399,7 @@ type ApiCommunityService = {
   dana: number | null;
   jumlah_dosen: number | null;
   jumlah_mahasiswa: number | null;
-  coe: string | null;
+  cox: string | null;
   kkt: string | null;
   sdgs: string | null;
   lokasi: string | null;
@@ -460,7 +460,7 @@ function fromApi(item: ApiCommunityService): CommunityService {
     dana: item.dana ?? null,
     jumlahDosen: item.jumlah_dosen ?? null,
     jumlahMahasiswa: item.jumlah_mahasiswa ?? null,
-    coe: item.coe ?? "",
+    cox: item.cox ?? "",
     kkt: item.kkt ?? "",
     sdgs: item.sdgs ?? "",
     lokasi: item.lokasi ?? "",
@@ -1151,56 +1151,37 @@ export default function PengabdianPage() {
                 </div>
               </Reveal>
 
-              {/* Teks dipecah jadi 4 paragraf pendek supaya rapi. Lebar
+              {/* Teks dipecah jadi 3 paragraf pendek supaya rapi. Lebar
                   teks penuh sehingga sejajar dengan kartu dokumen di
                   bawahnya, rata kanan-kiri (text-justify). Jarak antar
                   paragraf 16px. */}
               <div className="mt-5 space-y-4 text-justify text-[14px] leading-[1.75] text-[#5E6B58]">
                 <Reveal delay={100}>
                   <p>
-                    Visi dari Politeknik Negeri Batam (Polibatam) adalah
-                    “Menjadi politeknik generasi baru yang bermutu, unggul,
-                    adaptif, inovatif dan bermitra erat dengan industri dan
-                    masyarakat untuk mendukung Indonesia Maju dan Sejahtera
-                    2045”.
+                    Politeknik Negeri Batam (Polibatam) memiliki visi menjadi
+                    politeknik generasi baru yang bermutu, adaptif, inovatif,
+                    dan bermitra erat dengan industri dan masyarakat untuk
+                    mendukung Indonesia Maju dan Sejahtera 2045.
                   </p>
                 </Reveal>
 
                 <Reveal delay={150}>
                   <p>
-                    Guna mendukung Visi tersebut, Politeknik Negeri Batam
-                    berusaha untuk mengintegrasikan kegiatan Tridarma yaitu
-                    pengajaran, penelitian dan pengabdian kepada masyarakat.
-                    Oleh karena itu, untuk mewujudkan visi Polibatam tersebut
-                    maka Pusat Penelitian dan Pengabdian Kepada Masyarakat
-                    (Pusat P2M), menyusun Rencana Strategis (Renstra)
-                    Pengabdian Kepada Masyarakat (PPM) sebagai pedoman dalam
-                    pengembangan arah kegiatan pengabdian kepada masyarakat.
+                    Untuk mendukung visi tersebut, Polibatam mengintegrasikan
+                    Tridarma Perguruan Tinggi, yaitu pendidikan, penelitian,
+                    dan pengabdian kepada masyarakat. Pusat Penelitian dan
+                    Pengabdian kepada Masyarakat menyusun Rencana Strategis
+                    Pengabdian kepada Masyarakat (Renstra PPM) sebagai pedoman
+                    arah kegiatan pengabdian.
                   </p>
                 </Reveal>
 
                 <Reveal delay={200}>
                   <p>
-                    Renstra PPM Polibatam disusun berdasarkan Peraturan Menteri
-                    Pendidikan dan Kebudayaan nomor 3 tahun 2020 tentang
-                    Standar Nasional Pendidikan Tinggi khususnya Bab IV Standar
-                    Nasional Pengabdian Kepada Masyarakat.
-                  </p>
-                </Reveal>
-
-                <Reveal delay={250}>
-                  <p>
-                    Ruang lingkup Standar Nasional Pengabdian kepada Masyarakat
-                    terdiri atas: Standar hasil pengabdian kepada masyarakat;
-                    Standar isi pengabdian kepada masyarakat; Standar proses
-                    pengabdian kepada masyarakat; Standar penilaian pengabdian
-                    kepada masyarakat; Standar pelaksana pengabdian kepada
-                    masyarakat; Standar sarana dan prasarana pengabdian kepada
-                    masyarakat; Standar pengelolaan pengabdian kepada
-                    masyarakat; dan Standar pendanaan dan pembiayaan
-                    pengabdian kepada masyarakat. Ke delapan standar PPM ini
-                    akan menjadi acuan utama dalam perencanaan, pelaksanaan,
-                    dan evaluasi hasil PPM Polibatam.
+                    Pelaksanaan pengabdian mengacu pada Standar Nasional
+                    Pendidikan Tinggi yang berlaku, yang mencakup standar
+                    luaran, standar proses, dan standar masukan pengabdian
+                    kepada masyarakat.
                   </p>
                 </Reveal>
               </div>
@@ -2299,8 +2280,8 @@ function ServiceDetail({
                       />
                     )}
 
-                    {service.coe && (
-                      <InfoRow label="CoE yang Terlibat" value={service.coe} />
+                    {service.cox && (
+                      <InfoRow label="CoX yang Terlibat" value={service.cox} />
                     )}
 
                     {service.kkt && <InfoRow label="KKT" value={service.kkt} />}

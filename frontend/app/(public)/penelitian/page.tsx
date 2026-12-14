@@ -437,7 +437,7 @@ type Research = {
   judulPbl: string;
   jumlahDosen: number | null;
   jumlahMahasiswa: number | null;
-  coe: string;
+  cox: string;
   dana: number | null;
   prodi: string;
   mitra: string;
@@ -466,7 +466,7 @@ type ApiResearch = {
   video_url: string | null;
   jumlah_dosen: number | null;
   jumlah_mahasiswa: number | null;
-  coe: string | null;
+  cox: string | null;
   dana: number | null;
   prodi: string | null;
   mitra: string | null;
@@ -520,7 +520,7 @@ function fromApi(item: ApiResearch): Research {
     judulPbl: item.judul_pbl ?? "",
     jumlahDosen: item.jumlah_dosen ?? null,
     jumlahMahasiswa: item.jumlah_mahasiswa ?? null,
-    coe: item.coe ?? "",
+    cox: item.cox ?? "",
     dana: item.dana ?? null,
     prodi: item.prodi ?? "",
     mitra: item.mitra ?? "",
@@ -1003,52 +1003,25 @@ export default function PenelitianPage() {
                 </div>
               </Reveal>
 
-              {/* Teks Renstra dipecah jadi 4 paragraf pendek supaya rapi. */}
+              {/* Teks Renstra dipecah jadi 2 paragraf pendek supaya rapi. */}
               <div className="mt-5 space-y-4 text-justify text-[14px] leading-[1.75] text-[#5E6B58]">
                 <Reveal delay={100}>
                   <p>
-                    Rencana Strategis Penelitian (Renstra Penelitian) Institusi
-                    merupakan arahan kebijakan dan pengambilan keputusan dalam
-                    pengelolaan penelitian institusi dalam jangka waktu
-                    tertentu (5 tahun).
+                    Rencana Strategis (Renstra) Penelitian adalah arah kebijakan
+                    dan dasar pengambilan keputusan dalam pengelolaan penelitian
+                    institusi selama lima tahun.
                   </p>
                 </Reveal>
 
                 <Reveal delay={150}>
                   <p>
-                    Sebagai salah satu lembaga pendidikan vokasi yang menjadi
-                    garda terdepan dalam pengembangan keilmuan dan pengabdian
-                    masyarakat, Renstra Penelitian Politeknik Negeri Batam
-                    (Renstra Penelitian Politeknik Negeri Batam) diharapkan dapat
-                    berkontribusi tidak hanya kepada masyarakat tapi juga
-                    negara dan bangsa Indonesia maupun dunia.
-                  </p>
-                </Reveal>
-
-                <Reveal delay={200}>
-                  <p>
-                    Salah satu bentuk sumbangsih tersebut adalah dengan
-                    melakukan kegiatan riset yang hasilnya dapat diabdikan
-                    kepada peningkatan secara produktif kesejahteraan dan
-                    kemanusiaan masyarakat dan bangsa Indonesia pada umumnya.
-                  </p>
-                </Reveal>
-
-                <Reveal delay={250}>
-                  <p>
-                    Berlatar belakang pada keperluan penyelesaian masalah
-                    kemanusiaan, perlu dibuat sebuah langkah strategis yang
-                    cerdas dan dinamis bagi kegiatan riset di Politeknik Negeri
-                    Batam. Strategi yang dipilih adalah penentuan sebuah
-                    program strategis riset yang dilandaskan pada kepakaran
-                    yang dimiliki periset Politeknik Negeri Batam. Program
-                    strategis riset yang diunggulkan adalah di mana Politeknik
-                    Negeri Batam memang unggul (proses bottom up melalui
-                    identifikasi kompetensi riil dari track record seorang
-                    periset) dan mampu bersaing baik di skala nasional maupun
-                    internasional, dengan cara yang cerdas memilih program
-                    strategis (jenis riset yang diunggulkan) yang khas
-                    pendidikan vokasi.
+                    Sebagai lembaga pendidikan vokasi, Politeknik Negeri Batam
+                    berupaya menghasilkan riset yang bermanfaat bagi
+                    kesejahteraan masyarakat, bangsa, dan kemanusiaan. Untuk
+                    itu, program riset unggulan ditetapkan berdasarkan
+                    kompetensi nyata dan rekam jejak para peneliti
+                    (<em>bottom-up</em>), berciri khas vokasi, serta mampu
+                    bersaing di tingkat nasional dan internasional.
                   </p>
                 </Reveal>
               </div>
@@ -2102,8 +2075,8 @@ function ResearchDetail({
                       />
                     )}
 
-                    {research.coe && (
-                      <InfoRow label="CoE yang Terlibat" value={research.coe} />
+                    {research.cox && (
+                      <InfoRow label="CoX yang Terlibat" value={research.cox} />
                     )}
 
                     {research.kkt && <InfoRow label="KKT" value={research.kkt} />}
