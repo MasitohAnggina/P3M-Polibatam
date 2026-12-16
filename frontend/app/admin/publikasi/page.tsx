@@ -3,18 +3,20 @@
 import type { ChangeEvent, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Poppins } from "next/font/google";
-import ExportPublikasiButton from "./ExportPublikasiButton";
+import ImportExcelModal from "./ImportExcelModal";
 
 import {
   BookOpen,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Download,
   Eye,
+  FileSpreadsheet,
   FileUp,
   Info,
+  Loader2,
   Pencil,
-  Plus,
   Search,
   Trash2,
   X,
@@ -134,7 +136,7 @@ type FormState = {
   href: string;
 };
 
-type ModalType = "add" | "edit" | "detail" | "delete" | null;
+type ModalType = "edit" | "detail" | "delete" | null;
 
 /* =========================================================
    OPTIONS
@@ -159,8 +161,8 @@ const publicationCategories = [
    "Kategori e-book referensi, 109 halaman, ISBN: 9786235971308" */
 const BOOK_CATEGORY = "E-Book";
 
-/* E-Book tidak punya Penerbit / nama jurnal di form. Kolom source_name wajib
-   terisi di database, jadi untuk E-Book selalu dipakai nilai ini. */
+/* Kolom source_name wajib terisi di database. Kalau E-Book tidak punya
+   penerbit, dipakai nilai bawaan ini (sama dengan importer Excel). */
 const DEFAULT_BOOK_SOURCE = "E-Book";
 const bookCategoryOptions = ["E-Book Referensi", "E-Book Ajar"];
 const bookFields: (keyof FormState)[] = [
@@ -212,8 +214,9 @@ function parseBookDetail(detail: string | null) {
 const categoryFilters = [ALL_CATEGORIES, ...publicationCategories];
 
 const currentYear = new Date().getFullYear();
-const formYearOptions = Array.from({ length: 16 }, (_, i) =>
-  String(currentYear - i)
+/* sama dengan validasi server: 1990 sampai tahun depan */
+const formYearOptions = Array.from({ length: currentYear + 2 - 1990 }, (_, i) =>
+  String(currentYear + 1 - i)
 );
 
 const PAGE_SIZE = 8;
@@ -330,6 +333,10 @@ export default function PublikasiPage() {
   const [coverName, setCoverName] = useState("");
   const [coverError, setCoverError] = useState("");
   const [removeCover, setRemoveCover] = useState(false);
+
+  const [importOpen, setImportOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
 
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -459,25 +466,29 @@ export default function PublikasiPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [modal, saving]);
 
-  const openAddModal = () => {
-    setSelectedPublication(null);
-    resetFormState();
-    setModal("add");
-  };
-
   const openEditModal = (publication: Publication) => {
     resetFormState();
     setSelectedPublication(publication);
+    /* rincian e-book yang formatnya bebas (mis. dari Excel) tidak diurai,
+       supaya tidak hilang saat disimpan */
+    const detail = publication.source_detail ?? "";
+    const parsed = parseBookDetail(detail);
+    const parsable = composeBookDetail(parsed) === detail;
+
     setForm({
       title: publication.title,
       category: publication.category,
       year: String(publication.year),
       authors: publication.authors,
       source_name:
-        publication.category === BOOK_CATEGORY ? "" : publication.source_name,
-      source_detail: publication.source_detail ?? "",
+        publication.source_name === DEFAULT_BOOK_SOURCE
+          ? ""
+          : publication.source_name,
+      source_detail: detail,
       indeks: publication.indeks ?? "",
-      ...parseBookDetail(publication.source_detail),
+      ...(parsable
+        ? parsed
+        : { book_category: "", pages: "", isbn: "", eisbn: "" }),
       description: publication.description ?? "",
       href: publication.href ?? "",
     });
@@ -551,19 +562,20 @@ export default function PublikasiPage() {
 
     /* E-Book: field e-book digabung ke source_detail */
     const composed = isBook ? composeBookDetail(form) : "";
+    const detail = composed || form.source_detail.trim();
 
     (Object.keys(form) as (keyof FormState)[]).forEach((key) => {
       /* field e-book tidak dikirim sendiri-sendiri */
       if (bookFields.includes(key)) return;
 
       if (key === "source_detail") {
-        body.append(key, isBook ? composed : form.source_detail.trim());
+        body.append(key, detail);
         return;
       }
 
       /* E-Book tanpa penerbit: pakai nilai bawaan agar tidak ditolak server */
       if (key === "source_name") {
-        body.append(key, isBook ? DEFAULT_BOOK_SOURCE : form.source_name.trim());
+        body.append(key, form.source_name.trim() || DEFAULT_BOOK_SOURCE);
         return;
       }
 
@@ -577,14 +589,6 @@ export default function PublikasiPage() {
     setFormError("");
 
     try {
-      if (modal === "add") {
-        const result = await request<{ data: Publication }>("/admin/publikasi", {
-          method: "POST",
-          body,
-        });
-        setPublications((current) => [result.data, ...current]);
-      }
-
       if (modal === "edit" && selectedPublication) {
         /* PUT dengan multipart harus lewat method spoofing */
         body.append("_method", "PUT");
@@ -607,6 +611,47 @@ export default function PublikasiPage() {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  /* =========================================================
+     EKSPOR (pakai fetch + blob karena endpoint butuh token)
+  ========================================================= */
+
+  const handleExport = async () => {
+    if (exporting) return;
+
+    setExporting(true);
+    setExportError("");
+
+    try {
+      const token = getToken();
+
+      /* kirim filter yang sedang aktif */
+      const params = new URLSearchParams();
+      if (search.trim()) params.set("search", search.trim());
+      if (selectedYear !== ALL_YEARS) params.set("year", selectedYear);
+      if (selectedCategory !== ALL_CATEGORIES) params.set("category", selectedCategory);
+
+      const res = await fetch(`${API_URL}/admin/publikasi/export?${params}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+
+      if (!res.ok) throw new Error(`Gagal mengunduh data (kode ${res.status}).`);
+
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = `data-publikasi-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setExportError(
+        error instanceof Error ? error.message : "Gagal mengunduh data publikasi."
+      );
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -670,13 +715,40 @@ export default function PublikasiPage() {
           </div>
 
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-  <ExportPublikasiButton items={filteredPublications} disabled={loading} />
-  <button type="button" onClick={openAddModal} className={`${btnPrimary} w-full sm:w-auto`}>
-    <Plus size={16} strokeWidth={2} />
-    Tambah Publikasi
-  </button>
-</div>
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={exporting || loading || filteredPublications.length === 0}
+              className={`${btnGhost} gap-2 disabled:opacity-40 w-full sm:w-auto`}
+            >
+              {exporting ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <Download size={16} strokeWidth={1.8} />
+              )}
+              {exporting
+                ? "Mengunduh..."
+                : filteredPublications.length !== publications.length
+                  ? `Ekspor Excel (${filteredPublications.length})`
+                  : "Ekspor Excel"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className={`${btnPrimary} w-full sm:w-auto`}
+            >
+              <FileSpreadsheet size={16} strokeWidth={1.8} />
+              Impor Excel
+            </button>
+          </div>
         </div>
+
+        {exportError && (
+          <p role="alert" className="mb-4 rounded-2xl bg-[#FFF1F1] px-4 py-3 text-[13px] text-[#B91C1C]">
+            {exportError}
+          </p>
+        )}
 
         {/* =====================================================
             SUMMARY PILLS
@@ -860,7 +932,7 @@ export default function PublikasiPage() {
 
                               <p className="mt-1 text-[12px] text-[#8A948E]">
                                 {publications.length === 0
-                                  ? 'Klik "Tambah Publikasi" untuk menambahkan data pertama.'
+                                  ? "Klik Impor Excel untuk menambahkan data."
                                   : "Coba ubah kata pencarian atau filter."}
                               </p>
                             </>
@@ -947,19 +1019,30 @@ export default function PublikasiPage() {
       </div>
 
       {/* =====================================================
-          ADD / EDIT MODAL
+          EDIT MODAL (+ IMPOR EXCEL)
       ===================================================== */}
 
-      {(modal === "add" || modal === "edit") && (
+      {importOpen && (
+        <ImportExcelModal
+          endpoint={`${API_URL}/admin/publikasi`}
+          getHeaders={(): Record<string, string> => {
+            const token = getToken();
+            return {
+              Accept: "application/json",
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            };
+          }}
+          onImported={loadPublications}
+          onClose={() => setImportOpen(false)}
+        />
+      )}
+
+      {modal === "edit" && (
         <ModalShell onClose={closeModal} maxWidth="max-w-[760px]" locked={saving}>
           <div className="flex max-h-[92vh] flex-col">
             <ModalHeader
-              title={modal === "add" ? "Tambah Publikasi" : "Edit Publikasi"}
-              subtitle={
-                modal === "add"
-                  ? "Isi form berikut untuk menambahkan data publikasi ilmiah."
-                  : "Perbarui informasi publikasi yang dipilih."
-              }
+              title="Edit Publikasi"
+              subtitle="Perbarui informasi atau tambahkan sampul publikasi."
               onClose={closeModal}
             />
 
@@ -992,18 +1075,30 @@ export default function PublikasiPage() {
                   />
                 </FormField>
 
-                {/* Nama Jurnal / Prosiding: tidak tampil untuk E-Book */}
+                <FormField
+                  label={isBook ? "Penerbit" : "Nama Jurnal / Prosiding"}
+                  required={!isBook}
+                  hint={isBook ? "Opsional" : undefined}
+                  className="md:col-span-2"
+                >
+                  <input
+                    value={form.source_name}
+                    onChange={(e) => updateForm("source_name", e.target.value)}
+                    placeholder={isBook ? "Masukkan nama penerbit" : "Masukkan nama jurnal / prosiding"}
+                    className={inputClass}
+                  />
+                </FormField>
 
-                {!isBook && (
+                {(!isBook || !composeBookDetail(form)) && (
                   <FormField
-                    label="Nama Jurnal / Prosiding"
-                    required
+                    label="Rincian Terbitan"
+                    hint="Opsional, mis. Vol. 5 No. 2, hal. 10-18"
                     className="md:col-span-2"
                   >
                     <input
-                      value={form.source_name}
-                      onChange={(e) => updateForm("source_name", e.target.value)}
-                      placeholder="Masukkan nama jurnal / prosiding"
+                      value={form.source_detail}
+                      onChange={(e) => updateForm("source_detail", e.target.value)}
+                      placeholder="Masukkan rincian terbitan"
                       className={inputClass}
                     />
                   </FormField>
@@ -1133,8 +1228,8 @@ export default function PublikasiPage() {
               <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-[#EEF7EF] px-4 py-3 text-[12px] leading-5 text-[#2E7D32]">
                 <Info size={16} strokeWidth={1.8} className="mt-0.5 shrink-0" />
                 <span>
-                  Data publikasi yang disimpan akan langsung tampil di halaman
-                  Publikasi publik.
+                  Perubahan langsung tampil di halaman Publikasi publik. Impor ulang
+                  Excel akan menimpa isian teks, tetapi sampul tetap aman.
                 </span>
               </div>
 
@@ -1164,11 +1259,7 @@ export default function PublikasiPage() {
                 disabled={!canSave || saving}
                 className={`${btnPrimary} w-full sm:w-auto`}
               >
-                {saving
-                  ? "Menyimpan..."
-                  : modal === "add"
-                  ? "Simpan Publikasi"
-                  : "Simpan Perubahan"}
+                {saving ? "Menyimpan..." : "Simpan Perubahan"}
               </button>
             </div>
           </div>
@@ -1218,6 +1309,10 @@ export default function PublikasiPage() {
                 )}
 
                 <DetailItem label="Indeks" value={selectedPublication.indeks || "-"} />
+
+                {selectedPublication.source_detail && (
+                  <DetailItem label="Rincian Terbitan" value={selectedPublication.source_detail} full />
+                )}
 
                 {/* Link sebagai tautan kalau berupa URL */}
 
@@ -1274,7 +1369,8 @@ export default function PublikasiPage() {
         >
           Data publikasi{" "}
           <span className="font-medium text-[#475569]">{selectedPublication.title}</span>{" "}
-          akan dihapus secara permanen dan tidak dapat dipulihkan.
+          akan dihapus secara permanen dan tidak dapat dipulihkan. Kalau
+          barisnya masih ada di Excel, data akan muncul lagi saat diimpor ulang.
         </ConfirmDelete>
       )}
     </div>

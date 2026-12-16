@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\PenelitianImportController;
 use App\Http\Controllers\Api\PengabdianController;
 use App\Http\Controllers\Api\PengabdianImportController;
 use App\Http\Controllers\Api\PublikasiController;
+use App\Http\Controllers\Api\PublikasiImportController;
 use App\Http\Controllers\Api\StrukturOrganisasiController;
 use App\Http\Controllers\Api\InformasiController;
 use App\Http\Controllers\Api\DokumenController;
@@ -66,7 +67,7 @@ Route::get('/statistik', [InfografisController::class, 'ringkasan']);
 
         // Penelitian (data teks hanya lewat impor Excel)
         Route::get('/penelitian/import/template', [PenelitianImportController::class, 'template']);
-        Route::get('/penelitian/export', [PenelitianImportController::class, 'export']);
+        Route::match(['get', 'post'], '/penelitian/export', [PenelitianImportController::class, 'export']);
         Route::post('/penelitian/import/preview', [PenelitianImportController::class, 'preview']);
         Route::post('/penelitian/import/commit', [PenelitianImportController::class, 'commit']);
 
@@ -77,7 +78,7 @@ Route::get('/statistik', [InfografisController::class, 'ringkasan']);
 
         // Pengabdian (data teks hanya lewat impor Excel)
         Route::get('/pengabdian/import/template', [PengabdianImportController::class, 'template']);
-        Route::get('/pengabdian/export', [PengabdianImportController::class, 'export']);
+        Route::match(['get', 'post'], '/pengabdian/export', [PengabdianImportController::class, 'export']);
         Route::post('/pengabdian/import/preview', [PengabdianImportController::class, 'preview']);
         Route::post('/pengabdian/import/commit', [PengabdianImportController::class, 'commit']);
 
@@ -86,10 +87,14 @@ Route::get('/statistik', [InfografisController::class, 'ringkasan']);
         Route::post('/pengabdian/{pengabdian}/media', [PengabdianController::class, 'media']);
         Route::delete('/pengabdian/{pengabdian}', [PengabdianController::class, 'destroy']);
 
-        // Publikasi
+        // Publikasi (data baru hanya lewat impor Excel)
+        Route::get('/publikasi/import/template', [PublikasiImportController::class, 'template']);
+        Route::get('/publikasi/export', [PublikasiImportController::class, 'export']);
+        Route::post('/publikasi/import/preview', [PublikasiImportController::class, 'preview']);
+        Route::post('/publikasi/import/commit', [PublikasiImportController::class, 'commit']);
+
         Route::get('/publikasi', [PublikasiController::class, 'index']);
         Route::get('/publikasi/{publikasi}', [PublikasiController::class, 'show']);
-        Route::post('/publikasi', [PublikasiController::class, 'store']);
         Route::put('/publikasi/{publikasi}', [PublikasiController::class, 'update']);
         Route::delete('/publikasi/{publikasi}', [PublikasiController::class, 'destroy']);
 
@@ -116,7 +121,7 @@ Route::get('/statistik', [InfografisController::class, 'ringkasan']);
 
         // Data HKI (data hanya lewat impor Excel)
         Route::get('/hki/import/template', [HkiImportController::class, 'template']);
-        Route::get('/hki/export', [HkiImportController::class, 'export']);
+        Route::match(['get', 'post'], '/hki/export', [HkiImportController::class, 'export']);
         Route::post('/hki/import/preview', [HkiImportController::class, 'preview']);
         Route::post('/hki/import/commit', [HkiImportController::class, 'commit']);
 

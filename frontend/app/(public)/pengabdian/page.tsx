@@ -373,7 +373,7 @@ type CommunityService = {
   dana: number | null;
   jumlahDosen: number | null;
   jumlahMahasiswa: number | null;
-  cox: string;
+  coe: string;
   kkt: string;
   sdgs: string;
   lokasi: string;
@@ -402,7 +402,7 @@ type ApiCommunityService = {
   dana: number | null;
   jumlah_dosen: number | null;
   jumlah_mahasiswa: number | null;
-  cox: string | null;
+  coe: string | null;
   kkt: string | null;
   sdgs: string | null;
   lokasi: string | null;
@@ -463,7 +463,7 @@ function fromApi(item: ApiCommunityService): CommunityService {
     dana: item.dana ?? null,
     jumlahDosen: item.jumlah_dosen ?? null,
     jumlahMahasiswa: item.jumlah_mahasiswa ?? null,
-    cox: item.cox ?? "",
+    coe: item.coe ?? "",
     kkt: item.kkt ?? "",
     sdgs: item.sdgs ?? "",
     lokasi: item.lokasi ?? "",
@@ -2390,8 +2390,8 @@ function ServiceDetail({
                       />
                     )}
 
-                    {service.cox && (
-                      <InfoRow label="CoX yang Terlibat" value={service.cox} />
+                    {service.coe && (
+                      <InfoRow label="CoE yang Terlibat" value={service.coe} />
                     )}
 
                     {service.kkt && <InfoRow label="KKT" value={service.kkt} />}

@@ -453,7 +453,16 @@ export default function AdminPenelitianPage() {
     setPageError("");
 
     try {
-      const res = await request(`${ENDPOINT}/export`);
+      /* sedang difilter: kirim id data yang tampil. Tanpa filter: ambil semua. */
+      let init: RequestInit | undefined;
+
+      if (filtered.length !== researches.length) {
+        const body = new FormData();
+        body.append("ids", filtered.map((item) => item.id).join(","));
+        init = { method: "POST", body };
+      }
+
+      const res = await request(`${ENDPOINT}/export`, init);
       const url = URL.createObjectURL(await res.blob());
       const link = document.createElement("a");
 
@@ -492,7 +501,7 @@ export default function AdminPenelitianPage() {
             <button
               type="button"
               onClick={handleExport}
-              disabled={exporting || loading || researches.length === 0}
+              disabled={exporting || loading || filtered.length === 0}
               className={`${btnGhost} w-full sm:w-auto`}
             >
               {exporting ? (
@@ -500,7 +509,11 @@ export default function AdminPenelitianPage() {
               ) : (
                 <Download size={16} strokeWidth={1.8} />
               )}
-              {exporting ? "Mengunduh..." : "Ekspor Excel"}
+              {exporting
+                ? "Mengunduh..."
+                : filtered.length !== researches.length
+                  ? `Ekspor Excel (${filtered.length})`
+                  : "Ekspor Excel"}
             </button>
             <button type="button" onClick={() => setImportOpen(true)} className={`${btnPrimary} w-full sm:w-auto`}>
               <FileSpreadsheet size={16} strokeWidth={1.8} />

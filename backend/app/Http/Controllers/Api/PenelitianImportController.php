@@ -101,25 +101,35 @@ class PenelitianImportController extends Controller
         ]);
     }
 
-    /* Ekspor: seluruh data penelitian di database, kolom dan urutannya sama
+    /* Ekspor: GET = semua data penelitian. POST dengan field "ids" (mis. "3,7,12")
+       = hanya data yang sedang tampil sesuai filter admin. Kolom dan urutannya sama
        dengan template, jadi file hasilnya bisa diperbaiki lalu diimpor ulang
        (baris yang sama diperbarui lewat row_key, bukan dobel).
        Poster, video, ringkasan, anggota, dan kata kunci tidak ikut karena
        memang tidak berasal dari Excel. */
-    public function export(): StreamedResponse
+    public function export(Request $request): StreamedResponse
     {
         @ini_set('memory_limit', '512M');
         @set_time_limit(300);
 
+        $request->validate(['ids' => ['nullable', 'string', 'regex:/^\d+(,\d+)*$/']]);
+
+        $ids = $request->filled('ids')
+            ? array_map('intval', explode(',', $request->input('ids')))
+            : null;
+
+        $query = Penelitian::query()
+            ->when($ids !== null, fn ($q) => $q->whereIntegerInRaw('id', $ids));
+
         $spreadsheet = new Spreadsheet();
 
         // dropdown minimal sampai baris 1000, atau sampai baris data terakhir kalau lebih banyak
-        $sheet = $this->siapkanSheet($spreadsheet, max(1000, Penelitian::count() + 1));
+        $sheet = $this->siapkanSheet($spreadsheet, max(1000, (clone $query)->count() + 1));
 
         $baris = 2;
         $no = 1;
 
-        foreach (Penelitian::query()->orderByDesc('tahun')->orderByDesc('id')->cursor() as $item) {
+        foreach ($query->orderByDesc('tahun')->orderByDesc('id')->cursor() as $item) {
             // urutan harus sama dengan PenelitianExcelImporter::HEADERS
             $this->isiBaris($sheet, $baris, [
                 $no,

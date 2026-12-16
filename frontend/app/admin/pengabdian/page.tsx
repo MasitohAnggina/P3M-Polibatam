@@ -35,7 +35,10 @@ import ImportExcelModal from "./ImportExcelModal";
    template impor, jadi bisa diperbaiki lalu diimpor ulang),
    melihat detail, mengatur poster/video, dan menghapus.
 
-   GET /api/admin/pengabdian/export -> file .xlsx (semua data)
+   GET  /api/admin/pengabdian/export -> file .xlsx (semua data)
+   POST /api/admin/pengabdian/export -> hanya data yang difilter (field "ids")
+
+   Mitra tidak ditampilkan di tabel, hanya di detail.
 ========================================================= */
 
 const poppins = Poppins({
@@ -601,9 +604,17 @@ export default function AdminPengabdianPage() {
     setPageError("");
 
     try {
-      const res = await fetch(`${ENDPOINT}/export`, {
-        headers: authHeaders(),
-      });
+      /* sedang difilter: kirim id data yang tampil. Tanpa filter: ambil semua. */
+      const init: RequestInit = { headers: authHeaders() };
+
+      if (filtered.length !== researches.length) {
+        const body = new FormData();
+        body.append("ids", filtered.map((item) => item.id).join(","));
+        init.method = "POST";
+        init.body = body;
+      }
+
+      const res = await fetch(`${ENDPOINT}/export`, init);
 
       if (!res.ok) throw new Error(await readError(res));
 
@@ -659,7 +670,7 @@ export default function AdminPengabdianPage() {
             <button
               type="button"
               onClick={handleExport}
-              disabled={exporting || loading || researches.length === 0}
+              disabled={exporting || loading || filtered.length === 0}
               className={`${btnGhost} w-full sm:w-auto`}
             >
               {exporting ? (
@@ -667,7 +678,11 @@ export default function AdminPengabdianPage() {
               ) : (
                 <Download size={16} strokeWidth={1.8} />
               )}
-              {exporting ? "Mengunduh..." : "Ekspor Excel"}
+              {exporting
+                ? "Mengunduh..."
+                : filtered.length !== researches.length
+                  ? `Ekspor Excel (${filtered.length})`
+                  : "Ekspor Excel"}
             </button>
 
             <button
@@ -805,12 +820,11 @@ export default function AdminPengabdianPage() {
 
           <div className="w-full overflow-hidden rounded-[22px] bg-white">
             <div className="w-full overflow-x-auto">
-              <table className="w-full min-w-[1140px] border-separate border-spacing-y-1 px-2 text-left">
+              <table className="w-full min-w-[1020px] border-separate border-spacing-y-1 px-2 text-left">
                 <thead>
                   <tr>
                     <th className={`${thClass} py-4 pl-5 pr-3`}>Judul Pengabdian</th>
                     <th className={`${thClass} w-[180px] text-center`}>Ketua Pengusul</th>
-                    <th className={`${thClass} w-[170px] text-center`}>Mitra</th>
                     <th className={`${thClass} w-[220px] text-center`}>Bidang Fokus</th>
                     <th className={`${thClass} w-[210px] text-center`}>Program</th>
                     <th className={`${thClass} w-[80px] text-center`}>Tahun</th>
@@ -839,10 +853,6 @@ export default function AdminPengabdianPage() {
 
                         <td className={`px-3 py-3.5 text-center align-middle text-[13px] text-[#34423A] transition-colors ${cell}`}>
                           {research.leader}
-                        </td>
-
-                        <td className={`px-3 py-3.5 text-center align-middle text-[13px] text-[#5D6861] transition-colors ${cell}`}>
-                          {research.mitra || <span className="text-[#A3ADA7]">-</span>}
                         </td>
 
                         <td className={`px-3 py-3.5 text-center align-middle transition-colors ${cell}`}>
@@ -911,7 +921,7 @@ export default function AdminPengabdianPage() {
 
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="px-5 py-16 text-center">
+                      <td colSpan={6} className="px-5 py-16 text-center">
                         <div className="flex flex-col items-center">
                           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#F1F5F2] text-[#7A857D]">
                             <Search size={20} strokeWidth={1.8} />

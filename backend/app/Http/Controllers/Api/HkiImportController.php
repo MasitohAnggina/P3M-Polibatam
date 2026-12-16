@@ -91,20 +91,32 @@ class HkiImportController extends Controller
         return $this->unduh($spreadsheet, 'template-hki.xlsx');
     }
 
-    /* Ekspor seluruh data HKI. Kolom sama dengan template, jadi hasilnya bisa
-       diperbaiki lalu diimpor ulang (baris yang sama diperbarui lewat No. Permohonan). */
-    public function export(): StreamedResponse
+    /* Ekspor: GET = semua data HKI. POST dengan field "ids" (mis. "3,7,12")
+       = hanya data yang sedang tampil sesuai filter admin. Kolom sama dengan
+       template, jadi hasilnya bisa diperbaiki lalu diimpor ulang. */
+    public function export(Request $request): StreamedResponse
     {
         @ini_set('memory_limit', '512M');
         @set_time_limit(300);
 
+        $request->validate(['ids' => ['nullable', 'string', 'regex:/^\d+(,\d+)*$/']]);
+
+        $ids = $request->filled('ids')
+            ? array_map('intval', explode(',', $request->input('ids')))
+            : null;
+
+        $query = Hki::query()
+            ->when($ids !== null, fn ($q) => $q->whereIntegerInRaw('id', $ids));
+
         $spreadsheet = new Spreadsheet();
-        $sheet = $this->siapkanSheet($spreadsheet, max(1000, Hki::count() + 1));
+
+        // dropdown minimal sampai baris 1000, atau sampai baris data terakhir kalau lebih banyak
+        $sheet = $this->siapkanSheet($spreadsheet, max(1000, (clone $query)->count() + 1));
 
         $baris = 2;
         $no = 1;
 
-        foreach (Hki::query()->orderByDesc('tahun')->orderByDesc('id')->cursor() as $item) {
+        foreach ($query->orderByDesc('tahun')->orderByDesc('id')->cursor() as $item) {
             // urutan harus sama dengan HkiExcelImporter::HEADERS
             $this->isiBaris($sheet, $baris, [
                 $no,

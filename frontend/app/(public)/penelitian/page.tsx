@@ -439,7 +439,7 @@ type Research = {
   judulPbl: string;
   jumlahDosen: number | null;
   jumlahMahasiswa: number | null;
-  cox: string;
+  coe: string;
   dana: number | null;
   prodi: string;
   mitra: string;
@@ -468,7 +468,7 @@ type ApiResearch = {
   video_url: string | null;
   jumlah_dosen: number | null;
   jumlah_mahasiswa: number | null;
-  cox: string | null;
+  coe: string | null;
   dana: number | null;
   prodi: string | null;
   mitra: string | null;
@@ -522,7 +522,7 @@ function fromApi(item: ApiResearch): Research {
     judulPbl: item.judul_pbl ?? "",
     jumlahDosen: item.jumlah_dosen ?? null,
     jumlahMahasiswa: item.jumlah_mahasiswa ?? null,
-    cox: item.cox ?? "",
+    coe: item.coe ?? "",
     dana: item.dana ?? null,
     prodi: item.prodi ?? "",
     mitra: item.mitra ?? "",
@@ -2204,8 +2204,8 @@ function ResearchDetail({
                       />
                     )}
 
-                    {research.cox && (
-                      <InfoRow label="CoX yang Terlibat" value={research.cox} />
+                    {research.coe && (
+                      <InfoRow label="CoE yang Terlibat" value={research.coe} />
                     )}
 
                     {research.kkt && <InfoRow label="KKT" value={research.kkt} />}

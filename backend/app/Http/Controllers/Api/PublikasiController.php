@@ -1,5 +1,7 @@
 <?php
 
+// app/Http/Controllers/Api/PublikasiController.php
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
@@ -9,6 +11,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
+/* Publikasi baru HANYA masuk lewat impor Excel
+   (PublikasiImportController + PublikasiExcelImporter).
+   Controller ini membaca, mengedit (termasuk sampul), dan menghapus. */
 class PublikasiController extends Controller
 {
     /**
@@ -35,24 +40,6 @@ class PublikasiController extends Controller
         return response()->json(['data' => $publikasi]);
     }
 
-    /** POST /api/admin/publikasi (multipart/form-data) */
-    public function store(Request $request): JsonResponse
-    {
-        $data = $this->validated($request);
-
-        $data['slug'] = Publikasi::makeSlug($data['title']);
-        $data['cover_path'] = $request->hasFile('cover')
-            ? $request->file('cover')->store('publikasi/cover', 'public')
-            : null;
-        $data['file_path'] = $request->hasFile('file')
-            ? $request->file('file')->store('publikasi/bukti', 'public')
-            : null;
-
-        $publikasi = Publikasi::create($data);
-
-        return response()->json(['data' => $publikasi], 201);
-    }
-
     /**
      * PUT /api/admin/publikasi/{publikasi}
      * Dari frontend dikirim sebagai POST + field _method=PUT,
@@ -70,27 +57,30 @@ class PublikasiController extends Controller
             $data['slug'] = Publikasi::makeSlug($data['title'], $publikasi->id);
         }
 
-        /* ---- SAMPUL ---- */
-        if ($request->hasFile('cover')) {
-            // diganti dengan file baru
-            $this->deleteFile($publikasi->cover_path);
-            $data['cover_path'] = $request->file('cover')->store('publikasi/cover', 'public');
-        } elseif ($request->boolean('hapus_cover')) {
-            // dihapus tanpa pengganti
-            $this->deleteFile($publikasi->cover_path);
-            $data['cover_path'] = null;
-        }
+        // penanda ikut diperbarui supaya ekspor lalu impor ulang tidak membuat data dobel
+        $data['row_key'] = Publikasi::makeRowKey($data['year'], $data['category'], $data['title']);
 
-        /* ---- FILE BUKTI ---- */
-        if ($request->hasFile('file')) {
-            $this->deleteFile($publikasi->file_path);
-            $data['file_path'] = $request->file('file')->store('publikasi/bukti', 'public');
-        } elseif ($request->boolean('hapus_file')) {
-            $this->deleteFile($publikasi->file_path);
-            $data['file_path'] = null;
+        // file baru disimpan dulu, file lama dihapus setelah database berhasil diperbarui
+        $dibuang = [];
+
+        foreach ([
+            ['cover', 'cover_path', 'publikasi/cover', 'hapus_cover'],
+            ['file', 'file_path', 'publikasi/bukti', 'hapus_file'],
+        ] as [$field, $kolom, $folder, $hapus]) {
+            if ($request->hasFile($field)) {
+                $dibuang[] = $publikasi->{$kolom};
+                $data[$kolom] = $request->file($field)->store($folder, 'public');
+            } elseif ($request->boolean($hapus)) {
+                $dibuang[] = $publikasi->{$kolom};
+                $data[$kolom] = null;
+            }
         }
 
         $publikasi->update($data);
+
+        foreach ($dibuang as $path) {
+            $this->deleteFile($path);
+        }
 
         return response()->json(['data' => $publikasi->fresh()]);
     }
@@ -121,12 +111,13 @@ class PublikasiController extends Controller
             'cover'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'file'          => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ], [
-            'category.in'  => 'Jenis publikasi tidak valid.',
-            'href.url'     => 'Link publikasi harus berupa URL yang valid (diawali http:// atau https://).',
-            'cover.max'    => 'Ukuran sampul maksimal 2 MB.',
-            'file.max'     => 'Ukuran file bukti maksimal 5 MB.',
-            'cover.image'  => 'Sampul harus berupa gambar.',
-            'file.mimes'   => 'Format file bukti harus PDF, JPG, atau PNG.',
+            'category.in'    => 'Jenis publikasi tidak valid.',
+            'href.url'       => 'Link publikasi harus berupa URL yang valid (diawali http:// atau https://).',
+            'cover.max'      => 'Ukuran sampul maksimal 2 MB.',
+            'cover.uploaded' => 'Sampul gagal diunggah. Ukuran file melebihi batas server (upload_max_filesize).',
+            'file.max'       => 'Ukuran file bukti maksimal 5 MB.',
+            'cover.image'    => 'Sampul harus berupa gambar.',
+            'file.mimes'     => 'Format file bukti harus PDF, JPG, atau PNG.',
         ]);
 
         // objek upload ditangani terpisah (disimpan ke storage), bukan kolom DB

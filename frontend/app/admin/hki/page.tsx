@@ -26,10 +26,12 @@ import ImportExcelModal from "./ImportExcelModal";
      baris dengan No. Permohonan yang sama. Baris tanpa No. Permohonan
      dikenali lewat kombinasi jenis + tahun + judul.
    - Admin bisa impor, ekspor, lihat detail, dan hapus.
+   - Ekspor mengikuti pencarian dan filter yang sedang aktif.
 
    API (Laravel, Sanctum):
    GET    /api/admin/hki
-   GET    /api/admin/hki/export
+   GET    /api/admin/hki/export   (semua data)
+   POST   /api/admin/hki/export   (ids = data yang sedang difilter)
    DELETE /api/admin/hki/{id}
    Endpoint impor dipakai oleh ImportExcelModal.
 ========================================================= */
@@ -281,7 +283,16 @@ export default function AdminHkiPage() {
     setPageError("");
 
     try {
-      const res = await request(`${ENDPOINT}/export`);
+      /* sedang difilter: kirim id data yang tampil. Tanpa filter: ambil semua. */
+      let init: RequestInit | undefined;
+
+      if (filtered.length !== items.length) {
+        const body = new FormData();
+        body.append("ids", filtered.map((item) => item.id).join(","));
+        init = { method: "POST", body };
+      }
+
+      const res = await request(`${ENDPOINT}/export`, init);
       const url = URL.createObjectURL(await res.blob());
       const link = document.createElement("a");
 
@@ -321,7 +332,7 @@ export default function AdminHkiPage() {
             <button
               type="button"
               onClick={handleExport}
-              disabled={exporting || loading || items.length === 0}
+              disabled={exporting || loading || filtered.length === 0}
               className={`${btnGhost} w-full sm:w-auto`}
             >
               {exporting ? (
@@ -329,7 +340,11 @@ export default function AdminHkiPage() {
               ) : (
                 <Download size={16} strokeWidth={1.8} />
               )}
-              {exporting ? "Mengunduh..." : "Ekspor Excel"}
+              {exporting
+                ? "Mengunduh..."
+                : filtered.length !== items.length
+                  ? `Ekspor Excel (${filtered.length})`
+                  : "Ekspor Excel"}
             </button>
 
             <button

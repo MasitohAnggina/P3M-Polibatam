@@ -1,5 +1,7 @@
 <?php
 
+// app/Models/Publikasi.php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -11,13 +13,13 @@ class Publikasi extends Model
 
     /** Harus sama dengan pilihan kategori di frontend (admin & publik). */
     public const KATEGORI = [
-    'Jurnal Internasional bereputasi',
-    'Jurnal Nasional',
-    'Seminar Internasional',
-    'Seminar Nasional',
-    'E-Book',
-    'Prosiding',
-];
+        'Jurnal Internasional bereputasi',
+        'Jurnal Nasional',
+        'Seminar Internasional',
+        'Seminar Nasional',
+        'E-Book',
+        'Prosiding',
+    ];
 
     protected $fillable = [
         'slug',
@@ -32,6 +34,7 @@ class Publikasi extends Model
         'href',
         'cover_path',
         'file_path',
+        'row_key',
     ];
 
     protected $casts = [
@@ -41,7 +44,7 @@ class Publikasi extends Model
     protected $appends = ['cover_url', 'file_url'];
 
     // path file disimpan di DB, yang dikirim ke frontend cukup URL-nya
-    protected $hidden = ['cover_path', 'file_path'];
+    protected $hidden = ['cover_path', 'file_path', 'row_key'];
 
     public function getCoverUrlAttribute(): ?string
     {
@@ -51,6 +54,14 @@ class Publikasi extends Model
     public function getFileUrlAttribute(): ?string
     {
         return $this->file_path ? asset('storage/' . $this->file_path) : null;
+    }
+
+    /** Penanda baris yang sama saat impor ulang: tahun + jenis + judul. */
+    public static function makeRowKey(int|string $year, string $category, string $title): string
+    {
+        $judul = preg_replace('/[^\p{L}\p{N}]/u', '', mb_strtolower($title)) ?? '';
+
+        return sha1($year . '|' . mb_strtolower($category) . '|' . $judul);
     }
 
     /** Slug unik dari judul, mis. "judul-publikasi" atau "judul-publikasi-2". */
