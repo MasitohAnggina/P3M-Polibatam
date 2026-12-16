@@ -41,7 +41,7 @@ class PengabdianImportController extends Controller
         'judulpbl'         => 'judul_pbl',
         'jumlahdosen'      => 'jumlah_dosen',
         'jumlahmahasiswa'  => 'jumlah_mahasiswa',
-        'cox'              => 'cox',
+        'coe'              => 'coe',
         'dana'             => 'dana',
         'bidangfokus'      => 'bidang',
         'bidang'           => 'bidang',

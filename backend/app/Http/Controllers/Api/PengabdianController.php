@@ -120,7 +120,7 @@ class PengabdianController extends Controller
             'video_url'        => $item->video_url,
             'jumlah_dosen'     => $item->jumlah_dosen,
             'jumlah_mahasiswa' => $item->jumlah_mahasiswa,
-            'cox'              => $item->cox,
+            'coe'              => $item->coe,
             'dana'             => $item->dana,
             'prodi'            => $item->prodi,
             'kkt'              => $item->kkt,

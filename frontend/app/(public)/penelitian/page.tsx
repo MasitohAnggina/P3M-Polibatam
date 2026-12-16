@@ -36,6 +36,8 @@ import {
   ListChecks,
   Loader2,
   Maximize2,
+  RotateCcw,
+  Search,
   ShieldCheck,
   Sparkles,
   Target,
@@ -311,7 +313,7 @@ const programGroups: ProgramGroup[] = [
         icon: FileText,
       },
       {
-        title: "Penelitian Penugasan Politeknik Negeri Batam",
+        title: "Penelitian Penugasan Polibatam",
         description: "Hibah penelitian penugasan Politeknik Negeri Batam.",
         icon: FileText,
       },
@@ -901,27 +903,61 @@ export default function PenelitianPage() {
     (research) => research.id === selectedId
   );
 
-  /* penelitian per bidang fokus, terbaru dulu */
-  const focusGroups = useMemo(
-    () =>
-      focusAreas.map((area) => {
-        const items = researches
-          .filter((research) => matchesFocus(research, area.title))
-          .sort(byNewest);
+  /* filter bagian bidang fokus */
+  const [keyword, setKeyword] = useState("");
+  const [fieldFilter, setFieldFilter] = useState("");
+  const [groupFilter, setGroupFilter] = useState("");
+  const [yearFilter, setYearFilter] = useState("");
 
-        return { ...area, items };
-      }),
+  const years = useMemo(
+    () =>
+      Array.from(new Set(researches.map((r) => r.year))).sort(
+        (a, b) => Number(b) - Number(a)
+      ),
     [researches]
   );
+
+  /* penelitian per bidang fokus, sudah difilter, terbaru dulu */
+  const focusGroups = useMemo(() => {
+    const q = normalize(keyword);
+    const filtered = researches.filter(
+      (r) =>
+        (!q || normalize(`${r.title} ${r.leader} ${r.prodi}`).includes(q)) &&
+        (!groupFilter || r.group === groupFilter) &&
+        (!yearFilter || r.year === yearFilter)
+    );
+
+    return focusAreas.map((area) => ({
+      ...area,
+      items: filtered
+        .filter((research) => matchesFocus(research, area.title))
+        .sort(byNewest),
+    }));
+  }, [researches, keyword, groupFilter, yearFilter]);
 
   const selectedFocus =
     focusGroups.find((area) => area.slug === selectedFocusSlug) ?? null;
 
-  /* angka di judul mengikuti data yang ada, bukan ditulis manual.
-     Hanya penelitian yang bidangnya cocok dengan 8 bidang yang dihitung,
-     karena hanya itu yang tampil di box. */
+  const isFiltering = Boolean(
+    keyword.trim() || fieldFilter || groupFilter || yearFilter
+  );
+
+  /* saat memfilter, box yang kosong disembunyikan */
+  const visibleGroups = focusGroups.filter(
+    (area) =>
+      (!fieldFilter || area.slug === fieldFilter) &&
+      (!isFiltering || area.items.length > 0)
+  );
+
+  const resetFilters = () => {
+    setKeyword("");
+    setFieldFilter("");
+    setGroupFilter("");
+    setYearFilter("");
+  };
+
   const focusCount = focusAreas.length;
-  const totalResearch = focusGroups.reduce(
+  const totalResearch = visibleGroups.reduce(
     (sum, area) => sum + area.items.length,
     0
   );
@@ -1188,9 +1224,71 @@ export default function PenelitianPage() {
                 }
               />
 
+              {/* FILTER */}
+              <div className="mb-8 rounded-2xl border border-[#D9E2D3] bg-[#F8FAF6] p-4">
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-[1fr_260px_170px_150px]">
+                  <label className="relative block">
+                    <Search
+                      size={16}
+                      aria-hidden
+                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#5E6B58]"
+                    />
+                    <input
+                      type="text"
+                      value={keyword}
+                      onChange={(e) => setKeyword(e.target.value)}
+                      placeholder="Cari judul, ketua, atau prodi..."
+                      aria-label="Cari penelitian"
+                      className="h-11 w-full rounded-xl border border-[#D9E2D3] bg-white pl-11 pr-4 text-[13px] outline-none focus:border-[#31551F]"
+                    />
+                  </label>
+
+                  <FilterSelect label="Bidang fokus" value={fieldFilter} onChange={setFieldFilter}>
+                    <option value="">Semua Bidang</option>
+                    {focusAreas.map((area) => (
+                      <option key={area.slug} value={area.slug}>
+                        {area.title}
+                      </option>
+                    ))}
+                  </FilterSelect>
+
+                  <FilterSelect label="Jenis program" value={groupFilter} onChange={setGroupFilter}>
+                    <option value="">Semua Program</option>
+                    <option value="Internal">Internal</option>
+                    <option value="Eksternal">Eksternal</option>
+                  </FilterSelect>
+
+                  <FilterSelect label="Tahun" value={yearFilter} onChange={setYearFilter}>
+                    <option value="">Semua Tahun</option>
+                    {years.map((year) => (
+                      <option key={year} value={year}>
+                        {year}
+                      </option>
+                    ))}
+                  </FilterSelect>
+                </div>
+
+                {isFiltering && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#8A5A12]"
+                  >
+                    <RotateCcw size={14} aria-hidden />
+                    Reset filter
+                  </button>
+                )}
+              </div>
+
+              {isFiltering && !loading && visibleGroups.length === 0 && (
+                <p className="py-10 text-center text-[14px] text-[#5E6B58]">
+                  Penelitian tidak ditemukan. Coba ubah filter.
+                </p>
+              )}
+
               {/* BOX BIDANG, 2 KOLOM. */}
               <div className="grid gap-6 md:grid-cols-2">
-                {focusGroups.map((area) => {
+                {visibleGroups.map((area) => {
                   const AreaIcon = area.icon;
                   const total = area.items.length;
                   const visible = area.items.slice(0, FOCUS_PREVIEW);
@@ -1333,6 +1431,37 @@ export default function PenelitianPage() {
   }
 `}</style>
     </main>
+  );
+}
+
+/* Dropdown filter */
+function FilterSelect({
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <span className="relative block">
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-11 w-full appearance-none rounded-xl border border-[#D9E2D3] bg-white pl-4 pr-10 text-[13px] outline-none focus:border-[#31551F]"
+      >
+        {children}
+      </select>
+      <ChevronDown
+        size={15}
+        aria-hidden
+        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#5E6B58]"
+      />
+    </span>
   );
 }
 

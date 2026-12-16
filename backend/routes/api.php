@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\PengaturanController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\InfografisController;
 use App\Http\Controllers\Api\PencarianController;
+use App\Http\Controllers\Api\HkiImportController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])
@@ -40,12 +41,12 @@ Route::get('/pencarian', [PencarianController::class, 'index'])
 Route::get('/infografis', [InfografisController::class, 'index']);
 Route::get('/statistik', [InfografisController::class, 'ringkasan']);
 
-Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
     // Admin
-    Route::prefix('admin')->group(function () {
+        Route::prefix('admin')->group(function () {
         // Dashboard
         Route::get('/dashboard', [DashboardController::class, 'index']);
         // Struktur Organisasi
@@ -113,15 +114,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/tim-hki/{timHki}', [TimHkiController::class, 'update']);
         Route::delete('/tim-hki/{timHki}', [TimHkiController::class, 'destroy']);
 
-        // Data HKI
+        // Data HKI (data hanya lewat impor Excel)
+        Route::get('/hki/import/template', [HkiImportController::class, 'template']);
+        Route::get('/hki/export', [HkiImportController::class, 'export']);
+        Route::post('/hki/import/preview', [HkiImportController::class, 'preview']);
+        Route::post('/hki/import/commit', [HkiImportController::class, 'commit']);
+
         Route::get('/hki', [HkiController::class, 'index']);
         Route::get('/hki/{hki}', [HkiController::class, 'show']);
-        Route::post('/hki', [HkiController::class, 'store']);
-        Route::put('/hki/{hki}', [HkiController::class, 'update']);
         Route::delete('/hki/{hki}', [HkiController::class, 'destroy']);
 
         // Pengaturan
-        Route::prefix('pengaturan')->group(function () {
+            Route::prefix('pengaturan')->group(function () {
             Route::put('/profil', [PengaturanController::class, 'updateProfil']);
             Route::put('/password', [PengaturanController::class, 'updatePassword']);
             Route::get('/kontak', [PengaturanController::class, 'kontak']);

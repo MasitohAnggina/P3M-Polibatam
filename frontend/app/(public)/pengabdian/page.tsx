@@ -37,6 +37,7 @@ import {
   ListChecks,
   Loader2,
   Maximize2,
+  RotateCcw,
   Palette,
   Search,
   ShieldCheck,
@@ -216,6 +217,8 @@ const PANDUAN_URL =
   "https://polbat-my.sharepoint.com/:b:/g/personal/p3m_polibatam_ac_id/IQAI9PcvgLjgQriZuVKH8eW8AX72_cv1jt0xpUUQW5m2tKc?e=pSyo2v";
 
 const ALL_YEARS = "Semua Tahun";
+const ALL_FIELDS = "Semua Bidang";
+const ALL_GROUPS = "Semua Program";
 
 /* jumlah pengabdian per halaman di halaman daftar lengkap */
 const PAGE_SIZE = 5;
@@ -284,7 +287,7 @@ const programGroups: ProgramGroup[] = [
         icon: Store,
       },
       {
-        title: "Penugasan Politeknik Negeri Batam",
+        title: "Penugasan Polibatam",
         description: "Pengabdian yang ditugaskan oleh Politeknik Negeri Batam.",
         icon: FileText,
       },
@@ -1012,23 +1015,65 @@ export default function PengabdianPage() {
     (service) => service.id === selectedId
   );
 
-  /* pengabdian per bidang prioritas, terbaru dulu. Semua bidang
-     selalu tampil. */
-  const bidangGroups = useMemo<BidangGroup[]>(
-    () =>
-      focusAreas.map((area) => ({
-        slug: area.slug,
-        title: area.title,
-        icon: area.icon,
-        tone: area.tone,
-        items: communityServices
-          .filter(
-            (service) => normalize(service.field) === normalize(area.title)
-          )
-          .sort(byNewest),
-      })),
+  /* filter bagian bidang fokus */
+  const [keyword, setKeyword] = useState("");
+  const [fieldFilter, setFieldFilter] = useState(ALL_FIELDS);
+  const [groupFilter, setGroupFilter] = useState(ALL_GROUPS);
+  const [yearFilter, setYearFilter] = useState(ALL_YEARS);
+
+  const yearOptions = useMemo(
+    () => [
+      ALL_YEARS,
+      ...Array.from(new Set(communityServices.map((item) => item.year))).sort(
+        (a, b) => Number(b) - Number(a)
+      ),
+    ],
     [communityServices]
   );
+
+  /* pengabdian per bidang prioritas, sudah difilter, terbaru dulu */
+  const bidangGroups = useMemo<BidangGroup[]>(() => {
+    const q = normalize(keyword);
+    const matched = communityServices.filter(
+      (item) =>
+        (!q ||
+          normalize(`${item.title} ${item.leader} ${item.prodi}`).includes(q)) &&
+        (groupFilter === ALL_GROUPS || item.group === groupFilter) &&
+        (yearFilter === ALL_YEARS || item.year === yearFilter)
+    );
+
+    return focusAreas.map((area) => ({
+      slug: area.slug,
+      title: area.title,
+      icon: area.icon,
+      tone: area.tone,
+      items: matched
+        .filter(
+          (service) => normalize(service.field) === normalize(area.title)
+        )
+        .sort(byNewest),
+    }));
+  }, [communityServices, keyword, groupFilter, yearFilter]);
+
+  const isFiltering =
+    keyword.trim() !== "" ||
+    fieldFilter !== ALL_FIELDS ||
+    groupFilter !== ALL_GROUPS ||
+    yearFilter !== ALL_YEARS;
+
+  /* saat memfilter, box yang kosong disembunyikan */
+  const visibleGroups = bidangGroups.filter(
+    (group) =>
+      (fieldFilter === ALL_FIELDS || group.title === fieldFilter) &&
+      (!isFiltering || group.items.length > 0)
+  );
+
+  const resetFilters = () => {
+    setKeyword("");
+    setFieldFilter(ALL_FIELDS);
+    setGroupFilter(ALL_GROUPS);
+    setYearFilter(ALL_YEARS);
+  };
 
   /* isi halaman daftar lengkap sesuai hash */
   const listing = useMemo<ListingInfo | null>(() => {
@@ -1059,7 +1104,7 @@ export default function PengabdianPage() {
      Hanya pengabdian yang bidangnya cocok dengan bidang fokus yang
      dihitung, karena hanya itu yang tampil di card. */
   const focusCount = focusAreas.length;
-  const totalServices = bidangGroups.reduce(
+  const totalServices = visibleGroups.reduce(
     (sum, group) => sum + group.items.length,
     0
   );
@@ -1358,8 +1403,73 @@ export default function PengabdianPage() {
                 }
               />
 
+              {/* FILTER */}
+              <div className="mb-8 rounded-2xl border border-[#D9E2D3] bg-white p-3 shadow-[0_8px_30px_rgba(31,42,26,0.05)]">
+                <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-[1fr_260px_190px_170px]">
+                  <div className="relative">
+                    <Search
+                      size={16}
+                      aria-hidden
+                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5E6B58]"
+                    />
+                    <input
+                      type="text"
+                      value={keyword}
+                      onChange={(event) => setKeyword(event.target.value)}
+                      placeholder="Cari judul, ketua, atau prodi..."
+                      aria-label="Cari pengabdian"
+                      className="h-11 w-full rounded-xl border border-transparent bg-[#F6F9F3] pl-10 pr-4 text-[13.5px] outline-none focus:border-[#31551F] focus:bg-white"
+                    />
+                  </div>
+
+                  <SelectField
+                    label="Bidang fokus"
+                    icon={Target}
+                    tone={tones.rose}
+                    options={[ALL_FIELDS, ...focusAreas.map((area) => area.title)]}
+                    value={fieldFilter}
+                    onChange={setFieldFilter}
+                  />
+
+                  <SelectField
+                    label="Jenis program"
+                    icon={Layers}
+                    tone={tones.emerald}
+                    options={[ALL_GROUPS, "Internal", "Eksternal"]}
+                    value={groupFilter}
+                    onChange={setGroupFilter}
+                  />
+
+                  <SelectField
+                    label="Tahun"
+                    icon={CalendarDays}
+                    tone={tones.emerald}
+                    options={yearOptions}
+                    value={yearFilter}
+                    onChange={setYearFilter}
+                  />
+                </div>
+
+                {isFiltering && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#8A5A12]"
+                  >
+                    <RotateCcw size={14} aria-hidden />
+                    Reset filter
+                  </button>
+                )}
+              </div>
+
+              {isFiltering && !loading && visibleGroups.length === 0 && (
+                <p className="py-10 text-center text-[14px] text-[#5E6B58]">
+                  Pengabdian tidak ditemukan. Coba ubah filter.
+                </p>
+              )}
+
               <div className="grid gap-6 md:grid-cols-2">
-                {bidangGroups.map((group) => {
+                {visibleGroups.map((group) => {
                   const GroupIcon = group.icon;
                   const total = group.items.length;
                   const visible = group.items.slice(0, FOCUS_PREVIEW);

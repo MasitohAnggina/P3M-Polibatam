@@ -131,7 +131,7 @@ class PenelitianImportController extends Controller
                 $item->judul_pbl,
                 $item->jumlah_dosen,
                 $item->jumlah_mahasiswa,
-                $item->cox,
+                $item->coe,
                 $item->dana,
                 $item->bidang,
                 $item->prodi,

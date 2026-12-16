@@ -126,7 +126,7 @@ type ApiResearch = {
   video_url: string | null;
   jumlah_dosen: number | null;
   jumlah_mahasiswa: number | null;
-  cox: string | null;
+  coe: string | null;
   dana: number | null;
   prodi: string | null;
   mitra: string | null;
@@ -236,7 +236,7 @@ function fromApi(item: ApiResearch) {
     judulPbl: item.judul_pbl ?? "",
     jumlahDosen: item.jumlah_dosen ?? null,
     jumlahMahasiswa: item.jumlah_mahasiswa ?? null,
-    cox: item.cox ?? "",
+    coe: item.coe ?? "",
     dana: item.dana ?? null,
     prodi: item.prodi ?? "",
     mitra: item.mitra ?? "",
@@ -769,7 +769,7 @@ function DetailModal({ research: r, onClose }: { research: Research; onClose: ()
     ["Jumlah Dana", r.dana != null ? formatRupiah(r.dana) : ""],
     ["Dosen Terlibat", r.jumlahDosen != null ? `${r.jumlahDosen} orang` : ""],
     ["Mahasiswa Terlibat", r.jumlahMahasiswa != null ? `${r.jumlahMahasiswa} orang` : ""],
-    ["CoX", r.cox],
+    ["CoE", r.coe],
     ["KKT", r.kkt],
     ["SDGs", r.sdgs],
     ["Lokasi Kegiatan", r.lokasi],

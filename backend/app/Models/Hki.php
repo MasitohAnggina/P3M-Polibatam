@@ -9,14 +9,9 @@ class Hki extends Model
     protected $table = 'hki';
 
     protected $fillable = [
-        'jenis',
-        'kategori',
-        'judul',
-        'inventor',
-        'nomor_permohonan',
-        'tahun',
-        'gambar',
-    ];
+    'jenis', 'kategori', 'judul', 'inventor',
+    'nomor_permohonan', 'tahun', 'gambar', 'row_key',
+];
 
     protected $casts = [
         'tahun'    => 'integer',

@@ -81,14 +81,16 @@ const VISIBLE_INVENTORS = 3;
 
 /* Bentuk data yang dipakai komponen.
    `image` opsional: kalau ada, foto tampil di halaman detail (16:9).
-   applicationNumber dipakai sebagai alamat detail:
-   /hki/hki#detail-<applicationNumber> */
+   UBAH: alamat detail sekarang memakai `id` dari database, bukan nomor
+   permohonan, karena nomor permohonan boleh kosong:
+   /hki/hki#detail-<id> */
 type HkiItem = {
+  id: string; // UBAH: pengenal tetap untuk detail dan key React
   type: string;
   category: string;
   title: string;
   inventors: string; // dipisah titik koma
-  applicationNumber: string;
+  applicationNumber: string; // UBAH: "" kalau tidak ada nomor
   year: string;
   image?: string;
 };
@@ -100,25 +102,27 @@ type HkiApi = {
   kategori: string | null;
   judul: string;
   inventor: string[];
-  nomor_permohonan: string;
+  nomor_permohonan: string | null; // UBAH: boleh null
   tahun: number | string;
   gambar: string | null;
 };
 
 const toItem = (row: HkiApi): HkiItem => ({
+  id: String(row.id), // UBAH
   type: row.jenis,
   category: row.kategori ?? "",
   title: row.judul,
   inventors: row.inventor.join("; "),
-  applicationNumber: row.nomor_permohonan,
+  applicationNumber: row.nomor_permohonan ?? "", // UBAH
   year: String(row.tahun),
   image: row.gambar ?? undefined,
 });
 
 const DETAIL_HASH = "#detail-";
 
+/* UBAH: pakai id, bukan nomor permohonan */
 const detailHref = (item: HkiItem) =>
-  `${DETAIL_HASH}${encodeURIComponent(item.applicationNumber)}`;
+  `${DETAIL_HASH}${encodeURIComponent(item.id)}`;
 
 /* "A; B; C" -> ["A", "B", "C"] */
 function splitInventors(value: string) {
@@ -545,8 +549,9 @@ function HKIRow({ item, number }: { item: HkiItem; number: number }) {
         )}
       </td>
 
+      {/* UBAH: tampilkan "-" kalau tidak ada nomor permohonan */}
       <td className="break-all px-5 py-5 text-center">
-        {item.applicationNumber}
+        {item.applicationNumber || "-"}
       </td>
     </tr>
   );
@@ -646,7 +651,7 @@ function YearTable({
             <tbody>
               {pageItems.map((item, index) => (
                 <HKIRow
-                  key={item.applicationNumber}
+                  key={item.id} /* UBAH: key pakai id */
                   item={item}
                   number={(safePage - 1) * PER_PAGE + index + 1}
                 />
@@ -671,7 +676,7 @@ function YearTable({
 
 /* =========================================================
    TAMPILAN DETAIL HKI
-   Dibuka dari kartu di daftar: /hki/hki#detail-<nomor permohonan>
+   Dibuka dari tabel di daftar: /hki/hki#detail-<id>
 
    Seluruh detail (foto, judul, informasi, dan inventor) berada di
    SATU kartu, tidak dipisah per bagian.
@@ -699,9 +704,9 @@ function HKIDetail({
 }) {
   const inventors = splitInventors(item.inventors);
 
-  /* HKI lain: jenis yang sama dulu */
+  /* HKI lain: jenis yang sama dulu. UBAH: dibandingkan lewat id */
   const others = all
-    .filter((other) => other.applicationNumber !== item.applicationNumber)
+    .filter((other) => other.id !== item.id)
     .sort((a, b) => Number(b.type === item.type) - Number(a.type === item.type))
     .slice(0, 3);
 
@@ -771,10 +776,13 @@ function HKIDetail({
 
                 <DetailRow label="Tahun" value={item.year} />
 
-                <DetailRow
-                  label="No. Permohonan"
-                  value={item.applicationNumber}
-                />
+                {/* UBAH: hanya tampil kalau ada nomor permohonan */}
+                {item.applicationNumber && (
+                  <DetailRow
+                    label="No. Permohonan"
+                    value={item.applicationNumber}
+                  />
+                )}
 
                 <DetailRow
                   label="Inventor / Pencipta"
@@ -796,7 +804,7 @@ function HKIDetail({
 
             <ul className="mt-6 grid gap-4 md:grid-cols-3">
               {others.map((other, index) => (
-                <li key={other.applicationNumber}>
+                <li key={other.id} /* UBAH: key pakai id */>
                   <Reveal delay={index * 90} className="h-full">
                     <a
                       href={detailHref(other)}
@@ -822,8 +830,9 @@ function HKIDetail({
                       </span>
 
                       <span className="mt-auto flex items-center justify-between gap-3 pt-4">
+                        {/* UBAH: kalau tidak ada nomor, tampilkan kategori */}
                         <span className="truncate text-[12.5px] text-[#667360]">
-                          {other.applicationNumber}
+                          {other.applicationNumber || other.category || "-"}
                         </span>
                         <ChevronRight
                           size={16}
@@ -847,7 +856,7 @@ function HKIDetail({
 /* =========================================================
    HALAMAN HKI
    - tampilan daftar  : /hki/hki
-   - tampilan detail  : /hki/hki#detail-<nomor permohonan>
+   - tampilan detail  : /hki/hki#detail-<id>
 ========================================================= */
 
 export default function HKIPage() {
@@ -930,9 +939,8 @@ export default function HKIPage() {
     window.location.hash = "data-hki";
   };
 
-  const selected = hkiData.find(
-    (item) => item.applicationNumber === selectedId
-  );
+  /* UBAH: dicari lewat id */
+  const selected = hkiData.find((item) => item.id === selectedId);
 
   const filteredHKI = useMemo(() => {
     const keyword = search.toLowerCase().trim();
@@ -1002,7 +1010,7 @@ export default function HKIPage() {
         </p>
       ) : selected ? (
         <HKIDetail
-          key={selected.applicationNumber}
+          key={selected.id} /* UBAH: key pakai id */
           item={selected}
           all={hkiData}
           onBack={closeDetail}
