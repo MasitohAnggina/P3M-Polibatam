@@ -203,25 +203,27 @@ class HkiExcelImporter
             }
 
             // No. Permohonan opsional: kosong disimpan sebagai NULL
-            $nomorFinal = $nomor !== '' ? $nomor : null;
+            
+// No. Permohonan opsional: kosong disimpan sebagai NULL
+$nomorFinal = $nomor !== '' ? $nomor : null;
 
-            $key = null;
-            $rowKey = null;
+$key = null;
+$rowKey = null;
 
-            if (!$err) {
-                $rowKey = self::kunciBaris($jenis, $tahun, $judul);
+if (!$err) {
+    $rowKey = self::kunciBaris($jenis, $tahun, $judul);
 
-                // dipakai untuk mendeteksi baris ganda DI DALAM file
-                $key = $nomorFinal !== null
-                    ? 'n:' . mb_strtolower($nomorFinal)
-                    : 'r:' . $rowKey;
+    // Hanya No. Permohonan yang terisi diperiksa sebagai duplikat.
+    // Data tanpa No. Permohonan tetap boleh diimpor.
+    if ($nomorFinal !== null) {
+        $key = 'n:' . mb_strtolower($nomorFinal);
 
-                if (isset($kunciBaris[$key])) {
-                    $err[] = $nomorFinal !== null
-                        ? "No. Permohonan sama dengan baris {$kunciBaris[$key]}."
-                        : "Data sama (jenis, tahun, dan judul) dengan baris {$kunciBaris[$key]}.";
-                }
-            }
+        if (isset($kunciBaris[$key])) {
+            $err[] = "No. Permohonan sama dengan baris {$kunciBaris[$key]}.";
+        }
+    }
+}
+
 
             if ($err) {
                 $hasil['errors'][] = ['baris' => $baris, 'pesan' => $err];

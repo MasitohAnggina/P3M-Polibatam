@@ -206,8 +206,8 @@ export default function ImportExcelModal({
               Impor HKI dari Excel
             </h2>
             <p className="mt-1 text-[12px] leading-5 text-[#89948D]">
-              Baris dengan No. Permohonan yang sudah ada akan diperbarui, yang belum ada akan
-              ditambahkan.
+              Data dengan No. Permohonan yang sudah terdaftar akan diperbarui.
+              Data tanpa No. Permohonan atau yang belum terdaftar akan ditambahkan.
             </p>
           </div>
 

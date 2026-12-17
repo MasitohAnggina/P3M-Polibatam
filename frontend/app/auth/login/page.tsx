@@ -188,7 +188,7 @@ export default function LoginPage() {
             </h1>
             <div className="flex items-center gap-1.5">
               <ShieldCheck size={22} strokeWidth={1.8} className="text-[#2e9e4f]" />
-              <span className="text-[14px] font-semibold text-[#2e9e4f]">P3M</span>
+              <span className="text-[14px] font-semibold text-[#2e9e4f]">Admin P3M</span>
             </div>
           </div>
 
