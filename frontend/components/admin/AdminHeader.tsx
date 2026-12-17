@@ -4,6 +4,8 @@ import { Poppins } from "next/font/google";
 import { UserCircle } from "lucide-react";
 import { usePathname } from "next/navigation";
 
+import { useEffect, useState } from "react";
+
 import { useSidebar } from "@/components/admin/SidebarContext";
 
 
@@ -26,12 +28,12 @@ const pageInfo: Record<
   },
 
   "/admin/penelitian": {
-    title: "PENELITIAN",
-    subtitle: "Tambah, kelola, dan atur data penelitian yang ada.",
+    title: "DATA PENELITIAN",
+    subtitle: "Data penelitian diisi lewat impor Excel dan langsung tampil di halaman pengguna.",
   },
 
   "/admin/pengabdian": {
-    title: "PENGABDIAN",
+    title: "DATA PENGABDIAN",
     subtitle: "Tambah, kelola, dan atur data pengabdian yang ada.",
   },
 
@@ -50,9 +52,19 @@ const pageInfo: Record<
     subtitle: "Tambah, kelola, dan atur informasi yang ditampilkan.",
   },
 
+  "/admin/dokumen-panduan": {
+    title: "DOKUMEN & PANDUAN",
+    subtitle: "Kelola dokumen dan panduan yang ditampilkan.",
+  },
+
+  "/admin/profil/struktur-organisasi": {
+    title: "STRUKTUR ORGANISASI",
+    subtitle: "Kelola anggota dan jabatan yang tampil di halaman Profil.",
+  },
+
   "/admin/profil": {
-    title: "PROFIL",
-    subtitle: "Kelola informasi profil P3M Polibatam.",
+    title: "PROFIL PENELITI",
+    subtitle: "Kelola daftar dosen peneliti di halaman Profil Peneliti. Klik kartu di situs publik membuka tautan profil SINTA",
   },
 
   "/admin/pengaturan": {
@@ -75,9 +87,26 @@ export default function AdminHeader() {
 
   const currentPage = pageInfo[matchedPath];
 
+  /* di dashboard, subjudul diganti tanggal hari ini (diisi di browser) */
+  const [today, setToday] = useState("");
+
+  useEffect(() => {
+    setToday(
+      new Date().toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    );
+  }, []);
+
+  const isDashboard = pathname === "/admin" || pathname === "/admin/dashboard";
+  const subtitle = isDashboard ? today : currentPage.subtitle;
+
   return (
     <header
-      className={`${poppins.className} fixed left-0 right-0 top-0 z-[100] flex h-[84px] shrink-0 bg-[#2E7D32]`}
+      className={`${poppins.className} fixed left-0 right-0 top-0 z-[100] flex h-[84px] shrink-0 border-b border-[#E6ECE7] bg-white`}
     >
       {/* =====================================================
           LEFT BRAND AREA — SAMA DENGAN LEBAR SIDEBAR
@@ -92,9 +121,9 @@ export default function AdminHeader() {
         {open && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <img
-              src="/img/logo-polibatam2.png"
+              src="/img/logo-polibatam3.png"
               alt="Politeknik Negeri Batam"
-              className="h-auto w-[105px] translate-y-[1px] object-contain"
+              className="h-auto w-[120px] translate-y-[1px] object-contain"
             />
           </div>
         )}
@@ -105,14 +134,14 @@ export default function AdminHeader() {
           onClick={toggle}
           aria-label={open ? "Tutup menu samping" : "Buka menu samping"}
           aria-expanded={open}
-          className={`relative z-10 flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[8px] border-0 bg-transparent p-0 transition-colors hover:bg-white/10 ${
+          className={`relative z-10 flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[8px] border-0 bg-transparent p-0 transition-colors hover:bg-[#F1F8F2] ${
             open ? "ml-auto mr-[10px]" : ""
           }`}
         >
           <div className="flex flex-col gap-[4px]">
-            <span className="block h-[2px] w-[17px] rounded-full bg-white" />
-            <span className="block h-[2px] w-[17px] rounded-full bg-white" />
-            <span className="block h-[2px] w-[17px] rounded-full bg-white" />
+            <span className="block h-[2px] w-[17px] rounded-full bg-[#4A5568]" />
+            <span className="block h-[2px] w-[17px] rounded-full bg-[#4A5568]" />
+            <span className="block h-[2px] w-[17px] rounded-full bg-[#4A5568]" />
           </div>
         </button>
       </div>
@@ -123,12 +152,12 @@ export default function AdminHeader() {
       <div className="flex min-w-0 flex-1 items-center justify-between gap-2 px-3 sm:px-[28px]">
         {/* Title + Subtitle */}
         <div className="min-w-0">
-          <h1 className="m-0 truncate text-[15px] font-bold leading-[1.3] text-white sm:text-[18px]">
+          <h1 className="m-0 truncate text-[18px] font-bold leading-[1.3] text-[#111827] sm:text-[22px]">
             {currentPage.title}
           </h1>
 
-          <p className="m-0 mt-[2px] truncate text-[11.5px] leading-[1.4] text-[#C6E6CB] sm:text-[13px]">
-            {currentPage.subtitle}
+          <p className="m-0 mt-[2px] truncate text-[11.5px] leading-[1.4] text-[#8A94A6] sm:text-[12.5px]">
+            {subtitle || "\u00A0"}
           </p>
         </div>
 
@@ -140,7 +169,7 @@ export default function AdminHeader() {
           <button
             type="button"
             aria-label="Admin"
-            className="flex items-center gap-[7px] border-0 bg-transparent p-0 text-white"
+            className="flex items-center gap-[7px] border-0 bg-transparent p-0 text-[#2E7D32]"
           >
             <UserCircle
               size={27}

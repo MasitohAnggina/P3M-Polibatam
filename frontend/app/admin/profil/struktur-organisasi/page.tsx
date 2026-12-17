@@ -106,17 +106,17 @@ async function request(url: string, init?: RequestInit) {
 /* ================= STYLE ================= */
 
 const inputClass =
-  "h-10 w-full rounded-xl border border-[#D9E2D3] bg-white px-3.5 text-[13px] text-[#1F2A1A] outline-none transition placeholder:text-[#A3ADA7] focus:border-[#31551F] focus:ring-4 focus:ring-[#31551F]/10";
+  "h-10 w-full rounded-xl border border-[#E6ECE7] bg-white px-3.5 text-[13px] text-[#111827] outline-none transition placeholder:text-[#A7B0C0] focus:border-[#2E7D32] focus:ring-4 focus:ring-[#2E7D32]/10";
 
 const btnBase =
-  "inline-flex h-10 items-center justify-center rounded-full px-5 text-[13px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40";
-const btnPrimary = `${btnBase} gap-2 bg-[#31551F] text-white hover:bg-[#3F6B28]`;
-const btnGhost = `${btnBase} border border-[#D9E2D3] bg-white text-[#5E6B58] hover:bg-[#EEF4EA]`;
+  "inline-flex h-10 items-center justify-center rounded-lg px-5 text-[13px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40";
+const btnPrimary = `${btnBase} gap-2 bg-[#2E7D32] text-white hover:bg-[#1B5E20]`;
+const btnGhost = `${btnBase} border border-[#E6ECE7] bg-white text-[#5B6474] hover:bg-[#EBF5EC]`;
 const btnDanger = `${btnBase} bg-[#DC2626] text-white hover:bg-[#B91C1C]`;
 
 const thClass =
-  "border-b border-dashed border-[#D9E2D3] px-3 py-4 text-[12px] font-medium text-[#5E6B58]";
-const cellClass = "align-middle transition-colors bg-white group-hover:bg-[#EEF4EA]";
+  "border-b border-dashed border-[#E6ECE7] px-3 py-4 text-[12px] font-medium text-[#5B6474]";
+const cellClass = "align-middle transition-colors bg-white group-hover:bg-[#EBF5EC]";
 
 /* ================= HALAMAN ================= */
 
@@ -279,31 +279,9 @@ export default function StrukturOrganisasiPage() {
 
   return (
     <div
-      className={`${poppins.className} min-h-[calc(100vh-78px)] overflow-x-hidden bg-[linear-gradient(135deg,#F6F9F4_0%,#EEF4EA_50%,#E4EEDE_100%)] px-3 py-4 text-[#1F2A1A] sm:px-5 sm:py-6 md:px-8 md:py-8`}
+      className={`${poppins.className} min-h-[calc(100vh-84px)] overflow-x-hidden bg-[#FAFCFA] p-4 text-[#111827] md:p-6`}
     >
-      <div className="mx-auto w-full max-w-[1320px]">
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white shadow-[0_2px_10px_rgba(31,42,26,0.06)]">
-                <Users size={18} strokeWidth={1.8} className="text-[#31551F]" />
-              </div>
-              <h1 className="text-[26px] font-semibold tracking-[-0.02em] sm:text-[32px]">
-                Struktur Organisasi
-              </h1>
-            </div>
-            <p className="mt-2 text-[13px] leading-6 text-[#5E6B58] sm:ml-[52px]">
-              Kelola data anggota dan jabatan yang tampil pada bagian Struktur Organisasi di
-              halaman Profil.
-            </p>
-          </div>
-
-          <button type="button" onClick={openAddModal} className={`${btnPrimary} w-full sm:w-auto`}>
-            <Plus size={16} strokeWidth={2} />
-            Tambah Anggota
-          </button>
-        </div>
-
+      <div className="mx-auto w-full max-w-[1400px]">
         {pageError && (
           <div
             role="alert"
@@ -313,23 +291,29 @@ export default function StrukturOrganisasiPage() {
           </div>
         )}
 
-        <div className="w-full rounded-[28px] bg-white/70 p-3 shadow-[0_8px_30px_rgba(31,42,26,0.06)] backdrop-blur sm:p-4 md:p-5">
-          <div className="relative mb-4">
-            <Search
-              size={16}
-              strokeWidth={1.8}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8B9690]"
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama atau jabatan..."
-              className="h-11 w-full rounded-full border border-transparent bg-white pl-11 pr-4 text-[13px] text-[#1F2A1A] shadow-[0_1px_4px_rgba(31,42,26,0.05)] outline-none transition placeholder:text-[#A3ADA7] focus:border-[#31551F] focus:ring-4 focus:ring-[#31551F]/10"
-            />
+        <div className="w-full rounded-xl border border-[#E6ECE7] bg-white p-4">
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row">
+            <div className="relative flex-1">
+              <Search
+                size={16}
+                strokeWidth={1.8}
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8A94A6]"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari nama atau jabatan..."
+                className="h-10 w-full rounded-lg border border-[#E6ECE7] bg-white pl-11 pr-4 text-[13px] text-[#111827] outline-none transition placeholder:text-[#A7B0C0] focus:border-[#2E7D32] focus:ring-4 focus:ring-[#2E7D32]/10"
+              />
+            </div>
+            <button type="button" onClick={openAddModal} className={btnPrimary}>
+              <Plus size={16} strokeWidth={2} />
+              Tambah Anggota
+            </button>
           </div>
 
-          <div className="w-full overflow-hidden rounded-[22px] bg-white">
+          <div className="w-full overflow-hidden rounded-lg border border-[#E6ECE7] bg-white">
             <div className="w-full overflow-x-auto">
               <table className="w-full min-w-[720px] border-separate border-spacing-y-1 px-2 text-left">
                 <thead>
@@ -357,10 +341,10 @@ export default function StrukturOrganisasiPage() {
               </table>
             </div>
 
-            <div className="border-t border-[#EEF2EF] px-5 py-3.5">
-              <p className="text-[12px] text-[#5E6B58]">
+            <div className="border-t border-[#E6ECE7] px-5 py-3.5">
+              <p className="text-[12px] text-[#5B6474]">
                 Menampilkan{" "}
-                <span className="font-medium text-[#1F2A1A]">{filteredMembers.length}</span> dari{" "}
+                <span className="font-medium text-[#111827]">{filteredMembers.length}</span> dari{" "}
                 {members.length} anggota
               </p>
             </div>
@@ -413,21 +397,21 @@ function MemberRow({
   return (
     <tr className="group">
       <td className={`${cellClass} rounded-l-2xl py-3.5 pl-5 pr-3`}>
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EEF4EA] text-[12px] font-medium text-[#31551F]">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EBF5EC] text-[12px] font-medium text-[#2E7D32]">
           {member.order}
         </span>
       </td>
       <td className={`${cellClass} px-3 py-3.5`}>
         <div className="flex items-center gap-3.5">
           <PersonPhoto photo={member.photo} name={member.name} width={72} />
-          <p className="max-w-[300px] text-[13px] font-semibold leading-[20px] text-[#1F2A1A]">
+          <p className="max-w-[300px] text-[13px] font-semibold leading-[20px] text-[#111827]">
             {member.name}
           </p>
         </div>
       </td>
       <td className={`${cellClass} px-3 py-3.5 text-center`}>
-        <span className="inline-flex items-center gap-1.5 rounded-2xl bg-[#EEF4EA] px-3 py-1.5 text-[11px] font-medium leading-[15px] text-[#31551F]">
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#31551F]" />
+        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#EBF5EC] px-3 py-1.5 text-[11px] font-medium leading-[15px] text-[#1B5E20]">
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#43A047]" />
           {member.position}
         </span>
       </td>
@@ -459,12 +443,12 @@ function EmptyState({ loading, hasMembers }: { loading: boolean; hasMembers: boo
     <tr>
       <td colSpan={4} className="px-5 py-16 text-center">
         <div className="flex flex-col items-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF4EA] text-[#5E6B58]">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#EBF5EC] text-[#5B6474]">
             <Users size={20} strokeWidth={1.8} />
           </div>
-          <p className="text-[14px] font-medium text-[#1F2A1A]">{title}</p>
+          <p className="text-[14px] font-medium text-[#111827]">{title}</p>
           {!loading && (
-            <p className="mt-1 text-[12px] text-[#5E6B58]">
+            <p className="mt-1 text-[12px] text-[#5B6474]">
               {hasMembers
                 ? "Coba gunakan kata kunci lain."
                 : "Klik Tambah Anggota untuk menambahkan data."}
@@ -510,11 +494,11 @@ function MemberFormModal({
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
           <div>
-            <label className="mb-1.5 block text-[12px] font-medium text-[#5E6B58]">Foto</label>
+            <label className="mb-1.5 block text-[12px] font-medium text-[#5B6474]">Foto</label>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
               <PersonPhoto photo={form.photo} name={form.name} width={160} />
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#D9E2D3] bg-white px-4 text-[12px] font-medium text-[#31551F] transition hover:bg-[#EEF4EA]">
+                <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#E6ECE7] bg-white px-4 text-[12px] font-medium text-[#2E7D32] transition hover:bg-[#EBF5EC]">
                   <Upload size={14} strokeWidth={1.8} />
                   {form.photo ? "Ganti Foto" : "Pilih Foto"}
                   <input type="file" accept="image/*" onChange={onPhotoUpload} className="hidden" />
@@ -567,7 +551,7 @@ function MemberFormModal({
           {error && <ErrorText>{error}</ErrorText>}
         </div>
 
-        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[#EEF2EF] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[#E6ECE7] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
           <button type="button" onClick={onClose} disabled={saving} className={`${btnGhost} w-full sm:w-auto`}>
             Batal
           </button>
@@ -592,21 +576,21 @@ function DetailModal({ member, onClose }: { member: OrganizationMember; onClose:
       <ModalHeader title="Detail Anggota" subtitle="Tampilan kartu pada halaman Profil." onClose={onClose} />
 
       <div className="px-5 py-6 sm:px-6">
-        <article className="overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white">
-          <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EEF4EA]">
+        <article className="overflow-hidden rounded-2xl border border-[#E6ECE7] bg-white">
+          <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EBF5EC]">
             {member.photo ? (
               <img src={member.photo} alt={member.name} className="h-full w-full object-cover object-center" />
             ) : (
               <div className="flex h-full w-full items-center justify-center">
-                <UserRound size={44} strokeWidth={1.5} className="text-[#31551F]" />
+                <UserRound size={44} strokeWidth={1.5} className="text-[#2E7D32]" />
               </div>
             )}
           </div>
           <div className="px-4 pb-5 pt-3.5 text-center">
-            <p className="break-words text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#3F6B28]">
+            <p className="break-words text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#43A047]">
               {member.position}
             </p>
-            <h3 className="mt-1.5 break-words text-[14.5px] font-semibold leading-[1.45] tracking-[-0.01em] text-[#1F2A1A]">
+            <h3 className="mt-1.5 break-words text-[14.5px] font-semibold leading-[1.45] tracking-[-0.01em] text-[#111827]">
               {member.name}
             </h3>
           </div>
@@ -635,15 +619,15 @@ function DeleteModal({
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FFF1F1]">
           <Trash2 size={21} strokeWidth={2} className="text-[#DC2626]" />
         </div>
-        <h3 className="mt-5 text-[17px] font-semibold text-[#1F2A1A]">Hapus Anggota?</h3>
-        <p className="mx-auto mt-2 max-w-[340px] break-words text-[13px] leading-[22px] text-[#5E6B58]">
-          Data anggota <span className="font-medium text-[#1F2A1A]">{name}</span> akan dihapus
+        <h3 className="mt-5 text-[17px] font-semibold text-[#111827]">Hapus Anggota?</h3>
+        <p className="mx-auto mt-2 max-w-[340px] break-words text-[13px] leading-[22px] text-[#5B6474]">
+          Data anggota <span className="font-medium text-[#111827]">{name}</span> akan dihapus
           secara permanen dan tidak dapat dipulihkan.
         </p>
         {error && <ErrorText className="mx-auto mt-3 max-w-[340px]">{error}</ErrorText>}
       </div>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-[#EEF2EF] px-6 py-4 sm:flex-row sm:justify-center">
+      <div className="flex flex-col-reverse gap-2 border-t border-[#E6ECE7] px-6 py-4 sm:flex-row sm:justify-center">
         <button type="button" onClick={onCancel} disabled={loading} className={`${btnGhost} w-full sm:w-auto`}>
           Batal
         </button>
@@ -674,7 +658,7 @@ function ModalShell({
       <div
         role="dialog"
         aria-modal="true"
-        className={`my-auto w-full ${maxWidth} overflow-hidden rounded-[24px] bg-white shadow-[0_24px_70px_rgba(0,0,0,0.18)]`}
+        className={`my-auto w-full ${maxWidth} overflow-hidden rounded-xl bg-white shadow-[0_24px_70px_rgba(0,0,0,0.18)]`}
       >
         {children}
       </div>
@@ -692,16 +676,16 @@ function ModalHeader({
   onClose: () => void;
 }) {
   return (
-    <div className="flex shrink-0 items-start justify-between border-b border-[#EEF2EF] px-5 py-4 sm:px-6 sm:py-5">
+    <div className="flex shrink-0 items-start justify-between border-b border-[#E6ECE7] px-5 py-4 sm:px-6 sm:py-5">
       <div className="min-w-0 pr-3">
-        <h2 className="text-[16px] font-semibold text-[#1F2A1A] sm:text-[18px]">{title}</h2>
-        <p className="mt-1 text-[12px] leading-5 text-[#5E6B58]">{subtitle}</p>
+        <h2 className="text-[16px] font-semibold text-[#111827] sm:text-[18px]">{title}</h2>
+        <p className="mt-1 text-[12px] leading-5 text-[#5B6474]">{subtitle}</p>
       </div>
       <button
         type="button"
         onClick={onClose}
         aria-label="Tutup"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#8B9690] transition hover:bg-[#EEF4EA]"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#8A94A6] transition hover:bg-[#EBF5EC]"
       >
         <X size={17} strokeWidth={1.8} />
       </button>
@@ -720,14 +704,14 @@ function PersonPhoto({ photo, name, width }: { photo: string; name: string; widt
       src={photo}
       alt={name}
       style={style}
-      className="shrink-0 rounded-xl border border-[#D9E2D3] object-cover object-center"
+      className="shrink-0 rounded-xl border border-[#E6ECE7] object-cover object-center"
     />
   ) : (
     <div
       style={style}
-      className="flex shrink-0 items-center justify-center rounded-xl border border-[#D9E2D3] bg-[#EEF4EA]"
+      className="flex shrink-0 items-center justify-center rounded-xl border border-[#E6ECE7] bg-[#EBF5EC]"
     >
-      <UserRound size={Math.round(width * 0.3)} strokeWidth={1.5} className="text-[#31551F]" />
+      <UserRound size={Math.round(width * 0.3)} strokeWidth={1.5} className="text-[#2E7D32]" />
     </div>
   );
 }
@@ -752,7 +736,7 @@ function IconButton({
       className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
         danger
           ? "text-[#D34B4B] hover:bg-[#FFF1F1]"
-          : "text-[#5E6B58] hover:bg-[#EEF4EA] hover:text-[#1F2A1A]"
+          : "text-[#5B6474] hover:bg-[#EBF5EC] hover:text-[#111827]"
       }`}
     >
       {children}
@@ -764,12 +748,12 @@ function IconButton({
 function FormField({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div>
-      <label className="mb-1.5 flex items-baseline justify-between gap-2 text-[12px] font-medium text-[#5E6B58]">
+      <label className="mb-1.5 flex items-baseline justify-between gap-2 text-[12px] font-medium text-[#5B6474]">
         <span>
           {label}
           <span className="ml-0.5 text-[#D84A4A]">*</span>
         </span>
-        {hint && <span className="text-[11px] font-normal text-[#8A948E]">{hint}</span>}
+        {hint && <span className="text-[11px] font-normal text-[#8A94A6]">{hint}</span>}
       </label>
       {children}
     </div>

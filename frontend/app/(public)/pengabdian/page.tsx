@@ -127,67 +127,67 @@ const tones: Record<ToneName, Tone> = {
     hoverBorder: "hover:border-[#31551F]",
   },
   sky: {
-    soft: "bg-[#E1EDF2]",
-    text: "text-[#2F6B85]",
-    solid: "bg-[#2F6B85]",
-    border: "border-[#2F6B85]",
-    hoverBorder: "hover:border-[#2F6B85]",
+    soft: "bg-[#E0EFE8]",
+    text: "text-[#1F5C45]",
+    solid: "bg-[#1F5C45]",
+    border: "border-[#1F5C45]",
+    hoverBorder: "hover:border-[#1F5C45]",
   },
   amber: {
-    soft: "bg-[#F8EED3]",
-    text: "text-[#8A5A12]",
-    solid: "bg-[#8A5A12]",
-    border: "border-[#8A5A12]",
-    hoverBorder: "hover:border-[#8A5A12]",
+    soft: "bg-[#EAF3E4]",
+    text: "text-[#4C7A34]",
+    solid: "bg-[#4C7A34]",
+    border: "border-[#4C7A34]",
+    hoverBorder: "hover:border-[#4C7A34]",
   },
   blue: {
-    soft: "bg-[#E3EDF5]",
-    text: "text-[#2F5F8A]",
-    solid: "bg-[#2F5F8A]",
-    border: "border-[#2F5F8A]",
-    hoverBorder: "hover:border-[#2F5F8A]",
+    soft: "bg-[#E2F0E9]",
+    text: "text-[#2B6148]",
+    solid: "bg-[#2B6148]",
+    border: "border-[#2B6148]",
+    hoverBorder: "hover:border-[#2B6148]",
   },
   rose: {
-    soft: "bg-[#F6E4E2]",
-    text: "text-[#A23B3B]",
-    solid: "bg-[#A23B3B]",
-    border: "border-[#A23B3B]",
-    hoverBorder: "hover:border-[#A23B3B]",
+    soft: "bg-[#E7F0E1]",
+    text: "text-[#3F6B28]",
+    solid: "bg-[#3F6B28]",
+    border: "border-[#3F6B28]",
+    hoverBorder: "hover:border-[#3F6B28]",
   },
   violet: {
-    soft: "bg-[#ECE8F5]",
-    text: "text-[#5B4A8C]",
-    solid: "bg-[#5B4A8C]",
-    border: "border-[#5B4A8C]",
-    hoverBorder: "hover:border-[#5B4A8C]",
+    soft: "bg-[#DFEBE4]",
+    text: "text-[#24503A]",
+    solid: "bg-[#24503A]",
+    border: "border-[#24503A]",
+    hoverBorder: "hover:border-[#24503A]",
   },
   orange: {
-    soft: "bg-[#F7E8DC]",
-    text: "text-[#A5532A]",
-    solid: "bg-[#A5532A]",
-    border: "border-[#A5532A]",
-    hoverBorder: "hover:border-[#A5532A]",
+    soft: "bg-[#ECF3DF]",
+    text: "text-[#557A2A]",
+    solid: "bg-[#557A2A]",
+    border: "border-[#557A2A]",
+    hoverBorder: "hover:border-[#557A2A]",
   },
   cyan: {
-    soft: "bg-[#DFF0EE]",
-    text: "text-[#1F6F6B]",
-    solid: "bg-[#1F6F6B]",
-    border: "border-[#1F6F6B]",
-    hoverBorder: "hover:border-[#1F6F6B]",
+    soft: "bg-[#DEF0EA]",
+    text: "text-[#1F6650]",
+    solid: "bg-[#1F6650]",
+    border: "border-[#1F6650]",
+    hoverBorder: "hover:border-[#1F6650]",
   },
   lime: {
-    soft: "bg-[#EAF1D8]",
-    text: "text-[#5A7A22]",
-    solid: "bg-[#5A7A22]",
-    border: "border-[#5A7A22]",
-    hoverBorder: "hover:border-[#5A7A22]",
+    soft: "bg-[#E9F1DC]",
+    text: "text-[#476B22]",
+    solid: "bg-[#476B22]",
+    border: "border-[#476B22]",
+    hoverBorder: "hover:border-[#476B22]",
   },
   fuchsia: {
-    soft: "bg-[#F4E3EE]",
-    text: "text-[#8E3F73]",
-    solid: "bg-[#8E3F73]",
-    border: "border-[#8E3F73]",
-    hoverBorder: "hover:border-[#8E3F73]",
+    soft: "bg-[#E4F1E5]",
+    text: "text-[#356B3A]",
+    solid: "bg-[#356B3A]",
+    border: "border-[#356B3A]",
+    hoverBorder: "hover:border-[#356B3A]",
   },
 };
 
@@ -841,7 +841,7 @@ function SectionTitle({
         </span>
 
         <h2 className="max-w-[640px] text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
-          {words.join(" ")} <span className="text-[#8A5A12]">{last}</span>
+          {words.join(" ")} <span className="text-[#4C8E32]">{last}</span>
         </h2>
       </div>
 
@@ -1152,7 +1152,7 @@ export default function PengabdianPage() {
                   {"Pengabdian".split(" ").map((word, index) => (
                     <span key={`${word}-${index}`}>
                       <span
-                        className="kata text-[#F5C96B]"
+                        className="kata text-[#CDEBB5]"
                         style={delayStyle(120 + index * 80)}
                       >
                         {word}
@@ -1191,16 +1191,16 @@ export default function PengabdianPage() {
 
                   <h2 className="max-w-[640px] text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#1F2A1A] sm:text-[24px] md:text-[28px]">
                     Pengabdian yang terarah dan{" "}
-                    <span className="text-[#8A5A12]">berdampak</span>
+                    <span className="text-[#4C8E32]">berdampak</span>
                   </h2>
                 </div>
               </Reveal>
 
               {/* Teks dipecah jadi 3 paragraf pendek supaya rapi. Lebar
                   teks penuh sehingga sejajar dengan kartu dokumen di
-                  bawahnya, rata kanan-kiri (text-justify). Jarak antar
+                  bawahnya, rata kiri. Jarak antar
                   paragraf 16px. */}
-              <div className="mt-5 space-y-4 text-justify text-[14px] leading-[1.75] text-[#5E6B58]">
+              <div className="mt-5 space-y-4 text-[14px] leading-[1.85] text-[#5E6B58]">
                 <Reveal delay={100}>
                   <p>
                     Politeknik Negeri Batam (Polibatam) memiliki visi menjadi
@@ -1454,7 +1454,7 @@ export default function PengabdianPage() {
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#8A5A12]"
+                    className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#3F6B28]"
                   >
                     <RotateCcw size={14} aria-hidden />
                     Reset filter
@@ -1468,7 +1468,7 @@ export default function PengabdianPage() {
                 </p>
               )}
 
-              <div className="grid gap-6 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-2 md:gap-5">
                 {visibleGroups.map((group) => {
                   const GroupIcon = group.icon;
                   const total = group.items.length;
@@ -1477,7 +1477,7 @@ export default function PengabdianPage() {
 
                   return (
                     <Reveal key={group.slug} className="h-full">
-                      <article className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-7 pt-8 transition-shadow duration-300 hover:shadow-[0_14px_32px_rgba(31,42,26,0.08)] md:p-9 md:pt-10">
+                      <article className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-5 pt-6 transition-shadow duration-300 hover:shadow-[0_14px_32px_rgba(31,42,26,0.08)] md:p-7 md:pt-8">
                         {/* garis warna di atas card */}
                         <span
                           aria-hidden
@@ -1485,15 +1485,15 @@ export default function PengabdianPage() {
                         />
 
                         {/* KEPALA CARD */}
-                        <header className="flex items-center gap-5">
+                        <header className="flex items-center gap-4">
                           <span
-                            className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${group.tone.soft} ${group.tone.text}`}
+                            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${group.tone.soft} ${group.tone.text}`}
                           >
-                            <GroupIcon size={28} strokeWidth={1.7} aria-hidden />
+                            <GroupIcon size={24} strokeWidth={1.7} aria-hidden />
                           </span>
 
                           <div className="min-w-0 flex-1">
-                            <h3 className="text-[17px] font-semibold leading-[1.35] tracking-[-0.01em] text-[#1F2A1A] md:text-[18px]">
+                            <h3 className="text-[15px] font-semibold leading-[1.4] tracking-[-0.01em] text-[#1F2A1A] md:text-[16.5px]">
                               {group.title}
                             </h3>
 
@@ -1682,8 +1682,10 @@ function ServiceRow({
         {/* THUMBNAIL (hanya tampil kalau ada gambar) */}
         {service.image && (
           <span
-            className={`flex shrink-0 justify-center ${
-              large ? "w-[104px] sm:w-[160px]" : "w-[80px] sm:w-[104px]"
+            className={`flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#D9E2D3] ${tone.soft} ${
+              large
+                ? "h-[112px] w-[84px] sm:h-[144px] sm:w-[108px]"
+                : "h-[96px] w-[72px] sm:h-[108px] sm:w-[81px]"
             }`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1691,11 +1693,7 @@ function ServiceRow({
               src={service.image}
               alt=""
               loading="lazy"
-              className={`block h-auto w-auto max-w-full rounded-lg border border-[#D9E2D3] transition-transform duration-500 group-hover:scale-105 ${tone.soft} ${
-                large
-                  ? "max-h-[128px] sm:max-h-[150px]"
-                  : "max-h-[100px] sm:max-h-[112px]"
-              }`}
+              className="h-full w-full object-contain"
             />
           </span>
         )}
@@ -2503,7 +2501,7 @@ function ServiceDetail({
                   <Sparkles size={20} strokeWidth={1.9} aria-hidden />
                 </span>
                 <span>
-                  Pengabdian <span className="text-[#8A5A12]">Lainnya</span>
+                  Pengabdian <span className="text-[#4C8E32]">Lainnya</span>
                 </span>
               </h2>
             </Reveal>

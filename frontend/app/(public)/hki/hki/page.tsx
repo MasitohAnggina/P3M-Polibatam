@@ -61,8 +61,8 @@ const delayStyle = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
    teks muted   : #667360
    garis        : #D9E2D3
    latar sage   : #EEF5E8
-   emas         : #F5C96B (judul hero, tombol utama di blok hijau)
-   emas tua     : #8A5A12 (teks di latar terang)
+   hijau pucat  : #CDEBB5 (judul hero)
+   hijau judul  : #4C8E32 (kata terakhir judul)
 ========================================================= */
 
 /* =========================================================
@@ -347,13 +347,13 @@ function SectionTitle({
   return (
     <Reveal className="mb-9 md:mb-12">
       {eyebrow && (
-        <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#8A5A12]">
+        <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#3F6B28]">
           {eyebrow}
         </p>
       )}
 
       <h2 className="max-w-[720px] text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
-        {words.join(" ")} <span className="text-[#8A5A12]">{last}</span>
+        {words.join(" ")} <span className="text-[#4C8E32]">{last}</span>
       </h2>
 
       {description && (
@@ -798,7 +798,7 @@ function HKIDetail({
           <div className="mt-14 border-t border-[#D9E2D3] pt-10 md:mt-16 md:pt-12">
             <Reveal>
               <h2 className="text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#31551F] sm:text-[24px]">
-                HKI <span className="text-[#8A5A12]">Lainnya</span>
+                HKI <span className="text-[#4C8E32]">Lainnya</span>
               </h2>
             </Reveal>
 
@@ -808,12 +808,12 @@ function HKIDetail({
                   <Reveal delay={index * 90} className="h-full">
                     <a
                       href={detailHref(other)}
-                      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#E0A93A] hover:shadow-[0_14px_32px_rgba(49,85,31,0.10)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
+                      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#76AA58] hover:shadow-[0_14px_32px_rgba(49,85,31,0.10)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
                     >
-                      {/* garis emas menyapu saat hover */}
+                      {/* garis hijau menyapu saat hover */}
                       <span
                         aria-hidden
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#E0A93A] to-[#F5C96B] transition-transform duration-500 group-hover:scale-x-100 motion-reduce:transition-none"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#31551F] to-[#8DC26F] transition-transform duration-500 group-hover:scale-x-100 motion-reduce:transition-none"
                       />
 
                       <span className="flex flex-wrap items-center gap-2">
@@ -1032,7 +1032,7 @@ export default function HKIPage() {
                   {"HKI".split(" ").map((word, index) => (
                     <span key={`${word}-${index}`}>
                       <span
-                        className="kata text-[#F5C96B]"
+                        className="kata text-[#CDEBB5]"
                         style={delayStyle(120 + index * 80)}
                       >
                         {word}
@@ -1228,7 +1228,7 @@ export default function HKIPage() {
                         href={simp3mLogin}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group inline-flex items-center gap-2 rounded-md bg-[#F5C96B] px-4 py-2.5 text-[12.5px] font-semibold text-[#2B2108] shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#FFD985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        className="group inline-flex items-center gap-2 rounded-md bg-white px-4 py-2.5 text-[12.5px] font-semibold text-[#31551F] shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#EEF4EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                       >
                         Buka SIMP3M
                         <ArrowRight

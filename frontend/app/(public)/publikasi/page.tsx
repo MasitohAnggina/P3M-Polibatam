@@ -378,20 +378,20 @@ function SectionTitle({
   title: string;
   description?: string;
 }) {
-  /* kata terakhir judul emas, sama dengan Beranda */
+  /* kata terakhir judul hijau lebih terang, sama dengan halaman lain */
   const words = title.split(" ");
   const last = words.pop();
 
   return (
     <Reveal className="mb-9 md:mb-12">
       {eyebrow && (
-        <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#8A5A12]">
+        <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#3F6B28]">
           {eyebrow}
         </p>
       )}
 
       <h2 className="max-w-[720px] text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
-        {words.join(" ")} <span className="text-[#8A5A12]">{last}</span>
+        {words.join(" ")} <span className="text-[#4C8E32]">{last}</span>
       </h2>
 
       {description && (
@@ -628,25 +628,25 @@ function PublicationCard({
   const detailHref = getDetailHash(item);
 
   return (
-    <article className="flex items-start gap-4 px-4 pb-6 pt-5 sm:gap-[30px] sm:px-7 md:pb-10">
+    <article className="flex items-start gap-4 px-4 py-5 sm:gap-6 sm:px-6">
       {/* SAMPUL (polos) */}
       <a
         href={detailHref}
         tabIndex={-1}
         aria-hidden
-        className="block w-[88px] shrink-0 sm:w-[140px] md:w-[170px]"
+        className="block w-[80px] shrink-0 sm:w-[110px] md:w-[124px]"
       >
         <Cover
           cover={item.cover}
           title={item.title}
           label={item.source?.name ?? category}
           year={item.year}
-          sizes="170px"
+          sizes="124px"
         />
       </a>
 
       {/* ISI */}
-      <div className="min-w-0 max-w-[620px] flex-1 sm:pt-2.5">
+      <div className="min-w-0 max-w-[720px] flex-1">
         {/* JUDUL (tautan) */}
         <h4 className="text-[15px] font-semibold leading-[1.5] md:text-[16px]">
           <a
@@ -872,7 +872,7 @@ function PublicationDetail({
           <div className="mt-14 border-t border-[#D9E2D3] pt-10 md:mt-16 md:pt-12">
             <Reveal>
               <h2 className="text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#1F2A1A] sm:text-[24px]">
-                Publikasi <span className="text-[#8A5A12]">Lainnya</span>
+                Publikasi <span className="text-[#4C8E32]">Lainnya</span>
               </h2>
             </Reveal>
 
@@ -1117,7 +1117,7 @@ export default function PublikasiPage() {
             <h1 className="text-[36px] font-semibold uppercase leading-[1.15] tracking-[0.04em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
               {"Publikasi".split(" ").map((word, index) => (
                 <span key={`${word}-${index}`}>
-                  <span className="kata text-[#F5C96B]" style={delayStyle(120 + index * 80)}>
+                  <span className="kata text-[#CDEBB5]" style={delayStyle(120 + index * 80)}>
                     {word}
                   </span>{" "}
                 </span>
@@ -1316,7 +1316,7 @@ export default function PublikasiPage() {
                     </Reveal>
 
                     {/* DAFTAR PUBLIKASI (berbingkai, dipisah garis tipis) */}
-                    <ul className="divide-y divide-[#D9E2D3] border border-[#D9E2D3]">
+                    <ul className="divide-y divide-[#D9E2D3] overflow-hidden rounded-2xl border border-[#D9E2D3]">
                       {visibleItems.map((item, index) => (
                         <li key={`${publication.category}-${getId(item)}`}>
                           <Reveal delay={Math.min(index, 4) * 60}>

@@ -38,8 +38,8 @@ const poppins = Poppins({
 });
 
 /* Warna: hijau #31551F, latar daftar #EEF5E8.
-   Emas: #F5C96B (judul hero), #8A5A12 (teks di latar terang),
-   #E0A93A (aksen kartu). */
+   Aksen: #CDEBB5 (judul hero), #3F6B28 dan #4C8E32 (teks di latar terang),
+   #76AA58 (aksen kartu). */
 const HERO_GRADIENT = [
   "linear-gradient(180deg, rgba(10,28,5,0.35) 0%, rgba(10,28,5,0) 45%)",
   "linear-gradient(135deg,#1B4010 0%,#2F5F1F 38%,#4C8E32 72%,#78B35A 100%)",
@@ -250,7 +250,7 @@ function GroupTitle({
 }: {
   title: string;
   note?: string;
-  /** jumlah kata terakhir judul yang berwarna emas */
+  /** jumlah kata terakhir judul yang berwarna hijau muda */
   accentWords?: number;
 }) {
   const words = title.split(" ");
@@ -259,7 +259,7 @@ function GroupTitle({
   return (
     <div className="mb-4 flex flex-col gap-1 border-b border-[#CFDDC6] pb-3 lg:flex-row lg:items-end lg:justify-between lg:gap-4">
       <h3 className="text-[18px] font-semibold leading-[1.35] text-[#31551F] md:text-[21px]">
-        {words.join(" ")} <span className="text-[#8A5A12]">{accent}</span>
+        {words.join(" ")} <span className="text-[#4C8E32]">{accent}</span>
       </h3>
       {note && <p className="text-[12px] text-[#667360]">{note}</p>}
     </div>
@@ -372,21 +372,21 @@ function Pagination({
   );
 }
 
-/* Foto menempel di kiri, SINTA dan tombol profil di kanan
-   (di HP pindah ke bawah nama). rank hanya dibacakan pembaca layar. */
+/* Kartu landscape: foto di kiri, nama, prodi, SINTA, dan ikon tautan di kanan.
+   rank hanya dibacakan pembaca layar. */
 function ResearcherCard({ researcher, rank }: { researcher: Researcher; rank?: number }) {
   const hasLink = researcher.profileUrl !== "";
   const baseClass =
-    "group relative flex h-full min-h-[132px] overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white transition-all duration-300";
+    "group relative flex h-full min-h-[140px] sm:min-h-[180px] overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white transition-all duration-300";
 
   const content = (
     <>
-      <span className="relative block w-[96px] shrink-0 sm:w-[108px]">
+      <span className="relative block w-[105px] shrink-0 sm:w-[135px]">
         {/* key: status gagal foto direset kalau foto berganti */}
         <Avatar key={researcher.photo} name={researcher.name} photo={researcher.photo} />
       </span>
 
-      <span className="flex min-w-0 flex-1 flex-col justify-center gap-3 p-4 md:flex-row md:items-center md:justify-between md:gap-6 md:px-6">
+      <span className="flex min-w-0 flex-1 flex-col justify-center gap-3 p-4 md:px-5">
         {rank !== undefined && <span className="sr-only">Peringkat {rank}. </span>}
 
         <span className="block min-w-0">
@@ -399,9 +399,9 @@ function ResearcherCard({ researcher, rank }: { researcher: Researcher; rank?: n
         </span>
 
         {(researcher.sintaId || hasLink) && (
-          <span className="flex shrink-0 items-center gap-3">
+          <span className="flex items-center justify-between gap-3">
             {researcher.sintaId && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#FBF1D9] px-3 py-1.5 text-[12px] font-semibold tabular-nums text-[#8A5A12]">
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#EEF4EA] px-3 py-1.5 text-[12px] font-semibold tabular-nums text-[#31551F]">
                 <Hash size={13} aria-hidden />
                 ID SINTA: {researcher.sintaId}
               </span>
@@ -427,11 +427,11 @@ function ResearcherCard({ researcher, rank }: { researcher: Researcher; rank?: n
       href={researcher.profileUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className={`${baseClass} hover:border-[#E0A93A] hover:shadow-[0_14px_32px_rgba(49,85,31,0.12)] ${FOCUS}`}
+      className={`${baseClass} hover:border-[#76AA58] hover:shadow-[0_14px_32px_rgba(49,85,31,0.12)] ${FOCUS}`}
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#E0A93A] to-[#F5C96B] transition-transform duration-500 group-hover:scale-x-100 motion-reduce:transition-none"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#31551F] to-[#76AA58] transition-transform duration-500 group-hover:scale-x-100 motion-reduce:transition-none"
       />
       {content}
       <span className="sr-only"> (buka profil di tab baru)</span>
@@ -439,7 +439,7 @@ function ResearcherCard({ researcher, rank }: { researcher: Researcher; rank?: n
   );
 }
 
-/* satu baris satu peneliti, urutan dibaca dari atas ke bawah */
+/* HP 1 kolom, layar lebar 2 kolom; urutan dari kiri ke kanan */
 function ResearcherGrid({
   items,
   ranks,
@@ -448,9 +448,9 @@ function ResearcherGrid({
   ranks?: Map<number, number>;
 }) {
   return (
-    <ol className="grid gap-3">
+    <ol className="grid gap-3 md:grid-cols-2 md:gap-4">
       {items.map((researcher) => (
-        <li key={researcher.id}>
+        <li key={researcher.id} className="min-w-0">
           <Reveal className="h-full">
             <ResearcherCard researcher={researcher} rank={ranks?.get(researcher.id)} />
           </Reveal>
@@ -552,7 +552,7 @@ export default function ProfilPenelitiPage() {
               {["Profil", "Peneliti"].map((word, index) => (
                 <span key={word}>
                   <span
-                    className={`kata ${index === 1 ? "text-[#F5C96B]" : ""}`}
+                    className={`kata ${index === 1 ? "text-[#CDEBB5]" : ""}`}
                     style={delayStyle(120 + index * 80)}
                   >
                     {word}
@@ -574,11 +574,11 @@ export default function ProfilPenelitiPage() {
       <section id="daftar-peneliti" className="scroll-mt-24 bg-[#EEF5E8] py-14 md:py-20">
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <Reveal className="mb-9 md:mb-12">
-            <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#8A5A12]">
+            <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#3F6B28]">
               Peneliti
             </p>
             <h2 className="text-[26px] font-bold leading-[1.2] tracking-[-0.02em] sm:text-[30px] md:text-[34px]">
-              Dosen Peneliti <span className="text-[#8A5A12]">Politeknik Negeri Batam</span>
+              Dosen Peneliti <span className="text-[#3F6B28]">Politeknik Negeri Batam</span>
             </h2>
             <p className="mt-3 max-w-[620px] text-[14px] leading-[1.75] text-[#667360]">
               Cari peneliti berdasarkan nama atau program studi. Pilih peneliti untuk membuka
@@ -617,13 +617,13 @@ export default function ProfilPenelitiPage() {
                 <div className="mt-3 flex items-center justify-between gap-4">
                   <p className="text-[13px] text-[#667360]" aria-live="polite">
                     Menampilkan{" "}
-                    <span className="font-semibold text-[#8A5A12]">{results.length}</span> peneliti
+                    <span className="font-semibold text-[#3F6B28]">{results.length}</span> peneliti
                   </p>
                   {search.trim() !== "" && (
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className={`inline-flex items-center gap-1.5 rounded text-[12.5px] font-semibold text-[#8A5A12] ${FOCUS}`}
+                      className={`inline-flex items-center gap-1.5 rounded text-[12.5px] font-semibold text-[#3F6B28] ${FOCUS}`}
                     >
                       <RotateCcw size={14} aria-hidden />
                       Reset Pencarian

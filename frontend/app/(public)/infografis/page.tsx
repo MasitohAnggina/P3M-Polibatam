@@ -16,6 +16,8 @@ import {
 } from "react";
 import {
   BarChart3,
+  BookOpen,
+  Building2,
   CalendarDays,
   ChevronDown,
   ChevronLeft,
@@ -23,20 +25,30 @@ import {
   ChevronUp,
   ChevronsUpDown,
   Download,
+  FlaskConical,
+  Handshake,
   Image as ImageIcon,
+  Layers,
   LineChart,
+  ListChecks,
+  Loader2,
   PieChart,
   RotateCcw,
   Table,
+  TrendingUp,
+  Users,
+  type LucideIcon,
 } from "lucide-react";
 
 /* =========================================================
    KONSTANTA
-   Palet sama dengan halaman Pengabdian: teks #1F2A1A, hijau #31551F,
-   hijau medium #3F6B28, hijau muda #E3EEDC, muted #5E6B58,
-   garis #D9E2D3, latar lembut #F6F9F3.
-   Emas: #F5C96B (judul hero), #8A5A12 (teks di latar terang),
-   #E0A93A (aksen kartu dan grafik). Grafik hanya memakai hijau + emas.
+   Gaya mengikuti halaman Penelitian: hijau sebagai warna utama,
+   kartu putih dengan garis atas berwarna dan kotak ikon, judul bagian
+   dengan kata terakhir berwarna hijau muda, latar bagian bergantian
+   putih dan #EEF5E8.
+   Teks #1F2A1A | muted #5E6B58 | garis #D9E2D3 | hijau #31551F
+   | hijau medium #3F6B28 | hijau aksen #4C8E32 | hijau muda #CDEBB5.
+   Grafik hanya memakai variasi hijau.
 ========================================================= */
 
 const poppins = Poppins({
@@ -52,19 +64,103 @@ const HERO_GRADIENT = [
 
 const delayStyle = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
-/* warna seri: hijau tua, emas, hijau muda, emas tua */
-const SERIES = ["#31551F", "#E0A93A", "#8DC26F", "#8A5A12"];
+/* warna aksen kartu (sama dengan halaman Penelitian) */
+type Tone = {
+  soft: string; // latar lembut (kotak ikon)
+  text: string; // teks / ikon berwarna
+  solid: string; // warna pekat (garis atas kartu)
+  hoverBorder: string;
+};
+
+const tones: Record<
+  | "emerald"
+  | "sky"
+  | "amber"
+  | "blue"
+  | "rose"
+  | "violet"
+  | "orange"
+  | "cyan"
+  | "lime"
+  | "fuchsia",
+  Tone
+> = {
+  emerald: {
+    soft: "bg-[#E3EEDC]",
+    text: "text-[#31551F]",
+    solid: "bg-[#31551F]",
+    hoverBorder: "hover:border-[#31551F]",
+  },
+  sky: {
+    soft: "bg-[#E0EFE8]",
+    text: "text-[#1F5C45]",
+    solid: "bg-[#1F5C45]",
+    hoverBorder: "hover:border-[#1F5C45]",
+  },
+  amber: {
+    soft: "bg-[#EAF3E4]",
+    text: "text-[#4C7A34]",
+    solid: "bg-[#4C7A34]",
+    hoverBorder: "hover:border-[#4C7A34]",
+  },
+  blue: {
+    soft: "bg-[#E2F0E9]",
+    text: "text-[#2B6148]",
+    solid: "bg-[#2B6148]",
+    hoverBorder: "hover:border-[#2B6148]",
+  },
+  rose: {
+    soft: "bg-[#E7F0E1]",
+    text: "text-[#3F6B28]",
+    solid: "bg-[#3F6B28]",
+    hoverBorder: "hover:border-[#3F6B28]",
+  },
+  violet: {
+    soft: "bg-[#DFEBE4]",
+    text: "text-[#24503A]",
+    solid: "bg-[#24503A]",
+    hoverBorder: "hover:border-[#24503A]",
+  },
+  orange: {
+    soft: "bg-[#ECF3DF]",
+    text: "text-[#557A2A]",
+    solid: "bg-[#557A2A]",
+    hoverBorder: "hover:border-[#557A2A]",
+  },
+  cyan: {
+    soft: "bg-[#DEF0EA]",
+    text: "text-[#1F6650]",
+    solid: "bg-[#1F6650]",
+    hoverBorder: "hover:border-[#1F6650]",
+  },
+  lime: {
+    soft: "bg-[#E9F1DC]",
+    text: "text-[#476B22]",
+    solid: "bg-[#476B22]",
+    hoverBorder: "hover:border-[#476B22]",
+  },
+  fuchsia: {
+    soft: "bg-[#E4F1E5]",
+    text: "text-[#356B3A]",
+    solid: "bg-[#356B3A]",
+    hoverBorder: "hover:border-[#356B3A]",
+  },
+};
+
+/* warna seri grafik: hijau tua, hijau muda, hijau laut, hijau limau
+   (dibuat berbeda jelas satu sama lain, tetap satu keluarga hijau) */
+const SERIES = ["#31551F", "#8DC26F", "#2E8B73", "#A7B83A"];
 
 /* warna donat / batang bervariasi (7 warna = PRODI_PAGE_SIZE, jadi
    tiap halaman prodi tidak punya irisan berwarna kembar) */
 const PIE_COLORS = [
   "#31551F",
-  "#E0A93A",
-  "#76AA58",
-  "#8A5A12",
+  "#8DC26F",
+  "#1F6650",
+  "#4C8E32",
   "#B7D6A5",
-  "#F5C96B",
-  "#213B14",
+  "#24503A",
+  "#A5D08A",
 ];
 
 const PRODI_PAGE_SIZE = 7;
@@ -514,38 +610,50 @@ function ScrollProgress() {
   );
 }
 
+/* judul bagian: kotak ikon + judul, kata terakhir berwarna hijau aksen
+   (gaya sama dengan halaman Penelitian) */
 function SectionTitle({
-  eyebrow,
+  icon,
+  tone = tones.emerald,
   title,
   description,
   accentWords = 1,
+  extra,
 }: {
-  eyebrow?: string;
+  icon: LucideIcon;
+  tone?: Tone;
   title: string;
   description?: string;
-  /** jumlah kata terakhir judul yang berwarna emas */
+  /** jumlah kata terakhir judul yang berwarna hijau aksen */
   accentWords?: number;
+  /** isi tambahan di bawah deskripsi (mis. tanggal pembaruan) */
+  extra?: ReactNode;
 }) {
+  const TitleIcon = icon;
   const words = title.split(" ");
   const accent = words.splice(-accentWords).join(" ");
 
   return (
-    <Reveal className="mb-9 md:mb-12">
-      {eyebrow && (
-        <p className="mb-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#8A5A12]">
-          {eyebrow}
-        </p>
-      )}
+    <Reveal className="mb-8 md:mb-10">
+      <div className="flex items-center gap-3.5 md:gap-4">
+        <span
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl md:h-14 md:w-14 ${tone.soft} ${tone.text}`}
+        >
+          <TitleIcon size={26} strokeWidth={1.8} aria-hidden />
+        </span>
 
-      <h2 className="max-w-[720px] text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
-        {words.join(" ")} <span className="text-[#8A5A12]">{accent}</span>
-      </h2>
+        <h2 className="max-w-[720px] text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
+          {words.join(" ")} <span className="text-[#4C8E32]">{accent}</span>
+        </h2>
+      </div>
 
       {description && (
-        <p className="mt-3 max-w-[620px] text-[14px] leading-[1.75] text-[#5E6B58]">
+        <p className="mt-3 max-w-[680px] text-[14px] leading-[1.75] text-[#5E6B58]">
           {description}
         </p>
       )}
+
+      {extra && <div className="mt-3">{extra}</div>}
     </Reveal>
   );
 }
@@ -617,15 +725,20 @@ function UpdatedAt({
   );
 }
 
-/* kartu dengan header hijau; bawahnya catatan (opsional) + tanggal pembaruan */
+/* kartu: garis atas berwarna, kotak ikon + judul di kiri, isi, lalu catatan
+   (opsional) dan tanggal pembaruan di bagian bawah */
 function PanelShell({
   title,
+  icon: Icon = BarChart3,
+  tone = tones.emerald,
   children,
   note,
   updatedAt: updatedAtProp,
   filters,
 }: {
   title: string;
+  icon?: LucideIcon;
+  tone?: Tone;
   children: ReactNode;
   note?: string;
   updatedAt?: string;
@@ -635,21 +748,32 @@ function PanelShell({
   const updatedAt = updatedAtProp ?? updatedFromContext;
 
   return (
-    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white shadow-[0_8px_30px_rgba(31,42,26,0.05)] transition-all duration-500 hover:border-[#E0A93A] hover:shadow-[0_20px_44px_rgba(49,85,31,0.12)]">
+    <article
+      className={`group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white shadow-[0_8px_30px_rgba(31,42,26,0.05)] transition-all duration-300 hover:shadow-[0_14px_32px_rgba(31,42,26,0.10)] ${tone.hoverBorder}`}
+    >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#E0A93A] to-[#F5C96B] transition-transform duration-500 group-hover:scale-x-100 motion-reduce:transition-none"
+        className={`absolute inset-x-0 top-0 h-1.5 ${tone.solid}`}
       />
-      <h3 className="bg-[#31551F] px-5 py-3.5 text-center text-[13.5px] font-semibold leading-snug text-white sm:text-[14px]">
-        {title}
-      </h3>
 
-      <div className="flex flex-1 flex-col p-4 md:p-5">
+      <header className="flex items-center gap-3.5 px-5 pt-7 md:px-6">
+        <span
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tone.soft} ${tone.text}`}
+        >
+          <Icon size={22} strokeWidth={1.8} aria-hidden />
+        </span>
+
+        <h3 className="text-[15px] font-semibold leading-[1.4] tracking-[-0.01em] text-[#1F2A1A] md:text-[16px]">
+          {title}
+        </h3>
+      </header>
+
+      <div className="flex flex-1 flex-col px-5 pb-5 pt-5 md:px-6 md:pb-6">
         {filters && <div className="mb-4">{filters}</div>}
 
         <div className="flex-1">{children}</div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-[#E7EDE3] pt-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-[#E7EDE3] pt-3.5">
           {note ? (
             <p className="text-[11px] leading-5 text-[#5E6B58]">{note}</p>
           ) : (
@@ -1227,7 +1351,7 @@ function DataTable<T>({
                     <button
                       type="button"
                       onClick={() => toggleSort(col.key)}
-                      className={`inline-flex items-center gap-1.5 uppercase tracking-[0.06em] transition-colors duration-300 hover:text-[#F5C96B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                      className={`inline-flex items-center gap-1.5 uppercase tracking-[0.06em] transition-colors duration-300 hover:text-[#CDEBB5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                         right ? "flex-row-reverse" : ""
                       }`}
                     >
@@ -1236,7 +1360,7 @@ function DataTable<T>({
                         size={13}
                         strokeWidth={2}
                         aria-hidden
-                        className={active ? "text-[#F5C96B]" : "text-white/50"}
+                        className={active ? "text-[#CDEBB5]" : "text-white/50"}
                       />
                     </button>
                   </th>
@@ -1731,6 +1855,8 @@ const MODE_ORDER: Mode[] = ["line", "bar", "pie", "table"];
 
 function ChartPanel({
   title,
+  icon,
+  tone,
   labels,
   fullLabels,
   labelHeader = "Kategori",
@@ -1749,6 +1875,9 @@ function ChartPanel({
   pageSize,
 }: {
   title: string;
+  /** ikon dan warna kartu (gaya halaman Penelitian) */
+  icon?: LucideIcon;
+  tone?: Tone;
   labels: string[];
   /** nama lengkap untuk tabel dan donat (label grafik bisa singkatan) */
   fullLabels?: string[];
@@ -1866,81 +1995,85 @@ function ChartPanel({
   return (
     <PanelShell
       title={title}
+      icon={icon}
+      tone={tone}
       note={note}
       updatedAt={updatedAt}
       filters={filters}
     >
       {/* TOOLBAR */}
-      <div className="mb-3 flex flex-wrap items-center justify-end gap-1">
-        {MODE_ORDER.filter((m) => modes.includes(m)).map((m) => {
-          const Icon = MODE_META[m].icon;
+      <div className="mb-4 flex justify-end">
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#E7EDE3] bg-[#F8FAF6] p-1">
+          {MODE_ORDER.filter((m) => modes.includes(m)).map((m) => {
+            const Icon = MODE_META[m].icon;
 
-          return (
-            <button
-              key={m}
-              type="button"
-              title={MODE_META[m].label}
-              aria-label={MODE_META[m].label}
-              aria-pressed={mode === m}
-              onClick={() => setMode(m)}
-              className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors duration-300 ${focusRing} ${
-                mode === m
-                  ? "bg-[#31551F] text-white"
-                  : "text-[#31551F] hover:bg-[#E3EEDC]"
-              }`}
-            >
-              <Icon size={16} strokeWidth={1.9} aria-hidden />
-            </button>
-          );
-        })}
+            return (
+              <button
+                key={m}
+                type="button"
+                title={MODE_META[m].label}
+                aria-label={MODE_META[m].label}
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+                className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors duration-300 ${focusRing} ${
+                  mode === m
+                    ? "bg-[#31551F] text-white"
+                    : "text-[#31551F] hover:bg-[#E3EEDC]"
+                }`}
+              >
+                <Icon size={16} strokeWidth={1.9} aria-hidden />
+              </button>
+            );
+          })}
 
-        <span aria-hidden className="mx-1 h-4 w-px bg-[#D9E2D3]" />
+          <span aria-hidden className="mx-1 h-4 w-px bg-[#D9E2D3]" />
 
-        <button
-          type="button"
-          title="Kembalikan tampilan awal"
-          aria-label="Kembalikan tampilan awal"
-          onClick={() => {
-            setMode(defaultMode);
-            setPage(1);
-          }}
-          className={toolbarButton}
-        >
-          <RotateCcw size={16} strokeWidth={1.9} aria-hidden />
-        </button>
+          <button
+            type="button"
+            title="Kembalikan tampilan awal"
+            aria-label="Kembalikan tampilan awal"
+            onClick={() => {
+              setMode(defaultMode);
+              setPage(1);
+            }}
+            className={toolbarButton}
+          >
+            <RotateCcw size={16} strokeWidth={1.9} aria-hidden />
+          </button>
 
-        <button
-          type="button"
-          title={
-            mode === "table"
-              ? "Pilih tampilan grafik untuk mengunduh gambar"
-              : pngState === "busy"
-                ? "Membuat gambar..."
-                : "Unduh grafik (PNG)"
-          }
-          aria-label="Unduh grafik (PNG)"
-          disabled={mode === "table" || pngState === "busy"}
-          onClick={handlePng}
-          className={toolbarButton}
-        >
-          <ImageIcon size={16} strokeWidth={1.9} aria-hidden />
-        </button>
+          <button
+            type="button"
+            title={
+              mode === "table"
+                ? "Pilih tampilan grafik untuk mengunduh gambar"
+                : pngState === "busy"
+                  ? "Membuat gambar..."
+                  : "Unduh grafik (PNG)"
+            }
+            aria-label="Unduh grafik (PNG)"
+            disabled={mode === "table" || pngState === "busy"}
+            onClick={handlePng}
+            className={toolbarButton}
+          >
+            <ImageIcon size={16} strokeWidth={1.9} aria-hidden />
+          </button>
 
-        <button
-          type="button"
-          title="Unduh data (CSV)"
-          aria-label="Unduh data (CSV)"
-          onClick={() =>
-            downloadCsv(
-              baseName,
-              [labelHeader, ...series.map((s) => s.name)],
-              tableRows.map((r) => [r.label, ...r.values])
-            )
-          }
-          className={toolbarButton}
-        >
-          <Download size={16} strokeWidth={1.9} aria-hidden />
-        </button>
+          <button
+            type="button"
+            title="Unduh data (CSV)"
+            aria-label="Unduh data (CSV)"
+            onClick={() =>
+              downloadCsv(
+                baseName,
+                [labelHeader, ...series.map((s) => s.name)],
+                tableRows.map((r) => [r.label, ...r.values])
+              )
+            }
+            className={toolbarButton}
+          >
+            <Download size={16} strokeWidth={1.9} aria-hidden />
+          </button>
+        </div>
       </div>
 
       {pngState === "error" && (
@@ -2178,7 +2311,7 @@ function PanelFilterBar({
       : "grid-cols-2";
 
   return (
-    <div className="rounded-xl border border-[#E7EDE3] bg-[#F6F9F3] p-3">
+    <div className="rounded-xl border border-[#D9E2D3] bg-[#F8FAF6] p-3">
       <div className={`grid gap-3 ${wide ? "grid-cols-1" : ""} ${columns}`}>
         {fields
           .filter((f) => dims.includes(f.dim))
@@ -2191,7 +2324,7 @@ function PanelFilterBar({
             >
               <label
                 htmlFor={`${uid}-${dim}`}
-                className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#31551F]"
+                className="mb-1.5 block text-[11.5px] font-semibold text-[#31551F]"
               >
                 {FILTER_LABEL[dim]}
               </label>
@@ -2211,7 +2344,7 @@ function PanelFilterBar({
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28]"
+            className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#3F6B28] transition-colors duration-300 hover:text-[#31551F]"
           >
             <RotateCcw size={13} strokeWidth={2} aria-hidden />
             Reset Filter
@@ -2257,6 +2390,8 @@ function FilteredShell({
   data,
   dims,
   title,
+  icon,
+  tone,
   children,
   wide = false,
 }: {
@@ -2264,12 +2399,14 @@ function FilteredShell({
   dims: FilterDim[];
   wide?: boolean;
   title: string;
+  icon?: LucideIcon;
+  tone?: Tone;
   children: (ctx: PanelContext) => ReactNode;
 }) {
   const { ctx, bar } = usePanelFilters(data, dims, wide);
 
   return (
-    <PanelShell title={title} filters={bar}>
+    <PanelShell title={title} icon={icon} tone={tone} filters={bar}>
       {children(ctx)}
     </PanelShell>
   );
@@ -2287,14 +2424,23 @@ const mk = (name: string, color: string, data: number[]): Series => ({
 
 type Build = (ctx: PanelContext) => ChartProps;
 type PerKey = "penelitian" | "publikasi";
+type Look = { icon: LucideIcon; tone: Tone };
 
 /* donat/batang per tahun untuk satu jenis data */
 const yearPie =
-  (title: string, fileName: string, name: string, key: PerKey, color: string): Build =>
+  (
+    title: string,
+    fileName: string,
+    name: string,
+    key: PerKey,
+    color: string,
+    look: Look
+  ): Build =>
   ({ rows, data }) => {
     const stats = perYear(rows, data.years);
 
     return {
+      ...look,
       title,
       fileName,
       labelHeader: "Tahun",
@@ -2308,7 +2454,14 @@ const yearPie =
 
 /* donat/batang per program studi, dibagi per halaman */
 const prodiPie =
-  (title: string, fileName: string, name: string, key: PerKey, color: string): Build =>
+  (
+    title: string,
+    fileName: string,
+    name: string,
+    key: PerKey,
+    color: string,
+    look: Look
+  ): Build =>
   ({ rows, visibleProdi }) => {
     const stats = visibleProdi.map((p) => ({
       ...p,
@@ -2316,6 +2469,7 @@ const prodiPie =
     }));
 
     return {
+      ...look,
       title,
       fileName,
       labelHeader: "Program Studi",
@@ -2359,6 +2513,8 @@ const buildTotal: Build = ({ rows }) => {
   const t = aggregate(rows);
 
   return {
+    icon: BarChart3,
+    tone: tones.emerald,
     title: "Total Penelitian, Pengabdian, Publikasi dan HKI",
     fileName: "total-p3m",
     labelHeader: "Kegiatan",
@@ -2377,6 +2533,8 @@ const buildJurusan: Build = ({ rows, data }) => {
   }));
 
   return {
+    icon: Building2,
+    tone: tones.sky,
     title: "Penelitian, Pengabdian, Publikasi dan HKI Jurusan",
     fileName: "p3m-per-jurusan",
     labelHeader: "Jurusan",
@@ -2402,6 +2560,8 @@ const buildPartisipasi = yearLines(
   ],
   ["Penelitian", "Pengabdian", "Publikasi"],
   {
+    icon: Users,
+    tone: tones.amber,
     percent: true,
     yTitle: "Persen (%)",
     modes: ["line", "bar", "table"],
@@ -2414,13 +2574,15 @@ const buildTotalPerTahun = yearLines(
   "total-per-tahun",
   (y) => [y.penelitian, y.pengabdian, y.publikasi],
   ["Penelitian", "Pengabdian", "Publikasi"],
-  { yTitle: "Total Data" }
+  { icon: TrendingUp, tone: tones.blue, yTitle: "Total Data" }
 );
 
 const buildJenisPengabdian: Build = ({ rows }) => {
   const jenis = sumMap(rows, "jenisPengabdian");
 
   return {
+    icon: Handshake,
+    tone: tones.fuchsia,
     title: "Perbandingan Pengabdian Per Jenis",
     fileName: "pengabdian-per-jenis",
     labelHeader: "Jenis",
@@ -2511,7 +2673,7 @@ export default function InfografisPage() {
             <div className="hero-content relative z-10 mx-auto max-w-[1120px] px-5 pb-16 pt-14 text-center md:px-7 md:pb-24 md:pt-20">
               <div className="mx-auto max-w-[720px]">
                 <h1 className="text-[36px] font-semibold uppercase leading-[1.15] tracking-[0.04em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
-                  <span className="kata text-[#F5C96B]" style={delayStyle(120)}>
+                  <span className="kata text-[#CDEBB5]" style={delayStyle(120)}>
                     Infografis
                   </span>{" "}
                 </h1>
@@ -2528,161 +2690,259 @@ export default function InfografisPage() {
             </div>
           </section>
 
-          {/* STATISTIK */}
-          <section id="statistik" className="scroll-mt-24 bg-white py-16 md:py-20">
-            <div className="mx-auto max-w-[1120px] px-5 md:px-7">
-              <SectionTitle
-                eyebrow="Statistik P3M"
-                title="Statistik Keseluruhan P3M Politeknik Negeri Batam"
-                accentWords={3}
-                description="Total penelitian, pengabdian, publikasi, dan HKI. Setiap grafik punya filter sendiri, bisa diganti tampilannya (garis, batang, atau data), dan diunduh sebagai gambar (PNG) atau data (CSV) sesuai filternya."
-              />
-
-              {error && (
+          {error && (
+            <section className="bg-white pt-10">
+              <div className="mx-auto max-w-[1120px] px-5 md:px-7">
                 <p
                   role="alert"
-                  className="mt-5 rounded-xl bg-[#FFF1F1] px-4 py-3 text-[13px] text-[#B91C1C]"
+                  className="rounded-xl border border-[#F3C9C9] bg-[#FFF1F1] px-4 py-3 text-[13px] text-[#B91C1C]"
                 >
                   {error}
                 </p>
-              )}
+              </div>
+            </section>
+          )}
 
-              {loading ? (
-                <p className="mt-10 text-center text-[13px] text-[#5E6B58]">
-                  Memuat data infografis...
-                </p>
-              ) : (
-                <div className="mt-6 space-y-5">
-                  {/* total + jurusan */}
+          {loading ? (
+            <section className="bg-white py-20 md:py-28">
+              <p className="flex items-center justify-center gap-2.5 text-[13px] text-[#5E6B58]">
+                <Loader2
+                  size={18}
+                  strokeWidth={1.8}
+                  aria-hidden
+                  className="animate-spin"
+                />
+                Memuat data infografis...
+              </p>
+            </section>
+          ) : (
+            <>
+              {/* 1. RINGKASAN KESELURUHAN */}
+              <section id="ringkasan" className="scroll-mt-20 bg-white py-16 md:py-20">
+                <div className="mx-auto max-w-[1120px] px-5 md:px-7">
+                  <SectionTitle
+                    icon={BarChart3}
+                    tone={tones.emerald}
+                    title="Ringkasan Keseluruhan P3M"
+                    accentWords={2}
+                    description="Total penelitian, pengabdian, publikasi, dan HKI Politeknik Negeri Batam. Setiap grafik punya filter sendiri, bisa diganti tampilannya (garis, batang, atau data), dan diunduh sebagai gambar (PNG) atau data (CSV) sesuai filternya."
+                    extra={
+                      data.updated_at ? <UpdatedAt date={data.updated_at} /> : null
+                    }
+                  />
+
                   <div className={TWO_COLS}>
                     <Cell data={data} dims={["year", "jurusan", "prodi"]} build={buildTotal} />
                     <Cell delay={110} data={data} dims={["year"]} build={buildJurusan} />
                   </div>
+                </div>
+              </section>
 
-                  {/* partisipasi dosen + total per tahun */}
-                  <Reveal>
-                    <FilteredChart wide data={data} dims={["jurusan", "prodi"]} build={buildPartisipasi} />
-                  </Reveal>
+              {/* 2. PERKEMBANGAN PER TAHUN */}
+              <section
+                id="perkembangan"
+                className="scroll-mt-20 bg-[#EEF5E8] py-16 md:py-20"
+              >
+                <div className="mx-auto max-w-[1120px] px-5 md:px-7">
+                  <SectionTitle
+                    icon={TrendingUp}
+                    tone={tones.blue}
+                    title="Perkembangan Per Tahun"
+                    description="Partisipasi dosen serta jumlah penelitian, pengabdian, dan publikasi dari tahun ke tahun."
+                  />
 
-                  <Reveal>
-                    <FilteredChart wide data={data} dims={["jurusan", "prodi"]} build={buildTotalPerTahun} />
-                  </Reveal>
+                  <div className="space-y-5">
+                    <Reveal>
+                      <FilteredChart wide data={data} dims={["jurusan", "prodi"]} build={buildPartisipasi} />
+                    </Reveal>
 
-                  {/* perbandingan per tahun */}
-                  <div className={TWO_COLS}>
-                    <Cell
-                      data={data}
-                      dims={["jurusan", "prodi"]}
-                      build={yearPie("Perbandingan Penelitian Per Tahun", "penelitian-per-tahun", "Penelitian", "penelitian", SERIES[0])}
-                    />
-                    <Cell
-                      delay={110}
-                      data={data}
-                      dims={["jurusan", "prodi"]}
-                      build={yearPie("Perbandingan Publikasi Ilmiah Per Tahun", "publikasi-per-tahun", "Publikasi", "publikasi", SERIES[2])}
-                    />
+                    <Reveal>
+                      <FilteredChart wide data={data} dims={["jurusan", "prodi"]} build={buildTotalPerTahun} />
+                    </Reveal>
+
+                    <div className={TWO_COLS}>
+                      <Cell
+                        data={data}
+                        dims={["jurusan", "prodi"]}
+                        build={yearPie(
+                          "Perbandingan Penelitian Per Tahun",
+                          "penelitian-per-tahun",
+                          "Penelitian",
+                          "penelitian",
+                          SERIES[0],
+                          { icon: FlaskConical, tone: tones.rose }
+                        )}
+                      />
+                      <Cell
+                        delay={110}
+                        data={data}
+                        dims={["jurusan", "prodi"]}
+                        build={yearPie(
+                          "Perbandingan Publikasi Ilmiah Per Tahun",
+                          "publikasi-per-tahun",
+                          "Publikasi",
+                          "publikasi",
+                          SERIES[2],
+                          { icon: BookOpen, tone: tones.violet }
+                        )}
+                      />
+                    </div>
                   </div>
+                </div>
+              </section>
 
-                  {/* perbandingan per prodi (dibagi per halaman) */}
-                  <div className={TWO_COLS}>
-                    <Cell
-                      data={data}
-                      dims={["year", "jurusan"]}
-                      build={prodiPie("Perbandingan Penelitian Per Prodi", "penelitian-per-prodi", "Penelitian", "penelitian", SERIES[0])}
-                    />
-                    <Cell
-                      delay={110}
-                      data={data}
-                      dims={["year", "jurusan"]}
-                      build={prodiPie("Perbandingan Publikasi Ilmiah Per Prodi", "publikasi-per-prodi", "Publikasi", "publikasi", SERIES[2])}
-                    />
+              {/* 3. PERBANDINGAN PER PRODI DAN PROGRAM */}
+              <section
+                id="prodi-program"
+                className="scroll-mt-20 bg-white py-16 md:py-20"
+              >
+                <div className="mx-auto max-w-[1120px] px-5 md:px-7">
+                  <SectionTitle
+                    icon={Layers}
+                    tone={tones.sky}
+                    title="Perbandingan Prodi dan Program"
+                    accentWords={2}
+                    description="Perbandingan penelitian dan publikasi per program studi, serta penelitian dan pengabdian berdasarkan jenisnya."
+                  />
+
+                  <div className="space-y-5">
+                    <div className={TWO_COLS}>
+                      <Cell
+                        data={data}
+                        dims={["year", "jurusan"]}
+                        build={prodiPie(
+                          "Perbandingan Penelitian Per Prodi",
+                          "penelitian-per-prodi",
+                          "Penelitian",
+                          "penelitian",
+                          SERIES[0],
+                          { icon: FlaskConical, tone: tones.orange }
+                        )}
+                      />
+                      <Cell
+                        delay={110}
+                        data={data}
+                        dims={["year", "jurusan"]}
+                        build={prodiPie(
+                          "Perbandingan Publikasi Ilmiah Per Prodi",
+                          "publikasi-per-prodi",
+                          "Publikasi",
+                          "publikasi",
+                          SERIES[2],
+                          { icon: BookOpen, tone: tones.cyan }
+                        )}
+                      />
+                    </div>
+
+                    <div className={TWO_COLS}>
+                      <Reveal className="h-full">
+                        <FilteredShell
+                          data={data}
+                          dims={["year", "jurusan", "prodi"]}
+                          title="Penelitian Berdasarkan Jenis Program"
+                          icon={ListChecks}
+                          tone={tones.lime}
+                        >
+                          {({ rows }) => (
+                            <DataTable
+                              rows={sumMap(rows, "programPenelitian")}
+                              columns={programCols}
+                              controls={false}
+                              minWidth={320}
+                              footer={
+                                <tr className="border-t border-[#D9E2D3] bg-[#F6F9F3]">
+                                  <td className={td} />
+                                  <td className={`${td} font-semibold`}>Total</td>
+                                  <td className={`${td} text-right font-semibold text-[#31551F]`}>
+                                    {aggregate(rows).penelitian}
+                                  </td>
+                                </tr>
+                              }
+                            />
+                          )}
+                        </FilteredShell>
+                      </Reveal>
+
+                      <Cell delay={110} data={data} dims={["year", "jurusan", "prodi"]} build={buildJenisPengabdian} />
+                    </div>
                   </div>
+                </div>
+              </section>
 
-                  {/* jenis program */}
-                  <div className={TWO_COLS}>
-                    <Reveal className="h-full">
+              {/* 4. DATA RINCI */}
+              <section
+                id="data-rinci"
+                className="scroll-mt-20 bg-[#EEF5E8] py-16 md:py-20"
+              >
+                <div className="mx-auto max-w-[1120px] px-5 md:px-7">
+                  <SectionTitle
+                    icon={Table}
+                    tone={tones.violet}
+                    title="Data Rinci"
+                    description="Tabel lengkap per tahun dan per dosen. Bisa dicari, diurutkan, dan difilter."
+                  />
+
+                  <div className="space-y-5">
+                    <Reveal>
                       <FilteredShell
                         data={data}
-                        dims={["year", "jurusan", "prodi"]}
-                        title="Penelitian Berdasarkan Jenis Program"
+                        wide
+                        dims={["jurusan", "prodi"]}
+                        title="Data Statistik Keseluruhan Penelitian, Pengabdian, dan Publikasi Per Tahun"
+                        icon={CalendarDays}
+                        tone={tones.emerald}
                       >
                         {({ rows }) => (
                           <DataTable
-                            rows={sumMap(rows, "programPenelitian")}
-                            columns={programCols}
-                            controls={false}
-                            minWidth={320}
-                            footer={
-                              <tr className="border-t border-[#D9E2D3] bg-[#F6F9F3]">
-                                <td className={td} />
-                                <td className={`${td} font-semibold`}>Total</td>
-                                <td className={`${td} text-right font-semibold text-[#31551F]`}>
-                                  {aggregate(rows).penelitian}
-                                </td>
-                              </tr>
-                            }
+                            rows={perYear(rows, data.years)}
+                            columns={yearCols}
+                            minWidth={1200}
+                            defaultSort={{ key: "year", dir: "desc" }}
                           />
                         )}
                       </FilteredShell>
                     </Reveal>
 
-                    <Cell delay={110} data={data} dims={["year", "jurusan", "prodi"]} build={buildJenisPengabdian} />
+                    <Reveal>
+                      <FilteredShell
+                        data={data}
+                        wide
+                        dims={["jurusan", "prodi"]}
+                        title="Data Kinerja Penelitian, Pengabdian, dan Publikasi Seluruh Dosen"
+                        icon={Users}
+                        tone={tones.sky}
+                      >
+                        {({ filters }) => {
+                          const short = data.prodi.find(
+                            (p) => p.name === filters.prodi
+                          )?.short;
+
+                          const dosenRows = data.dosen.filter(
+                            (d) =>
+                              (filters.jurusan === ALL.jurusan ||
+                                d.jurusan === filters.jurusan) &&
+                              (filters.prodi === ALL.prodi || short === d.prodi)
+                          );
+
+                          return (
+                            <>
+                              <p className="mb-3 text-[12px] text-[#5E6B58]">
+                                Total data:{" "}
+                                <span className="font-semibold text-[#2F3B2A]">
+                                  {dosenRows.length}
+                                </span>
+                              </p>
+                              <DataTable rows={dosenRows} columns={dosenCols} minWidth={640} />
+                            </>
+                          );
+                        }}
+                      </FilteredShell>
+                    </Reveal>
                   </div>
-
-                  {/* tabel per tahun */}
-                  <Reveal>
-                    <FilteredShell
-                      data={data}
-                      wide
-                      dims={["jurusan", "prodi"]}
-                      title="Data Statistik Keseluruhan Penelitian, Pengabdian, dan Publikasi Per Tahun"
-                    >
-                      {({ rows }) => (
-                        <DataTable
-                          rows={perYear(rows, data.years)}
-                          columns={yearCols}
-                          minWidth={1200}
-                          defaultSort={{ key: "year", dir: "desc" }}
-                        />
-                      )}
-                    </FilteredShell>
-                  </Reveal>
-
-                  {/* tabel dosen */}
-                  <Reveal>
-                    <FilteredShell
-                      data={data}
-                      wide
-                      dims={["jurusan", "prodi"]}
-                      title="Data Kinerja Penelitian, Pengabdian, dan Publikasi Seluruh Dosen"
-                    >
-                      {({ filters }) => {
-                        const short = data.prodi.find(
-                          (p) => p.name === filters.prodi
-                        )?.short;
-
-                        const dosenRows = data.dosen.filter(
-                          (d) =>
-                            (filters.jurusan === ALL.jurusan ||
-                              d.jurusan === filters.jurusan) &&
-                            (filters.prodi === ALL.prodi || short === d.prodi)
-                        );
-
-                        return (
-                          <>
-                            <p className="mb-3 text-[12px] text-[#5E6B58]">
-                              Total data: {dosenRows.length}
-                            </p>
-                            <DataTable rows={dosenRows} columns={dosenCols} minWidth={640} />
-                          </>
-                        );
-                      }}
-                    </FilteredShell>
-                  </Reveal>
                 </div>
-              )}
-            </div>
-          </section>
+              </section>
+            </>
+          )}
 
           <style>{`
             html { scroll-behavior: smooth; }

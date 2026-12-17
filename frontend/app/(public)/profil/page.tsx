@@ -50,8 +50,8 @@ const poppins = Poppins({
    dengan Beranda). Kotak ikon bergradasi #31551F ke #76AA58.
    ATURAN WARNA TEKS
    judul        : #1F2A1A di latar terang, putih di latar hijau
-   aksen judul  : #8A5A12 (kata terakhir)
-   label kecil  : #8A5A12 di latar terang, #F5C96B di latar hijau
+   aksen judul  : #4C8E32 (kata terakhir)
+   label kecil  : #3F6B28 di latar terang, #CDEBB5 di latar hijau
    isi          : #5E6B58 di latar terang, putih 90% di latar hijau
 
    SKALA FONT
@@ -332,7 +332,7 @@ function HoverLine() {
 }
 
 /* Judul bagian: rata kiri, huruf kapital (sesuai mockup). */
-/* Kata terakhir judul diberi warna emas tua (senada dengan emas hero). */
+/* Kata terakhir judul diberi warna hijau yang lebih terang. */
 function SectionTitle({ title }: { title: string }) {
   const words = title.split(" ");
   const last = words.pop();
@@ -340,7 +340,7 @@ function SectionTitle({ title }: { title: string }) {
   return (
     <Reveal className="mb-8 md:mb-12">
       <h2 className="text-[24px] font-bold uppercase leading-[1.2] tracking-[-0.005em] text-[#1F2A1A] sm:text-[28px] md:text-[32px]">
-        {words.join(" ")} <span className="text-[#8A5A12]">{last}</span>
+        {words.join(" ")} <span className="text-[#4C8E32]">{last}</span>
       </h2>
     </Reveal>
   );
@@ -485,7 +485,7 @@ export default function ProfilPage() {
               {heroTitle.split(" ").map((word, index) => (
                 <span key={`${word}-${index}`}>
                   <span
-                    className="kata text-[#F5C96B]"
+                    className="kata text-[#CDEBB5]"
                     style={delayStyle(120 + index * 80)}
                   >
                     {word}
@@ -509,24 +509,24 @@ export default function ProfilPage() {
           TENTANG P3M
       ===================================================== */}
       <section id="tentang" className="scroll-mt-20 bg-[#EEF5E8] py-16 md:py-20">
-        <div className="mx-auto max-w-[1120px] px-5 md:px-7">
+        <div className="mx-auto grid max-w-[1120px] gap-6 px-5 md:px-7 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
           <Reveal>
-            <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#8A5A12]">
+            <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#3F6B28]">
               Tentang Kami
             </p>
 
-            <h2 className="mt-2 max-w-[760px] text-[21px] font-bold uppercase leading-[1.3] tracking-[-0.02em] text-[#1F2A1A] sm:text-[24px] md:text-[28px]">
+            <h2 className="mt-2 text-[21px] font-bold uppercase leading-[1.3] tracking-[-0.02em] text-[#1F2A1A] sm:text-[24px] md:text-[28px]">
               Pusat Penelitian dan Pengabdian{" "}
-              <span className="inline-block text-[#8A5A12]">kepada Masyarakat</span>
+              <span className="text-[#4C8E32]">kepada Masyarakat</span>
             </h2>
           </Reveal>
 
-          <Reveal delay={100} className="mt-5">
-            <p className="text-justify text-[14px] leading-[1.75] text-[#5E6B58]">
+          <Reveal delay={100} className="space-y-4 text-[14px] leading-[1.85] text-[#5E6B58]">
+            <p>
               P3M adalah unsur pembantu pimpinan Politeknik Negeri Batam yang menyelenggarakan dan mengoordinasikan kegiatan penelitian serta pengabdian kepada masyarakat bagi dosen dan mahasiswa, dan bertanggung jawab langsung kepada Direktur.
             </p>
 
-            <p className="mt-3 text-justify text-[14px] leading-[1.75] text-[#5E6B58]">
+            <p>
               P3M juga mengidentifikasi dan menyosialisasikan sumber pendanaan, menginisiasi kerja sama di bidang penelitian dan pengabdian, serta menyediakan informasi publikasi ilmiah dan hak kekayaan intelektual (HKI).
             </p>
           </Reveal>
@@ -543,10 +543,10 @@ export default function ProfilPage() {
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle title="Visi dan Misi" />
 
-          <div className="grid gap-5 md:grid-cols-2 md:gap-6">
+          <div className="grid gap-5 lg:grid-cols-[0.85fr_1.15fr] lg:gap-6">
             {/* VISI (hijau pekat) */}
             <Reveal className="h-full">
-              <article className="group relative h-full min-h-[240px] overflow-hidden rounded-2xl bg-gradient-to-br from-[#31551F] to-[#4C8E32] p-7 text-white transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_20px_44px_rgba(49,85,31,0.28)] md:p-10">
+              <article className="group relative flex h-full flex-col justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#31551F] to-[#4C8E32] p-7 text-white transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_20px_44px_rgba(49,85,31,0.28)] md:p-10">
                 <span className="flex h-14 w-14 items-center justify-center rounded-xl border border-white/25 bg-white/15 transition-transform duration-500 group-hover:scale-110">
                   <Eye size={28} strokeWidth={1.6} aria-hidden />
                 </span>
@@ -555,7 +555,7 @@ export default function ProfilPage() {
                   Visi
                 </h3>
 
-                <p className="mt-3 text-[14px] leading-[1.75] text-white/90">
+                <p className="mt-3 text-[16px] font-medium leading-[1.8] text-white md:text-[18px]">
                   {visi}
                 </p>
               </article>
@@ -563,7 +563,7 @@ export default function ProfilPage() {
 
             {/* MISI (putih) */}
             <Reveal delay={110} className="h-full">
-              <article className="group relative h-full min-h-[240px] overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-7 transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)] md:p-10">
+              <article className="group relative h-full overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white p-7 transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)] md:p-10">
                 <HoverLine />
                 <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-[#31551F] to-[#76AA58] text-white transition-transform duration-500 group-hover:scale-110">
                   <Target size={28} strokeWidth={1.6} aria-hidden />
@@ -612,10 +612,14 @@ export default function ProfilPage() {
               </div>
             </Reveal>
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="flex flex-wrap justify-center gap-4 md:gap-5">
               {organization.map((person, index) => (
-                <Reveal key={person.id} delay={(index % 3) * 110}>
-                  <article className="group relative overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)]">
+                <Reveal
+                  key={person.id}
+                  delay={(index % 4) * 90}
+                  className="w-[calc(50%-8px)] md:w-[250px]"
+                >
+                  <article className="group relative h-full overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_20px_44px_rgba(49,85,31,0.14)]">
                     {/* FOTO (landscape 4:3). Backend sudah mengubah ukuran
                         ke 1280 x 960 px, jadi tidak perlu dioptimasi lagi
                         oleh next/image (unoptimized). */}
@@ -626,7 +630,7 @@ export default function ProfilPage() {
                           alt={person.name}
                           fill
                           unoptimized
-                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px"
+                          sizes="(max-width: 768px) 50vw, 250px"
                           className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
                         />
                       ) : (
@@ -642,12 +646,12 @@ export default function ProfilPage() {
                     </div>
 
                     {/* JABATAN & NAMA */}
-                    <div className="px-4 pb-5 pt-3.5 text-center">
-                      <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#8A5A12]">
+                    <div className="px-3 pb-5 pt-3.5 text-center md:px-4">
+                      <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#3F6B28]">
                         {person.role}
                       </p>
 
-                      <h3 className="mt-1.5 text-[14.5px] font-semibold leading-[1.45] tracking-[-0.01em] text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]">
+                      <h3 className="mt-1.5 break-words text-[13px] font-semibold md:text-[14px] leading-[1.45] tracking-[-0.01em] text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]">
                         {person.name}
                       </h3>
                     </div>
@@ -688,7 +692,7 @@ export default function ProfilPage() {
                     </span>
 
                     <div className="min-w-0">
-                      <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-[#8A5A12]">
+                      <p className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-[#3F6B28]">
                         {item.label}
                       </p>
 

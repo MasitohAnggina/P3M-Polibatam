@@ -11,7 +11,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  ArrowDownUp,
   ArrowLeft,
   ArrowRight,
   CalendarDays,
@@ -20,16 +19,18 @@ import {
   ChevronRight,
   Download,
   FileText,
+  Inbox,
+  ListChecks,
+  Loader2,
   Megaphone,
+  Newspaper,
+  RotateCcw,
   Search,
   User,
   type LucideIcon,
 } from "lucide-react";
 
-/* =========================================================
-   FONT (Poppins)
-   Poppins bukan variable font, jadi weight harus ditulis.
-========================================================= */
+/* FONT */
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -37,7 +38,6 @@ const poppins = Poppins({
   display: "swap",
 });
 
-/* Gradien hero (sama dengan hero halaman Penelitian) */
 const HERO_GRADIENT = [
   "linear-gradient(180deg, rgba(10,28,5,0.35) 0%, rgba(10,28,5,0) 45%)",
   "linear-gradient(135deg,#1B4010 0%,#2F5F1F 38%,#4C8E32 72%,#78B35A 100%)",
@@ -45,39 +45,89 @@ const HERO_GRADIENT = [
 
 const delayStyle = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
-/* =========================================================
-   PALET WARNA (sama dengan Beranda)
-   teks utama   : #1F2A1A
-   hijau utama  : #31551F
-   hijau gelap  : #213B14
-   hijau medium : #3F6B28
-   hijau aksen  : #8DC26F
-   hijau muda   : #EEF4EA
-   teks muted   : #5E6B58
-   garis        : #D9E2D3
-   latar lembut : #F6F9F3
-========================================================= */
+/* WARNA (sama dengan halaman Penelitian)
+   Hijau utama #31551F | teks #1F2A1A | muted #5E6B58 | garis #D9E2D3.
+   Semua class ditulis lengkap agar terbaca oleh Tailwind. */
 
-/* =========================================================
-   DATA
-========================================================= */
+type Tone = {
+  soft: string; // latar lembut (kotak ikon, badge)
+  text: string; // teks / ikon berwarna
+  solid: string; // warna pekat (garis atas, tombol, badge solid)
+  border: string; // garis tepi berwarna (kartu aktif)
+  hoverBorder: string;
+};
+
+type ToneName =
+  | "emerald"
+  | "sky"
+  | "amber"
+  | "blue"
+  | "violet"
+  | "orange"
+  | "cyan";
+
+const tones: Record<ToneName, Tone> = {
+  emerald: {
+    soft: "bg-[#E3EEDC]",
+    text: "text-[#31551F]",
+    solid: "bg-[#31551F]",
+    border: "border-[#31551F]",
+    hoverBorder: "hover:border-[#31551F]",
+  },
+  sky: {
+    soft: "bg-[#E0EFE8]",
+    text: "text-[#1F5C45]",
+    solid: "bg-[#1F5C45]",
+    border: "border-[#1F5C45]",
+    hoverBorder: "hover:border-[#1F5C45]",
+  },
+  amber: {
+    soft: "bg-[#EAF3E4]",
+    text: "text-[#4C7A34]",
+    solid: "bg-[#4C7A34]",
+    border: "border-[#4C7A34]",
+    hoverBorder: "hover:border-[#4C7A34]",
+  },
+  blue: {
+    soft: "bg-[#E2F0E9]",
+    text: "text-[#2B6148]",
+    solid: "bg-[#2B6148]",
+    border: "border-[#2B6148]",
+    hoverBorder: "hover:border-[#2B6148]",
+  },
+  violet: {
+    soft: "bg-[#DFEBE4]",
+    text: "text-[#24503A]",
+    solid: "bg-[#24503A]",
+    border: "border-[#24503A]",
+    hoverBorder: "hover:border-[#24503A]",
+  },
+  orange: {
+    soft: "bg-[#ECF3DF]",
+    text: "text-[#557A2A]",
+    solid: "bg-[#557A2A]",
+    border: "border-[#557A2A]",
+    hoverBorder: "hover:border-[#557A2A]",
+  },
+  cyan: {
+    soft: "bg-[#DEF0EA]",
+    text: "text-[#1F6650]",
+    solid: "bg-[#1F6650]",
+    border: "border-[#1F6650]",
+    hoverBorder: "hover:border-[#1F6650]",
+  },
+};
+
+/* DATA */
 
 const PER_PAGE = 6;
 
 /* Data informasi diambil dari API Laravel (diisi lewat halaman admin).
-   - id      : dipakai sebagai alamat detail (/informasi#detail-<id>)
-   - image   : gambar dari admin (opsional). Di daftar, kalau kosong tampil
-               latar hijau. Di halaman detail, kalau kosong bagian foto
-               dihilangkan sehingga langsung ke judul dan deskripsi.
-   - author  : opsional, penulis (default "P3M")
-   - content : isi informasi berupa blok:
-               { type: "p", text }              paragraf
-               { type: "list", items: [...] }   daftar poin
-               { type: "link", items: [{label, href}] }  daftar tautan
-               { type: "table", head, rows }    tabel (mis. jadwal),
-                                                jumlah kolom dinamis
-               Kalau kosong, detail menampilkan "sedang disiapkan".
-   - files   : opsional, lampiran / tautan (buku panduan, pdf, dll) */
+   - id      : alamat detail (/informasi#detail-<id>)
+   - image   : gambar dari admin (opsional)
+   - author  : penulis (default "P3M")
+   - content : blok "p", "list", "link", "table", atau "image"
+   - files   : lampiran / tautan (opsional) */
 type ContentBlock =
   | { type: "p"; text: string }
   | { type: "list"; items: string[] }
@@ -94,9 +144,9 @@ type Information = {
   date: string; // tampilan: "12 September 2026"
   dateValue: string; // untuk mengurutkan: "2026-09-12"
   image: string;
-  author?: string;
-  content?: ContentBlock[];
-  files?: InfoFile[];
+  author: string;
+  content: ContentBlock[];
+  files: InfoFile[];
 };
 
 /* Bentuk data dari API Laravel */
@@ -104,7 +154,7 @@ type ApiInformation = {
   id: number;
   judul: string;
   kategori: string;
-  tanggal: string;
+  tanggal: string | null;
   penulis: string | null;
   isi: ContentBlock[] | null;
   lampiran: { label: string; href: string }[] | null;
@@ -121,6 +171,21 @@ function imageUrl(path: string | null): string {
   if (!path) return "";
   if (/^(https?:|blob:|data:)/.test(path)) return path;
   return `${BASE_URL}/storage/${path.replace(/^\/?(storage\/)?/, "")}`;
+}
+
+/* Alamat tautan / lampiran yang aman:
+   - http(s), mailto, tel        : dipakai apa adanya
+   - "www.contoh.com"            : ditambah https://
+   - "storage/..."               : diarahkan ke server Laravel
+   - "/halaman-lain"             : tautan internal
+   - selain itu (mis. javascript:) dibuang */
+function safeHref(url: string | null | undefined): string {
+  const value = (url ?? "").trim();
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(value)) return value;
+  if (/^www\./i.test(value)) return `https://${value}`;
+  if (/^\/?storage\//i.test(value)) return imageUrl(value);
+  if (/^\/(?![\/\\])/.test(value)) return value;
+  return "";
 }
 
 const MONTH_NAMES = [
@@ -148,38 +213,33 @@ function formatDate(value: string) {
 }
 
 function fromApi(item: ApiInformation): Information {
+  /* Laravel bisa mengirim "2026-09-12T00:00:00.000000Z", ambil tanggalnya saja */
+  const dateValue = (item.tanggal ?? "").slice(0, 10);
+
   return {
     id: String(item.id),
     title: item.judul,
     category: item.kategori,
-    date: formatDate(item.tanggal),
-    dateValue: item.tanggal,
+    date: formatDate(dateValue),
+    dateValue,
     image: imageUrl(item.gambar),
-    author: item.penulis || undefined,
+    author: item.penulis || "P3M",
     content: item.isi ?? [],
     files: (item.lampiran ?? [])
-      .filter((file) => file.href)
-      .map((file) => ({ label: file.label, href: file.href })),
+      .map((file) => ({
+        label: file.label || "Lampiran",
+        href: safeHref(file.href),
+      }))
+      .filter((file) => file.href),
   };
 }
 
-/* Pengumuman dan Agenda adalah kategori di Informasi (diisi lewat admin
-   Informasi). Nama kategori harus sama dengan pilihan di admin dan
-   dengan KATEGORI di InformasiController.
-
-   Keduanya tampil di dua tempat: di panel "Pengumuman dan Agenda
-   Kegiatan" (bagian bawah halaman) dan sebagai card di daftar
-   "Semua Informasi" seperti kategori lainnya. */
+/* Nama kategori harus sama dengan pilihan di admin dan dengan KATEGORI
+   di InformasiController. */
 const ANNOUNCEMENT_CATEGORY = "Pengumuman";
 const AGENDA_CATEGORY = "Agenda";
 
-/* jumlah item yang tampil di panel */
-const ANNOUNCEMENT_LIMIT = 4;
-const AGENDA_LIMIT = 3;
-
-/* Daftar kategori untuk filter "Semua Informasi". */
 const categories = [
-  "Semua",
   "Informasi",
   "Kegiatan",
   "Penelitian",
@@ -189,28 +249,21 @@ const categories = [
   AGENDA_CATEGORY,
 ];
 
-/* angka waktu dari "2026-09-12" supaya bisa diurutkan */
+/* jumlah item yang tampil di kotak Pengumuman & Agenda */
+const ANNOUNCEMENT_LIMIT = 4;
+const AGENDA_LIMIT = 3;
+
+/* angka waktu dari "2026-09-12"; tanggal kosong dianggap paling lama */
 function parseDate(value: string) {
-  return new Date(value).getTime();
+  return new Date(value).getTime() || 0;
 }
 
-/* ringkasan = paragraf pertama isi informasi, dipotong */
-function makeExcerpt(blocks: ContentBlock[] | undefined, max = 90) {
-  const first = (blocks ?? []).find(
-    (block) => block.type === "p" && block.text.trim()
+/* terbaru dulu: tanggal, lalu id */
+function byNewest(a: Information, b: Information) {
+  return (
+    parseDate(b.dateValue) - parseDate(a.dateValue) ||
+    Number(b.id) - Number(a.id)
   );
-
-  if (!first || first.type !== "p") return "";
-
-  const text = first.text.trim().replace(/\s+/g, " ");
-
-  return text.length > max ? `${text.slice(0, max - 3).trimEnd()}...` : text;
-}
-
-/* Hanya alamat http(s), mailto, dan tel yang boleh jadi tautan */
-function safeHref(url: string): string {
-  const value = url.trim();
-  return /^(https?:\/\/|mailto:|tel:)/i.test(value) ? value : "";
 }
 
 /* Pecah teks paragraf menjadi paragraf-paragraf rapi:
@@ -232,18 +285,25 @@ function splitParagraphs(text: string): string[] {
 }
 
 const DETAIL_HASH = "#detail-";
-
-function getId(item: Information) {
-  return item.id;
-}
+const LIST_ID = "daftar-informasi";
 
 function getDetailHash(item: Information) {
-  return `${DETAIL_HASH}${encodeURIComponent(getId(item))}`;
+  return `${DETAIL_HASH}${encodeURIComponent(item.id)}`;
 }
 
-/* Lompat langsung tanpa animasi. Karena html memakai
-   scroll-behavior: smooth, tanpa ini halaman "meluncur" panjang
-   setiap kali pindah daftar <-> detail. */
+/* id dari hash URL. Hash yang rusak (mis. "%") tidak boleh membuat halaman error. */
+function readDetailId(hash: string): string | null {
+  if (!hash.startsWith(DETAIL_HASH)) return null;
+
+  const raw = hash.slice(DETAIL_HASH.length);
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+/* Lompat langsung tanpa animasi. */
 function jumpTo(target: HTMLElement | null) {
   const root = document.documentElement;
   const previous = root.style.scrollBehavior;
@@ -252,24 +312,6 @@ function jumpTo(target: HTMLElement | null) {
   if (target) target.scrollIntoView();
   else window.scrollTo(0, 0);
   root.style.scrollBehavior = previous;
-}
-
-/* Daftar nomor halaman, dengan "..." jika halaman banyak */
-function getPageNumbers(current: number, total: number): (number | "...")[] {
-  if (total <= 5) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
-
-  const pages: (number | "...")[] = [1];
-  const start = Math.max(2, current - 1);
-  const end = Math.min(total - 1, current + 1);
-
-  if (start > 2) pages.push("...");
-  for (let i = start; i <= end; i++) pages.push(i);
-  if (end < total - 1) pages.push("...");
-
-  pages.push(total);
-  return pages;
 }
 
 /* =========================================================
@@ -360,9 +402,7 @@ function useHeroScroll<T extends HTMLElement>(disabled: boolean) {
   return ref;
 }
 
-/* =========================================================
-   ANIMASI "TIMBUL" (sama persis dengan Beranda)
-========================================================= */
+/* ANIMASI MUNCUL. threshold={0} untuk elemen sangat tinggi supaya tetap muncul. */
 
 function Reveal({
   children,
@@ -398,7 +438,7 @@ function ScrollProgress() {
   const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const update = () => {
+    const onScroll = () => {
       const el = document.documentElement;
       const max = el.scrollHeight - el.clientHeight;
       const progress = max > 0 ? el.scrollTop / max : 0;
@@ -407,61 +447,54 @@ function ScrollProgress() {
       }
     };
 
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   return (
-    <div
-      aria-hidden
-      className="pointer-events-none fixed left-0 top-0 z-[60] h-[3px] w-full"
-    >
+    <div className="pointer-events-none fixed left-0 top-0 z-[60] h-[3px] w-full">
       <div
         ref={barRef}
-        className="h-full origin-left scale-x-0 bg-gradient-to-r from-[#31551F] to-[#8DC26F]"
+        className="h-full origin-left scale-x-0 bg-[#31551F]"
       />
     </div>
   );
 }
 
-/* =========================================================
-   KOMPONEN KECIL
-========================================================= */
+/* JUDUL BAGIAN (rata kiri) */
 
-/* Judul bagian (rata kiri, tanpa garis dekoratif) */
 function SectionTitle({
-  eyebrow,
+  icon,
+  tone = tones.emerald,
   title,
   description,
 }: {
-  eyebrow?: string;
+  icon: LucideIcon;
+  tone?: Tone;
   title: string;
   description?: string;
 }) {
-  /* kata terakhir judul emas, sama dengan Beranda */
+  const TitleIcon = icon;
   const words = title.split(" ");
   const last = words.pop();
 
   return (
-    <Reveal className="mb-9 md:mb-12">
-      {eyebrow && (
-        <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8A5A12] sm:text-[12px]">
-          {eyebrow}
-        </p>
-      )}
+    <Reveal className="mb-8 md:mb-10">
+      <div className="flex items-center gap-3.5 md:gap-4">
+        <span
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl md:h-14 md:w-14 ${tone.soft} ${tone.text}`}
+        >
+          <TitleIcon size={26} strokeWidth={1.8} aria-hidden />
+        </span>
 
-      <h2 className="max-w-[720px] text-[24px] font-bold leading-[1.25] tracking-[-0.02em] text-[#1F2A1A] sm:text-[28px] md:text-[32px]">
-        {words.join(" ")} <span className="text-[#8A5A12]">{last}</span>
-      </h2>
+        <h2 className="max-w-[640px] text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
+          {words.join(" ")} <span className="text-[#4C8E32]">{last}</span>
+        </h2>
+      </div>
 
       {description && (
-        <p className="mt-3 max-w-[620px] text-[13px] leading-[1.8] text-[#5E6B58] sm:text-[14px]">
+        <p className="mt-3 max-w-[560px] text-[14px] leading-[1.75] text-[#5E6B58]">
           {description}
         </p>
       )}
@@ -469,75 +502,151 @@ function SectionTitle({
   );
 }
 
-/* Kepala panel (ikon + judul), sama dengan Beranda */
-function PanelHeader({
-  icon: Icon,
-  title,
-}: {
-  icon: LucideIcon;
-  title: string;
-}) {
-  return (
-    <div className="mb-1 flex items-center gap-3 border-b border-[#D9E2D3] pb-4">
-      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F]">
-        <Icon size={19} strokeWidth={1.8} />
-      </span>
-      <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1F2A1A]">
-        {title}
-      </h3>
-    </div>
-  );
-}
-
-function FieldLabel({
-  htmlFor,
+/* Dropdown filter */
+function FilterSelect({
+  label,
+  value,
+  onChange,
   children,
 }: {
-  htmlFor: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
   children: ReactNode;
 }) {
   return (
-    <label
-      htmlFor={htmlFor}
-      className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#31551F]"
-    >
-      {children}
-    </label>
+    <span className="relative block">
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-11 w-full appearance-none rounded-xl border border-[#D9E2D3] bg-white pl-4 pr-10 text-[13px] outline-none focus:border-[#31551F]"
+      >
+        {children}
+      </select>
+      <ChevronDown
+        size={15}
+        aria-hidden
+        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#5E6B58]"
+      />
+    </span>
   );
 }
 
-function SelectField({
-  id,
-  value,
-  options,
-  onChange,
+/* Tombol kembali (dipakai di halaman daftar bidang dan detail) */
+function BackButton({
+  onClick,
+  children,
 }: {
-  id: string;
-  value: string;
-  options: string[];
-  onChange: (value: string) => void;
+  onClick: () => void;
+  children: ReactNode;
 }) {
   return (
-    <div className="relative">
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-11 w-full appearance-none rounded-xl border border-[#D9E2D3] bg-white px-4 pr-10 text-[13px] text-[#1F2A1A] outline-none transition-all duration-300 hover:border-[#8DC26F] focus:border-[#31551F] focus:ring-2 focus:ring-[#EEF4EA]"
-      >
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-
-      <ChevronDown
-        size={16}
-        strokeWidth={1.8}
-        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#5E6B58]"
+    <button
+      type="button"
+      onClick={onClick}
+      className="group inline-flex items-center gap-2 rounded-lg text-[13px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#31551F]"
+    >
+      <ArrowLeft
+        size={15}
+        strokeWidth={2}
+        aria-hidden
+        className="transition-transform duration-300 group-hover:-translate-x-1"
       />
-    </div>
+      {children}
+    </button>
+  );
+}
+
+/* PAGINATION */
+
+function getPageNumbers(current: number, total: number): (number | "...")[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+
+  const pages: (number | "...")[] = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+
+  if (start > 2) pages.push("...");
+  for (let p = start; p <= end; p += 1) pages.push(p);
+  if (end < total - 1) pages.push("...");
+
+  pages.push(total);
+  return pages;
+}
+
+function Pagination({
+  page,
+  totalPages,
+  tone,
+  onChange,
+}: {
+  page: number;
+  totalPages: number;
+  tone: Tone;
+  onChange: (page: number) => void;
+}) {
+  const pages = getPageNumbers(page, totalPages);
+
+  const baseButton =
+    "inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-3 text-[13px] font-semibold leading-none transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]";
+
+  return (
+    <nav
+      aria-label="Navigasi halaman"
+      className="flex flex-wrap items-center justify-center gap-2"
+    >
+      <button
+        type="button"
+        onClick={() => onChange(page - 1)}
+        disabled={page === 1}
+        aria-label="Halaman sebelumnya"
+        className={`${baseButton} gap-1 border-[#D9E2D3] bg-white ${tone.text} hover:bg-[#F3F6F0] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white`}
+      >
+        <ChevronLeft size={15} strokeWidth={2.2} aria-hidden />
+        <span className="hidden sm:inline">Sebelumnya</span>
+      </button>
+
+      {pages.map((item, index) =>
+        item === "..." ? (
+          <span
+            key={`gap-${index}`}
+            aria-hidden
+            className="px-1 text-[13px] text-[#5E6B58]"
+          >
+            …
+          </span>
+        ) : (
+          <button
+            key={item}
+            type="button"
+            onClick={() => onChange(item)}
+            aria-label={`Halaman ${item}`}
+            aria-current={item === page ? "page" : undefined}
+            className={`${baseButton} ${
+              item === page
+                ? `border-transparent ${tone.solid} text-white`
+                : "border-[#D9E2D3] bg-white text-[#1F2A1A] hover:bg-[#F3F6F0]"
+            }`}
+          >
+            {item}
+          </button>
+        )
+      )}
+
+      <button
+        type="button"
+        onClick={() => onChange(page + 1)}
+        disabled={page === totalPages}
+        aria-label="Halaman berikutnya"
+        className={`${baseButton} gap-1 border-[#D9E2D3] bg-white ${tone.text} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white`}
+      >
+        <span className="hidden sm:inline">Berikutnya</span>
+        <ChevronRight size={15} strokeWidth={2.2} aria-hidden />
+      </button>
+    </nav>
   );
 }
 
@@ -577,12 +686,119 @@ function Photo({
   );
 }
 
-/* =========================================================
-   PENGUMUMAN & AGENDA
-   Datanya dari Informasi dengan kategori "Pengumuman" dan "Agenda"
-   (diisi lewat admin Informasi). Dua panel berdampingan, di layar
-   kecil jadi atas-bawah. Klik item -> buka detailnya.
-========================================================= */
+/* Keadaan memuat / gagal / kosong, dengan ikon */
+function EmptyState({
+  loading,
+  loadError,
+  message,
+}: {
+  loading: boolean;
+  loadError: string;
+  message: string;
+}) {
+  const Icon = loading ? Loader2 : Inbox;
+
+  return (
+    <p
+      role="status"
+      className="flex items-center justify-center gap-2.5 py-8 text-[13px] leading-[1.6] text-[#5E6B58]"
+    >
+      <Icon
+        size={18}
+        strokeWidth={1.8}
+        aria-hidden
+        className={`shrink-0 ${loading ? "animate-spin" : ""}`}
+      />
+      {loading ? "Memuat data informasi..." : loadError || message}
+    </p>
+  );
+}
+
+/* KARTU INFORMASI (dipakai di daftar dan "Informasi Lainnya") */
+
+function InfoCard({ item }: { item: Information }) {
+  return (
+    <a
+      href={getDetailHash(item)}
+      className="group relative flex w-full flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white shadow-[0_4px_18px_rgba(31,42,26,0.04)] transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_22px_48px_rgba(49,85,31,0.16)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
+    >
+      {/* GAMBAR */}
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#EEF4EA]">
+        <Photo
+          src={item.image}
+          alt={item.title}
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          className="object-cover transition-transform duration-700 group-hover:scale-105"
+        />
+
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0F1E08]/55 via-[#0F1E08]/5 to-transparent" />
+
+        {/* kategori */}
+        <span className="absolute left-3.5 top-3.5 rounded-full bg-white/95 px-3 py-1 text-[10.5px] font-semibold text-[#31551F] shadow-sm backdrop-blur-sm">
+          {item.category}
+        </span>
+      </div>
+
+      {/* ISI */}
+      <div className="flex flex-1 flex-col p-5 md:p-6">
+        <p className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#5E6B58]">
+          <CalendarDays
+            size={14}
+            strokeWidth={1.8}
+            className="text-[#3F6B28]"
+          />
+          {item.date}
+        </p>
+
+        <h3 className="mt-2.5 line-clamp-2 text-[15.5px] font-semibold leading-[1.5] tracking-[-0.01em] text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F] sm:text-[16px]">
+          {item.title}
+        </h3>
+
+        {/* FOOTER KARTU */}
+        <div className="mt-auto pt-5">
+          <div className="flex items-center justify-between border-t border-[#E7EDE3] pt-4">
+            <span className="text-[12px] font-semibold text-[#31551F] sm:text-[13px]">
+              Baca Selengkapnya
+            </span>
+
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EEF4EA] text-[#31551F] transition-all duration-300 group-hover:bg-[#31551F] group-hover:text-white">
+              <ArrowRight
+                size={15}
+                strokeWidth={2}
+                className="transition-transform duration-300 group-hover:translate-x-0.5"
+              />
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* sapuan warna saat hover */}
+      <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#31551F] to-[#8DC26F] transition-transform duration-500 group-hover:scale-x-100" />
+    </a>
+  );
+}
+
+/* PENGUMUMAN & AGENDA: satu kotak "Terbaru" */
+
+/* Kepala panel (ikon + judul), sama dengan Beranda */
+function PanelHeader({
+  icon: Icon,
+  title,
+}: {
+  icon: LucideIcon;
+  title: string;
+}) {
+  return (
+    <div className="mb-1 flex items-center gap-3 border-b border-[#D9E2D3] pb-4">
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F]">
+        <Icon size={19} strokeWidth={1.8} />
+      </span>
+      <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[#1F2A1A]">
+        {title}
+      </h3>
+    </div>
+  );
+}
 
 const panelClass =
   "flex h-full flex-col rounded-2xl border border-[#D9E2D3] bg-white p-6 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-7";
@@ -626,7 +842,7 @@ function AnnouncementAgendaSection({
         item.category === ANNOUNCEMENT_CATEGORY ||
         item.category === AGENDA_CATEGORY
     )
-    .sort((a, b) => parseDate(b.dateValue) - parseDate(a.dateValue));
+    .sort(byNewest);
 
   const limit = ANNOUNCEMENT_LIMIT + AGENDA_LIMIT;
   const visibleItems = showAll ? items : items.slice(0, limit);
@@ -634,12 +850,13 @@ function AnnouncementAgendaSection({
   return (
     <section
       id="pengumuman-agenda"
-      className="scroll-mt-20 bg-[#EEF5E8] py-20 md:py-24"
+      className="scroll-mt-20 bg-[#EEF5E8] py-16 md:py-20"
     >
       <div className="mx-auto max-w-[1120px] px-5 md:px-7">
         <SectionTitle
-          eyebrow="Pengumuman & Agenda"
-          title="Pengumuman dan Agenda Kegiatan"
+          icon={Megaphone}
+          tone={tones.sky}
+          title="Pengumuman dan agenda kegiatan"
           description="Pengumuman resmi dan agenda kegiatan terbaru dari P3M Politeknik Negeri Batam."
         />
 
@@ -655,7 +872,7 @@ function AnnouncementAgendaSection({
 
                   return (
                     <a
-                      key={getId(item)}
+                      key={item.id}
                       href={getDetailHash(item)}
                       className={rowClass}
                     >
@@ -778,10 +995,7 @@ function ImageRow({ images, title }: { images: string[]; title: string }) {
   );
 }
 
-/* =========================================================
-   TAMPILAN DETAIL INFORMASI
-   Dibuka dari kartu di daftar: /informasi#detail-<slug>
-========================================================= */
+/* TAMPILAN DETAIL INFORMASI (/informasi#detail-<id>) */
 
 function InformationDetail({
   item,
@@ -794,12 +1008,11 @@ function InformationDetail({
 }) {
   /* informasi lain: kategori yang sama dulu, lalu yang terbaru */
   const others = entries
-    .filter((other) => getId(other) !== getId(item))
+    .filter((other) => other.id !== item.id)
     .sort(
       (a, b) =>
         Number(b.category === item.category) -
-          Number(a.category === item.category) ||
-        parseDate(b.dateValue) - parseDate(a.dateValue)
+          Number(a.category === item.category) || byNewest(a, b)
     )
     .slice(0, 3);
 
@@ -875,14 +1088,14 @@ function InformationDetail({
                       if (block.type === "list") {
                         return (
                           <ul key={index} className="space-y-2">
-                            {block.items.map((li, liIndex) => (
+                            {(block.items ?? []).map((li, liIndex) => (
                               <li
                                 key={liIndex}
                                 className="flex gap-3 text-[14px] leading-[1.8] text-[#5E6B58]"
                               >
                                 <span className="mt-[10px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#31551F]" />
                                 <span className="min-w-0 whitespace-pre-line break-words">
-                                  {li.trim()}
+                                  {String(li ?? "").trim()}
                                 </span>
                               </li>
                             ))}
@@ -891,7 +1104,7 @@ function InformationDetail({
                       }
 
                       if (block.type === "link") {
-                        const links = block.items.filter((link) =>
+                        const links = (block.items ?? []).filter((link) =>
                           safeHref(link.href)
                         );
 
@@ -911,7 +1124,7 @@ function InformationDetail({
                                   rel="noopener noreferrer"
                                   className="min-w-0 break-words font-medium text-[#31551F] underline decoration-[#8DC26F] decoration-2 underline-offset-[3px] transition-colors duration-300 hover:text-[#3F6B28]"
                                 >
-                                  {link.label}
+                                  {link.label || link.href}
                                 </a>
                               </li>
                             ))}
@@ -921,7 +1134,7 @@ function InformationDetail({
 
                       if (block.type === "image") {
                         /* satu blok = satu baris: 1 sampai 4 gambar bersebelahan */
-                        const images = block.images
+                        const images = (block.images ?? [])
                           .map((img) => img.src || img.path || "")
                           .filter(Boolean)
                           .slice(0, 4);
@@ -940,7 +1153,9 @@ function InformationDetail({
                       if (block.type === "table") {
                         /* jumlah kolom mengikuti judul kolom; sel yang
                            kurang diisi kosong supaya baris tetap rata */
-                        const colCount = block.head.length;
+                        const head = block.head ?? [];
+                        const colCount = head.length;
+                        if (colCount === 0) return null;
 
                         return (
                           <div
@@ -955,7 +1170,7 @@ function InformationDetail({
                             >
                               <thead className="bg-[#EEF4EA] text-[#31551F]">
                                 <tr>
-                                  {block.head.map((h, hIndex) => (
+                                  {head.map((h, hIndex) => (
                                     <th
                                       key={hIndex}
                                       className="px-4 py-3 font-semibold"
@@ -966,12 +1181,12 @@ function InformationDetail({
                                 </tr>
                               </thead>
                               <tbody>
-                                {block.rows.map((row, rowIndex) => (
+                                {(block.rows ?? []).map((row, rowIndex) => (
                                   <tr
                                     key={rowIndex}
                                     className="border-t border-[#E7EDE3]"
                                   >
-                                    {block.head.map((_, colIndex) => (
+                                    {head.map((_, colIndex) => (
                                       <td
                                         key={colIndex}
                                         className={`whitespace-pre-line break-words px-4 py-3 ${
@@ -995,7 +1210,7 @@ function InformationDetail({
                          enter tunggal = baris baru */
                       return (
                         <div key={index} className="space-y-4">
-                          {splitParagraphs(block.text).map((text, pIndex) => (
+                          {splitParagraphs(block.text ?? "").map((text, pIndex) => (
                             <p
                               key={pIndex}
                               className="whitespace-pre-line break-words text-[14px] leading-[1.9] text-[#5E6B58]"
@@ -1055,13 +1270,13 @@ function InformationDetail({
             <div className="mt-14 border-t border-[#D9E2D3] pt-10 md:mt-16 md:pt-12">
               <Reveal>
                 <h2 className="text-[21px] font-bold leading-[1.3] tracking-[-0.02em] text-[#1F2A1A] sm:text-[24px]">
-                  Informasi <span className="text-[#8A5A12]">Lainnya</span>
+                  Informasi <span className="text-[#4C8E32]">Lainnya</span>
                 </h2>
               </Reveal>
 
               <ul className="mt-6 grid gap-5 md:grid-cols-3">
                 {others.map((other, index) => (
-                  <li key={getId(other)}>
+                  <li key={other.id}>
                     <Reveal delay={index * 90} className="h-full">
                       <a
                         href={getDetailHash(other)}
@@ -1112,18 +1327,14 @@ function InformationDetail({
   );
 }
 
-/* =========================================================
-   HALAMAN PENGUMUMAN & BERITA (INFORMASI)
-   - tampilan daftar  : /informasi
-   - tampilan detail  : /informasi#detail-<slug>
-     (dalam satu file, tombol Kembali / tombol back browser
-      mengembalikan ke daftar, filter tetap tersimpan)
-========================================================= */
+/* HALAMAN PENGUMUMAN & BERITA (INFORMASI)
+   - daftar : /informasi
+   - detail : /informasi#detail-<id> */
 
 export default function InformasiPage() {
-  const [category, setCategory] = useState("Semua");
+  const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
-  const [newestFirst, setNewestFirst] = useState(true);
+  const [order, setOrder] = useState("terbaru");
   const [page, setPage] = useState(1);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -1171,14 +1382,7 @@ export default function InformasiPage() {
 
   /* baca id detail dari hash URL (juga untuk tombol back/forward browser) */
   useEffect(() => {
-    const readHash = () => {
-      const hash = window.location.hash;
-      setSelectedId(
-        hash.startsWith(DETAIL_HASH)
-          ? decodeURIComponent(hash.slice(DETAIL_HASH.length))
-          : null
-      );
-    };
+    const readHash = () => setSelectedId(readDetailId(window.location.hash));
 
     readHash();
     window.addEventListener("hashchange", readHash);
@@ -1187,72 +1391,57 @@ export default function InformasiPage() {
 
   /* atur posisi scroll saat pindah daftar <-> detail */
   useEffect(() => {
-    if (selectedId) {
+    if (selectedId !== null) {
       jumpTo(null);
-    } else if (prevSelected.current) {
-      jumpTo(document.getElementById("daftar-informasi"));
+    } else if (prevSelected.current !== null) {
+      jumpTo(document.getElementById(LIST_ID));
     }
     prevSelected.current = selectedId;
   }, [selectedId]);
 
   const closeDetail = () => {
-    window.location.hash = "daftar-informasi";
+    window.location.hash = LIST_ID;
   };
 
-  const selected = entries.find((item) => getId(item) === selectedId);
+  const selected = entries.find((item) => item.id === selectedId);
 
-  /* daftar "Semua Informasi" memuat SEMUA kategori, termasuk Pengumuman
-     dan Agenda (keduanya juga tampil di panel Pengumuman & Agenda) */
-  const filteredInformations = useMemo(() => {
+  const filtered = useMemo(() => {
     const keyword = search.trim().toLowerCase();
+    const result = entries
+      .filter(
+        (item) =>
+          (!category || item.category === category) &&
+          (!keyword ||
+            `${item.title} ${item.category} ${item.author}`
+              .toLowerCase()
+              .includes(keyword))
+      )
+      .sort(byNewest);
 
-    return entries
-      .filter((item) => {
-        const matchCategory = category === "Semua" || item.category === category;
-        const matchSearch =
-          keyword === "" ||
-          item.title.toLowerCase().includes(keyword) ||
-          item.category.toLowerCase().includes(keyword);
+    return order === "terlama" ? result.reverse() : result;
+  }, [entries, category, search, order]);
 
-        return matchCategory && matchSearch;
-      })
-      .sort((a, b) =>
-        newestFirst
-          ? parseDate(b.dateValue) - parseDate(a.dateValue)
-          : parseDate(a.dateValue) - parseDate(b.dateValue)
-      );
-  }, [entries, category, search, newestFirst]);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * PER_PAGE;
+  const pageItems = filtered.slice(startIndex, startIndex + PER_PAGE);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredInformations.length / PER_PAGE)
-  );
-  const safePage = Math.min(page, totalPages);
-  const pageItems = filteredInformations.slice(
-    (safePage - 1) * PER_PAGE,
-    safePage * PER_PAGE
-  );
-
-  const hasActiveFilter = category !== "Semua" || search !== "";
+  const isFiltering = Boolean(category || search.trim());
 
   const scrollToList = () => {
     document
-      .getElementById("daftar-informasi")
-      ?.scrollIntoView({ behavior: "smooth" });
+      .getElementById(LIST_ID)
+      ?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
   };
 
-  const changeCategory = (value: string) => {
-    setCategory(value);
-    setPage(1);
-  };
-
-  const changeSearch = (value: string) => {
-    setSearch(value);
+  /* setiap filter berubah, kembali ke halaman 1 */
+  const changeFilter = (setter: (value: string) => void, value: string) => {
+    setter(value);
     setPage(1);
   };
 
   const resetFilters = () => {
-    setCategory("Semua");
+    setCategory("");
     setSearch("");
     setPage(1);
   };
@@ -1262,42 +1451,38 @@ export default function InformasiPage() {
     scrollToList();
   };
 
-  /* teks keadaan kosong */
-  const emptyTitle = loading
-    ? "Memuat informasi..."
-    : loadError
-      ? loadError
-      : entries.length === 0
-        ? "Belum ada informasi"
-        : "Informasi tidak ditemukan";
-
-  const emptyDescription =
-    entries.length === 0 && !loading && !loadError
-      ? "Informasi akan tampil di sini setelah ditambahkan oleh admin."
-      : hasActiveFilter
-        ? "Tidak ada informasi yang sesuai dengan kategori atau kata kunci yang dipilih."
-        : "";
-
   return (
     <main
       className={`${poppins.className} ${
-        selected ? "" : "-mt-[72px]"
+        selectedId !== null ? "" : "-mt-[72px]"
       } overflow-x-hidden bg-white text-[#1F2A1A] antialiased`}
     >
       <ScrollProgress />
 
       {selected ? (
         <InformationDetail
-          key={getId(selected)}
+          key={selected.id}
           item={selected}
           entries={entries}
           onBack={closeDetail}
         />
+      ) : selectedId !== null ? (
+        /* link detail dibuka langsung: data masih dimuat, gagal, atau sudah dihapus */
+        <section className="min-h-[50vh] bg-white pb-20 pt-8 md:pt-10">
+          <div className="mx-auto max-w-[1120px] px-5 md:px-7">
+            <BackButton onClick={closeDetail}>
+              Kembali ke Daftar Informasi
+            </BackButton>
+            <EmptyState
+              loading={loading}
+              loadError={loadError}
+              message="Informasi tidak ditemukan atau sudah dihapus."
+            />
+          </div>
+        </section>
       ) : (
         <>
-          {/* =====================================================
-              HERO (sama dengan hero halaman Penelitian)
-          ====================================================== */}
+          {/* HERO */}
           <section
             ref={heroRef}
             className="hero-bg relative overflow-hidden pt-[72px] text-white"
@@ -1309,7 +1494,7 @@ export default function InformasiPage() {
                   {"Pengumuman & Berita".split(" ").map((word, index) => (
                     <span key={`${word}-${index}`}>
                       <span
-                        className="kata text-[#F5C96B]"
+                        className="kata text-[#CDEBB5]"
                         style={delayStyle(120 + index * 80)}
                       >
                         {word}
@@ -1319,7 +1504,7 @@ export default function InformasiPage() {
                 </h1>
 
                 <p
-                  className="timbul mx-auto mt-5 max-w-[850px] text-[14px] font-normal leading-[1.8] text-white/90 [text-shadow:0_1px_12px_rgba(12,32,6,0.35)] sm:text-[15px]"
+                  className="timbul mx-auto mt-5 max-w-[560px] text-[14px] font-normal leading-[1.8] text-white/90 [text-shadow:0_1px_12px_rgba(12,32,6,0.35)] sm:text-[15px]"
                   style={delayStyle(320)}
                 >
                   Informasi terbaru mengenai kegiatan, program, panduan,
@@ -1329,268 +1514,120 @@ export default function InformasiPage() {
             </div>
           </section>
 
-          {/* =====================================================
-              DAFTAR INFORMASI
-          ====================================================== */}
-          <section
-            id="daftar-informasi"
-            className="scroll-mt-20 bg-white pb-20 pt-16 md:pb-28 md:pt-20"
-          >
+          {/* DAFTAR INFORMASI */}
+          <section id={LIST_ID} className="scroll-mt-20 bg-white py-16 md:py-20">
             <div className="mx-auto max-w-[1120px] px-5 md:px-7">
               <SectionTitle
-                eyebrow="Informasi P3M"
-                title="Semua Informasi"
-                description="Temukan berita, kegiatan, panduan, pengumuman, agenda, dan informasi terbaru seputar P3M Politeknik Negeri Batam."
+                icon={Newspaper}
+                tone={tones.amber}
+                title="Semua informasi"
+                description={
+                  loading || loadError
+                    ? "Berita, kegiatan, panduan, pengumuman, dan agenda P3M."
+                    : `Temukan ${filtered.length} informasi seputar P3M Politeknik Negeri Batam.`
+                }
               />
 
-              {/* ---------- FILTER ---------- */}
-              <Reveal>
-                <div className="rounded-2xl border border-[#D9E2D3] bg-white p-4 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-5">
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-[0.8fr_1.6fr]">
-                    <div>
-                      <FieldLabel htmlFor="filter-kategori">
-                        Kategori
-                      </FieldLabel>
+              {/* FILTER */}
+              <div className="mb-8 rounded-2xl border border-[#D9E2D3] bg-[#F8FAF6] p-4">
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-[1fr_240px_170px]">
+                  <label className="relative block md:col-span-2 lg:col-span-1">
+                    <Search
+                      size={16}
+                      aria-hidden
+                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#5E6B58]"
+                    />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => changeFilter(setSearch, e.target.value)}
+                      placeholder="Cari judul, kategori, atau penulis..."
+                      aria-label="Cari informasi"
+                      className="h-11 w-full rounded-xl border border-[#D9E2D3] bg-white pl-11 pr-4 text-[13px] outline-none focus:border-[#31551F]"
+                    />
+                  </label>
 
-                      <SelectField
-                        id="filter-kategori"
-                        value={category}
-                        options={categories}
-                        onChange={changeCategory}
-                      />
-                    </div>
+                  <FilterSelect
+                    label="Kategori"
+                    value={category}
+                    onChange={(value) => changeFilter(setCategory, value)}
+                  >
+                    <option value="">Semua Kategori</option>
+                    {categories.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </FilterSelect>
 
-                    <div>
-                      <FieldLabel htmlFor="filter-cari">Pencarian</FieldLabel>
-
-                      <div className="relative">
-                        <Search
-                          size={16}
-                          strokeWidth={1.8}
-                          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#5E6B58]"
-                        />
-
-                        <input
-                          id="filter-cari"
-                          type="text"
-                          value={search}
-                          onChange={(e) => changeSearch(e.target.value)}
-                          placeholder="Cari informasi..."
-                          className="h-11 w-full rounded-xl border border-[#D9E2D3] bg-white pl-11 pr-4 text-[13px] text-[#1F2A1A] outline-none transition-all duration-300 placeholder:text-[#A3AE9E] hover:border-[#8DC26F] focus:border-[#31551F] focus:ring-2 focus:ring-[#EEF4EA]"
-                        />
-                      </div>
-                    </div>
-                  </div>
+                  <FilterSelect
+                    label="Urutan"
+                    value={order}
+                    onChange={(value) => changeFilter(setOrder, value)}
+                  >
+                    <option value="terbaru">Terbaru</option>
+                    <option value="terlama">Terlama</option>
+                  </FilterSelect>
                 </div>
-              </Reveal>
 
-              {/* ---------- INFO HASIL + URUTAN ---------- */}
-              <Reveal delay={80}>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D9E2D3] bg-[#F6F9F3] px-4 py-3">
-                  <p className="inline-flex items-center gap-2 text-[12px] text-[#5E6B58] sm:text-[13px]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#8DC26F]" />
-                    Menampilkan{" "}
-                    <span className="font-semibold text-[#31551F]">
-                      {filteredInformations.length}
-                    </span>{" "}
-                    informasi
-                  </p>
+                {isFiltering && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#3F6B28]"
+                  >
+                    <RotateCcw size={14} aria-hidden />
+                    Reset filter
+                  </button>
+                )}
+              </div>
 
-                  <div className="flex items-center gap-4">
-                    {hasActiveFilter && (
-                      <button
-                        type="button"
-                        onClick={resetFilters}
-                        className="text-[12px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28] sm:text-[13px]"
-                      >
-                        Reset Filter
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewestFirst((current) => !current);
-                        setPage(1);
-                      }}
-                      className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28] sm:text-[13px]"
-                    >
-                      <ArrowDownUp size={14} strokeWidth={2} />
-                      {newestFirst ? "Terbaru" : "Terlama"}
-                    </button>
-                  </div>
-                </div>
-              </Reveal>
-
-              {/* ---------- KARTU INFORMASI ---------- */}
               {pageItems.length > 0 ? (
-                <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                   {pageItems.map((item, index) => (
                     <Reveal
-                      key={getId(item)}
+                      key={item.id}
                       delay={(index % 3) * 100}
                       className="flex"
                     >
-                      <a
-                        href={getDetailHash(item)}
-                        className="group relative flex w-full flex-col overflow-hidden rounded-2xl border border-[#D9E2D3] bg-white shadow-[0_4px_18px_rgba(31,42,26,0.04)] transition-all duration-500 hover:-translate-y-1.5 hover:border-[#8DC26F] hover:shadow-[0_22px_48px_rgba(49,85,31,0.16)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
-                      >
-                        {/* GAMBAR */}
-                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#EEF4EA]">
-                          <Photo
-                            src={item.image}
-                            alt={item.title}
-                            sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                            className="object-cover transition-transform duration-700 group-hover:scale-105"
-                          />
-
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#0F1E08]/55 via-[#0F1E08]/5 to-transparent" />
-
-                          {/* kategori */}
-                          <span className="absolute left-3.5 top-3.5 rounded-full bg-white/95 px-3 py-1 text-[10.5px] font-semibold text-[#31551F] shadow-sm backdrop-blur-sm">
-                            {item.category}
-                          </span>
-                        </div>
-
-                        {/* ISI */}
-                        <div className="flex flex-1 flex-col p-5 md:p-6">
-                          <p className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#5E6B58]">
-                            <CalendarDays
-                              size={14}
-                              strokeWidth={1.8}
-                              className="text-[#3F6B28]"
-                            />
-                            {item.date}
-                          </p>
-
-                          <h3 className="mt-2.5 line-clamp-2 text-[15.5px] font-semibold leading-[1.5] tracking-[-0.01em] text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F] sm:text-[16px]">
-                            {item.title}
-                          </h3>
-
-                          {/* FOOTER KARTU */}
-                          <div className="mt-auto pt-5">
-                            <div className="flex items-center justify-between border-t border-[#E7EDE3] pt-4">
-                              <span className="text-[12px] font-semibold text-[#31551F] sm:text-[13px]">
-                                Baca Selengkapnya
-                              </span>
-
-                              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EEF4EA] text-[#31551F] transition-all duration-300 group-hover:bg-[#31551F] group-hover:text-white">
-                                <ArrowRight
-                                  size={15}
-                                  strokeWidth={2}
-                                  className="transition-transform duration-300 group-hover:translate-x-0.5"
-                                />
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* sapuan warna saat hover */}
-                        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#31551F] to-[#8DC26F] transition-transform duration-500 group-hover:scale-x-100" />
-                      </a>
+                      <InfoCard item={item} />
                     </Reveal>
                   ))}
                 </div>
               ) : (
-                /* DATA KOSONG */
-                <Reveal>
-                  <div className="mt-6 rounded-2xl border border-[#D9E2D3] bg-white px-6 py-14 text-center">
-                    <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F]">
-                      <Search size={26} strokeWidth={1.6} />
-                    </span>
-
-                    <p className="mt-5 text-[16px] font-semibold text-[#1F2A1A]">
-                      {emptyTitle}
-                    </p>
-
-                    {emptyDescription && (
-                      <p className="mx-auto mt-2 max-w-[420px] text-[13px] leading-[1.8] text-[#5E6B58] sm:text-[14px]">
-                        {emptyDescription}
-                      </p>
-                    )}
-
-                    {hasActiveFilter && (
-                      <button
-                        type="button"
-                        onClick={resetFilters}
-                        className="mt-6 inline-flex items-center gap-2 rounded-md bg-[#31551F] px-5 py-3 text-[12px] font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#3F6B28] sm:text-[13px]"
-                      >
-                        Reset Filter
-                      </button>
-                    )}
-                  </div>
-                </Reveal>
+                <EmptyState
+                  loading={loading}
+                  loadError={loadError}
+                  message={
+                    isFiltering
+                      ? "Informasi tidak ditemukan. Coba ubah filter."
+                      : "Belum ada informasi."
+                  }
+                />
               )}
 
-              {/* ---------- PAGINASI (disembunyikan kalau cuma 1 halaman) ---------- */}
-              {pageItems.length > 0 && totalPages > 1 && (
-                <div className="mt-10 flex flex-col items-center">
-                  <nav
-                    aria-label="Halaman informasi"
-                    className="flex items-center justify-center gap-2"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => changePage(Math.max(1, safePage - 1))}
-                      disabled={safePage === 1}
-                      aria-label="Halaman sebelumnya"
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D9E2D3] bg-white text-[#31551F] transition-all duration-300 hover:border-[#31551F] hover:bg-[#31551F] hover:text-white disabled:pointer-events-none disabled:opacity-40"
-                    >
-                      <ChevronLeft size={16} strokeWidth={2} />
-                    </button>
-
-                    {getPageNumbers(safePage, totalPages).map((number, i) => {
-                      if (number === "...") {
-                        return (
-                          <span
-                            key={`dots-${i}`}
-                            className="flex h-10 w-6 items-center justify-center text-[12px] text-[#A3AE9E]"
-                          >
-                            ...
-                          </span>
-                        );
-                      }
-
-                      const isActive = number === safePage;
-
-                      return (
-                        <button
-                          key={number}
-                          type="button"
-                          onClick={() => changePage(number)}
-                          aria-label={`Halaman ${number}`}
-                          aria-current={isActive ? "page" : undefined}
-                          className={`flex h-10 w-10 items-center justify-center rounded-xl border text-[12px] font-semibold transition-all duration-300 sm:text-[13px] ${
-                            isActive
-                              ? "border-[#31551F] bg-[#31551F] text-white"
-                              : "border-[#D9E2D3] bg-white text-[#4A5646] hover:border-[#31551F] hover:text-[#31551F]"
-                          }`}
-                        >
-                          {number}
-                        </button>
-                      );
-                    })}
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        changePage(Math.min(totalPages, safePage + 1))
-                      }
-                      disabled={safePage === totalPages}
-                      aria-label="Halaman berikutnya"
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D9E2D3] bg-white text-[#31551F] transition-all duration-300 hover:border-[#31551F] hover:bg-[#31551F] hover:text-white disabled:pointer-events-none disabled:opacity-40"
-                    >
-                      <ChevronRight size={16} strokeWidth={2} />
-                    </button>
-                  </nav>
+              {totalPages > 1 && (
+                <div className="mt-8 flex flex-col items-center gap-4">
+                  <p className="inline-flex items-center gap-2 text-[12.5px] text-[#5E6B58]">
+                    <ListChecks
+                      size={15}
+                      aria-hidden
+                      className={tones.emerald.text}
+                    />
+                    Menampilkan {startIndex + 1}–{startIndex + pageItems.length}{" "}
+                    dari {filtered.length} informasi
+                  </p>
+                  <Pagination
+                    page={currentPage}
+                    totalPages={totalPages}
+                    tone={tones.emerald}
+                    onChange={changePage}
+                  />
                 </div>
               )}
             </div>
           </section>
 
-          {/* =====================================================
-              PENGUMUMAN & AGENDA (dari kategori di Informasi)
-          ====================================================== */}
           <AnnouncementAgendaSection
             entries={entries}
             loading={loading}
@@ -1599,10 +1636,7 @@ export default function InformasiPage() {
         </>
       )}
 
-      {/* =====================================================
-          ANIMASI (sama dengan Beranda dan Penelitian)
-      ====================================================== */}
-
+      {/* ANIMASI (sama dengan Penelitian) */}
       <style>{`
         html {
           scroll-behavior: smooth;

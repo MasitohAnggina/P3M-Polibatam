@@ -409,20 +409,20 @@ function SectionTitle({
   title: string;
   description?: string;
 }) {
-  /* kata terakhir judul emas, sama dengan Beranda */
+  /* kata terakhir judul hijau lebih terang, sama dengan halaman lain */
   const words = title.split(" ");
   const last = words.pop();
 
   return (
     <Reveal className="mb-8 md:mb-10">
       {eyebrow && (
-        <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#8A5A12]">
+        <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#3F6B28]">
           {eyebrow}
         </p>
       )}
 
       <h2 className="max-w-[820px] [text-wrap:balance] text-[24px] font-bold leading-[1.25] tracking-[-0.02em] text-[#1F2A1A] sm:text-[27px] md:text-[30px]">
-        {words.join(" ")} <span className="text-[#8A5A12]">{last}</span>
+        {words.join(" ")} <span className="text-[#4C8E32]">{last}</span>
       </h2>
 
       {description && (
@@ -553,7 +553,7 @@ export default function PendaftaranHKIPage() {
             <h1 className="text-[32px] font-semibold uppercase leading-[1.15] tracking-[0.04em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
               {"Pendaftaran HKI".split(" ").map((word, index) => (
                 <span key={`${word}-${index}`}>
-                  <span className="kata text-[#F5C96B]" style={delayStyle(120 + index * 80)}>
+                  <span className="kata text-[#CDEBB5]" style={delayStyle(120 + index * 80)}>
                     {word}
                   </span>{" "}
                 </span>
@@ -640,7 +640,7 @@ export default function PendaftaranHKIPage() {
             <div>
               <h2 className="text-[24px] font-bold leading-[1.25] tracking-[-0.02em] md:text-[30px]">
                 Ajukan HKI melalui{" "}
-                <span className="text-[#F5C96B]">SIMP3M</span>
+                <span className="text-[#CDEBB5]">SIMP3M</span>
               </h2>
 
               <p className="mt-3 max-w-[460px] text-[14px] leading-[1.75] text-white/80">
@@ -653,7 +653,7 @@ export default function PendaftaranHKIPage() {
                 href={simp3mLogin}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group mt-6 inline-flex items-center gap-2 rounded-md bg-[#F5C96B] px-6 py-3 text-[13.5px] font-semibold text-[#2B2108] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#FFD985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="group mt-6 inline-flex items-center gap-2 rounded-md bg-white px-6 py-3 text-[13.5px] font-semibold text-[#31551F] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#EEF4EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 Buka SIMP3M
                 <ArrowRight
@@ -680,7 +680,7 @@ export default function PendaftaranHKIPage() {
                     size={22}
                     strokeWidth={1.7}
                     aria-hidden
-                    className="text-[#F5C96B]"
+                    className="text-[#CDEBB5]"
                   />
                   <p className="mt-3 text-[15px] font-semibold">{row.when}</p>
                   <p className="mt-1 text-[13px] leading-[1.7] text-white/80">

@@ -1,7 +1,13 @@
 "use client";
 
 import type { ChangeEvent, ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Poppins } from "next/font/google";
 
 import {
@@ -25,6 +31,11 @@ import {
 /* =========================================================
    ADMIN: PROFIL PENELITI
    Letakkan di src/app/admin/profil-peneliti/page.tsx
+
+   Tampilan mengikuti desain Dashboard admin:
+   - hijau utama #2E7D32, hijau muda #EAF4EA
+   - latar halaman #F8FAF8, kartu putih berborder #E6ECE7
+   - teks utama #111827, teks pendukung #6B7280
 
    Data ini tampil di halaman publik /profil-peneliti
    (daftar kartu). Klik kartu di halaman publik membuka
@@ -255,41 +266,35 @@ const SINTA_LABEL = "SINTA";
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
 /* =========================================================
-   STYLE BERSAMA
+   STYLE BERSAMA (mengikuti desain Dashboard)
 ========================================================= */
 
 const inputClass =
-  "h-10 w-full rounded-xl border border-[#D9E2D3] bg-white px-3.5 text-[13px] text-[#1F2A1A] outline-none transition placeholder:text-[#A3ADA7] focus:border-[#31551F] focus:ring-4 focus:ring-[#31551F]/10";
+  "h-10 w-full rounded-xl border border-[#E6ECE7] bg-white px-3.5 text-[13px] text-[#111827] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#2E7D32] focus:ring-4 focus:ring-[#2E7D32]/10";
 
 const btnPrimary =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#31551F] px-5 text-[13px] font-medium text-white transition hover:bg-[#3F6B28] disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#2E7D32] px-5 text-[13px] font-medium text-white transition hover:bg-[#1B5E20] disabled:cursor-not-allowed disabled:opacity-40";
 
 const btnGhost =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#D9E2D3] bg-white px-5 text-[13px] font-medium text-[#5E6B58] transition hover:bg-[#EEF4EA] disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E6ECE7] bg-white px-5 text-[13px] font-medium text-[#374151] transition hover:bg-[#F5FAF5] disabled:cursor-not-allowed disabled:opacity-40";
 
 const btnDanger =
-  "inline-flex h-10 items-center justify-center rounded-full bg-[#DC2626] px-5 text-[13px] font-medium text-white transition hover:bg-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-10 items-center justify-center rounded-xl bg-[#DC2626] px-5 text-[13px] font-medium text-white transition hover:bg-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-40";
 
 const btnSmall =
-  "inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[#D9E2D3] bg-white px-3.5 text-[12px] font-medium text-[#31551F] transition hover:bg-[#EEF4EA]";
+  "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[#EAF4EA] px-3.5 text-[12px] font-medium text-[#2E7D32] transition hover:bg-[#DCEEDC]";
 
 const btnMove =
-  "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#31551F] transition hover:bg-[#EEF4EA] disabled:opacity-30";
+  "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#2E7D32] transition hover:bg-[#EAF4EA] disabled:opacity-30";
 
 const thClass =
-  "border-b border-dashed border-[#D9E2D3] px-3 py-4 text-[12px] font-medium text-[#5E6B58]";
+  "border-b border-[#E6ECE7] px-3 py-3 text-[12px] font-medium text-[#6B7280]";
 
 /* =========================================================
    FUNGSI BANTU
 ========================================================= */
 
 const isBlank = (...values: string[]) => values.every((v) => v.trim() === "");
-
-const isBlob = (url: string) => url.startsWith("blob:");
-
-const revokeIfBlob = (url: string) => {
-  if (isBlob(url)) URL.revokeObjectURL(url);
-};
 
 /* id peneliti yang sudah diatur, sesuai nomor urutnya */
 const getRankedIds = (list: Researcher[]): number[] =>
@@ -437,6 +442,21 @@ export default function ProfilPenelitiAdminPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
 
+  /* URL foto sementara (blob:) yang sedang dipakai untuk pratinjau.
+     Disimpan di ref supaya pembuatan dan pelepasannya tidak dilakukan
+     di dalam fungsi setState (yang bisa dipanggil dua kali oleh React). */
+  const blobRef = useRef("");
+
+  const releaseBlob = useCallback(() => {
+    if (blobRef.current) {
+      URL.revokeObjectURL(blobRef.current);
+      blobRef.current = "";
+    }
+  }, []);
+
+  // lepas URL foto sementara saat halaman ditutup
+  useEffect(() => releaseBlob, [releaseBlob]);
+
   /* =========================================================
      AMBIL DATA DARI API
   ========================================================= */
@@ -529,18 +549,15 @@ export default function ProfilPenelitiAdminPage() {
   ========================================================= */
 
   const closeModal = useCallback(() => {
-    // lepas URL foto sementara (kalau ada) tanpa bergantung pada state lama
-    setForm((current) => {
-      revokeIfBlob(current.photo);
-      return emptyForm;
-    });
+    releaseBlob();
+    setForm(emptyForm);
     setModal(null);
     setSelected(null);
     setPhotoFile(null);
     setRemovePhoto(false);
     setPhotoError("");
     setSaveError("");
-  }, []);
+  }, [releaseBlob]);
 
   // Tutup modal dengan tombol Escape (tidak saat sedang menyimpan)
   useEffect(() => {
@@ -664,19 +681,19 @@ export default function ProfilPenelitiAdminPage() {
       return;
     }
 
-    setForm((current) => {
-      revokeIfBlob(current.photo);
-      return { ...current, photo: URL.createObjectURL(file) };
-    });
+    // lepas pratinjau lama, lalu buat yang baru (di luar setState)
+    releaseBlob();
+    const url = URL.createObjectURL(file);
+    blobRef.current = url;
+
+    setForm((current) => ({ ...current, photo: url }));
     setPhotoFile(file);
     setRemovePhoto(false);
   };
 
   const handleRemovePhoto = () => {
-    setForm((current) => {
-      revokeIfBlob(current.photo);
-      return { ...current, photo: "" };
-    });
+    releaseBlob();
+    setForm((current) => ({ ...current, photo: "" }));
     setPhotoFile(null);
     setRemovePhoto(true);
     setPhotoError("");
@@ -812,32 +829,14 @@ export default function ProfilPenelitiAdminPage() {
 
   return (
     <div
-      className={`${poppins.className} min-h-[calc(100vh-78px)] overflow-x-hidden bg-[linear-gradient(135deg,#F6F9F4_0%,#EEF4EA_50%,#E4EEDE_100%)] px-3 py-4 text-[#1F2A1A] sm:px-5 sm:py-6 md:px-8 md:py-8`}
+      className={`${poppins.className} min-h-[calc(100vh-78px)] overflow-x-hidden bg-[#F8FAF8] px-3 py-4 text-[#111827] sm:px-5 sm:py-6 md:px-8 md:py-8`}
     >
       <div className="mx-auto w-full max-w-[1320px]">
         {/* =====================================================
             PAGE HEADER
         ===================================================== */}
 
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white shadow-[0_2px_10px_rgba(31,42,26,0.06)]">
-                <Users size={18} strokeWidth={1.8} className="text-[#31551F]" />
-              </div>
-
-              <h1 className="text-[26px] font-semibold tracking-[-0.02em] sm:text-[32px]">
-                Profil Peneliti
-              </h1>
-            </div>
-
-            <p className="mt-2 text-[13px] leading-6 text-[#5E6B58] sm:ml-[52px]">
-              Kelola daftar dosen peneliti pada halaman Profil Peneliti di situs
-              publik. Klik kartu di situs publik akan membuka tautan profil
-              SINTA peneliti.
-            </p>
-          </div>
-
+               <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-end">
           <div className="flex shrink-0 flex-wrap gap-2">
             <button
               type="button"
@@ -852,7 +851,7 @@ export default function ProfilPenelitiAdminPage() {
             <button
               type="button"
               onClick={openAddModal}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#31551F] px-5 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(49,85,31,0.18)] transition hover:bg-[#3F6B28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
+              className={`${btnPrimary} whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2E7D32]`}
             >
               <Plus size={16} strokeWidth={2.2} aria-hidden />
               Tambah Peneliti
@@ -873,15 +872,22 @@ export default function ProfilPenelitiAdminPage() {
             MAIN CARD
         ===================================================== */}
 
-        <div className="w-full rounded-[28px] bg-white/70 p-3 shadow-[0_8px_30px_rgba(31,42,26,0.06)] backdrop-blur sm:p-4 md:p-5">
-          {/* SEARCH */}
+        <div className="w-full rounded-2xl border border-[#E6ECE7] bg-white">
+          {/* JUDUL KARTU + SEARCH */}
 
-          <div className="mb-4">
-            <div className="relative">
+          <div className="flex flex-col gap-3 border-b border-[#E6ECE7] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div>
+              <h2 className="text-[15px] font-bold">Daftar Peneliti</h2>
+              <p className="mt-0.5 text-[12px] text-[#9CA3AF]">
+                {members.length} peneliti terdaftar
+              </p>
+            </div>
+
+            <div className="relative w-full sm:w-[320px]">
               <Search
                 size={16}
                 strokeWidth={1.8}
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8B9690]"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]"
               />
 
               <input
@@ -892,201 +898,192 @@ export default function ProfilPenelitiAdminPage() {
                   setPage(1);
                 }}
                 placeholder="Cari nama atau program studi..."
-                className="h-11 w-full rounded-full border border-transparent bg-white pl-11 pr-4 text-[13px] text-[#1F2A1A] shadow-[0_1px_4px_rgba(31,42,26,0.05)] outline-none transition placeholder:text-[#A3ADA7] focus:border-[#31551F] focus:ring-4 focus:ring-[#31551F]/10"
+                className={`${inputClass} pl-10`}
               />
             </div>
           </div>
 
           {/* TABLE */}
 
-          <div className="w-full overflow-hidden rounded-[22px] bg-white">
-            <div className="w-full overflow-x-auto">
-              <table className="w-full min-w-[900px] border-separate border-spacing-y-1 px-2 text-left">
-                <thead>
-                  <tr>
-                    <th className={`${thClass} min-w-[320px] pl-5`}>Peneliti</th>
-                    <th className={`${thClass} min-w-[220px]`}>Program Studi</th>
-                    <th className={`${thClass} w-[80px] text-center`}>Urutan</th>
-                    <th className={`${thClass} w-[120px]`}>ID SINTA</th>
-                    <th className={`${thClass} w-[130px] text-center`}>Tautan SINTA</th>
-                    <th className={`${thClass} w-[130px] text-center`}>Aksi</th>
-                  </tr>
-                </thead>
+          <div className="w-full overflow-x-auto">
+            <table className="w-full min-w-[900px] text-left">
+              <thead>
+                <tr>
+                  <th className={`${thClass} min-w-[320px] pl-5`}>Peneliti</th>
+                  <th className={`${thClass} min-w-[220px]`}>Program Studi</th>
+                  <th className={`${thClass} w-[80px] text-center`}>Urutan</th>
+                  <th className={`${thClass} w-[120px]`}>ID SINTA</th>
+                  <th className={`${thClass} w-[130px] text-center`}>Tautan SINTA</th>
+                  <th className={`${thClass} w-[130px] pr-5 text-center`}>Aksi</th>
+                </tr>
+              </thead>
 
-                <tbody>
-                  {pageItems.map((member) => {
-                    const cell = "bg-white group-hover:bg-[#EEF4EA]";
-                    const sintaUrl = getSintaUrl(member.links);
-                    const rank = rankedIds.indexOf(member.id) + 1;
+              <tbody>
+                {pageItems.map((member) => {
+                  const cell =
+                    "border-b border-[#EDF1EE] bg-white transition-colors group-hover:bg-[#F5FAF5]";
+                  const sintaUrl = getSintaUrl(member.links);
+                  const rank = rankedIds.indexOf(member.id) + 1;
 
-                    return (
-                      <tr key={member.id} className="group">
-                        {/* FOTO (4:5) + NAMA */}
+                  return (
+                    <tr key={member.id} className="group">
+                      {/* FOTO (4:5) + NAMA */}
 
-                        <td
-                          className={`rounded-l-2xl py-3 pl-5 pr-3 align-middle transition-colors ${cell}`}
-                        >
-                          <div className="flex items-center gap-3.5">
-                            <PersonPhoto photo={member.photo} name={member.name} width={48} />
+                      <td className={`py-3 pl-5 pr-3 align-middle ${cell}`}>
+                        <div className="flex items-center gap-3.5">
+                          <PersonPhoto photo={member.photo} name={member.name} width={48} />
 
-                            <p className="max-w-[300px] text-[13px] font-semibold leading-[20px] text-[#1F2A1A]">
-                              {member.name}
-                            </p>
-                          </div>
-                        </td>
-
-                        {/* PRODI */}
-
-                        <td className={`px-3 py-3 align-middle transition-colors ${cell}`}>
-                          <p className="text-[12.5px] font-medium leading-5 text-[#1F2A1A]">
-                            {member.prodi}
+                          <p className="max-w-[300px] text-[13px] font-semibold leading-[20px] text-[#111827]">
+                            {member.name}
                           </p>
-                        </td>
+                        </div>
+                      </td>
 
-                        {/* URUTAN */}
+                      {/* PRODI */}
 
-                        <td
-                          className={`px-3 py-3 text-center align-middle transition-colors ${cell}`}
-                        >
-                          {rank > 0 ? (
-                            <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-[#EEF4EA] px-2 text-[12px] font-semibold text-[#31551F]">
-                              {rank}
-                            </span>
-                          ) : (
-                            <span className="text-[12px] text-[#A3ADA7]">-</span>
-                          )}
-                        </td>
+                      <td className={`px-3 py-3 align-middle ${cell}`}>
+                        <p className="text-[12.5px] leading-5 text-[#374151]">
+                          {member.prodi}
+                        </p>
+                      </td>
 
-                        {/* ID SINTA (dari tautan) */}
+                      {/* URUTAN */}
 
-                        <td className={`px-3 py-3 align-middle transition-colors ${cell}`}>
-                          {getSintaId(member.links) ? (
-                            <span className="text-[12.5px] font-medium text-[#1F2A1A]">
-                              {getSintaId(member.links)}
-                            </span>
-                          ) : (
-                            <span className="text-[12px] text-[#A3ADA7]">-</span>
-                          )}
-                        </td>
+                      <td className={`px-3 py-3 text-center align-middle ${cell}`}>
+                        {rank > 0 ? (
+                          <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg bg-[#EAF4EA] px-2 text-[12px] font-semibold text-[#2E7D32]">
+                            {rank}
+                          </span>
+                        ) : (
+                          <span className="text-[12px] text-[#9CA3AF]">-</span>
+                        )}
+                      </td>
 
-                        {/* TAUTAN SINTA */}
+                      {/* ID SINTA (dari tautan) */}
 
-                        <td
-                          className={`px-3 py-3 text-center align-middle transition-colors ${cell}`}
-                        >
-                          {sintaUrl ? (
-                            <a
-                              href={sintaUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#31551F] hover:underline"
-                            >
-                              Buka
-                              <ExternalLink size={12} strokeWidth={2} aria-hidden />
-                            </a>
-                          ) : (
-                            <span className="text-[12px] text-[#A3ADA7]">
-                              Belum diisi
-                            </span>
-                          )}
-                        </td>
+                      <td className={`px-3 py-3 align-middle ${cell}`}>
+                        {getSintaId(member.links) ? (
+                          <span className="text-[12.5px] font-medium text-[#374151]">
+                            {getSintaId(member.links)}
+                          </span>
+                        ) : (
+                          <span className="text-[12px] text-[#9CA3AF]">-</span>
+                        )}
+                      </td>
 
-                        {/* AKSI */}
+                      {/* TAUTAN SINTA */}
 
-                        <td
-                          className={`rounded-r-2xl px-3 py-3 align-middle transition-colors ${cell}`}
-                        >
-                          <div className="flex items-center justify-center gap-1">
-                            <IconButton label="Detail" onClick={() => openDetailModal(member)}>
-                              <Eye size={16} strokeWidth={1.8} />
-                            </IconButton>
+                      <td className={`px-3 py-3 text-center align-middle ${cell}`}>
+                        {sintaUrl ? (
+                          <a
+                            href={sintaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#2E7D32] hover:underline"
+                          >
+                            Buka
+                            <ExternalLink size={12} strokeWidth={2} aria-hidden />
+                          </a>
+                        ) : (
+                          <span className="text-[12px] text-[#9CA3AF]">
+                            Belum diisi
+                          </span>
+                        )}
+                      </td>
 
-                            <IconButton label="Edit" onClick={() => openEditModal(member)}>
-                              <Pencil size={16} strokeWidth={1.8} />
-                            </IconButton>
+                      {/* AKSI */}
 
-                            <IconButton label="Hapus" danger onClick={() => openDeleteModal(member)}>
-                              <Trash2 size={16} strokeWidth={1.8} />
-                            </IconButton>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                      <td className={`py-3 pl-3 pr-5 align-middle ${cell}`}>
+                        <div className="flex items-center justify-center gap-1">
+                          <IconButton label="Detail" onClick={() => openDetailModal(member)}>
+                            <Eye size={16} strokeWidth={1.8} />
+                          </IconButton>
 
-                  {/* EMPTY STATE */}
+                          <IconButton label="Edit" onClick={() => openEditModal(member)}>
+                            <Pencil size={16} strokeWidth={1.8} />
+                          </IconButton>
 
-                  {filtered.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="px-5 py-16 text-center">
-                        <div className="flex flex-col items-center">
-                          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF4EA] text-[#5E6B58]">
-                            <Users size={20} strokeWidth={1.8} />
-                          </div>
-
-                          <p className="text-[14px] font-medium text-[#1F2A1A]">
-                            {loading
-                              ? "Memuat data..."
-                              : members.length === 0
-                                ? "Belum ada data peneliti"
-                                : "Peneliti tidak ditemukan"}
-                          </p>
-
-                          {!loading && (
-                            <p className="mt-1 text-[12px] text-[#5E6B58]">
-                              {members.length === 0
-                                ? "Klik Tambah Peneliti untuk menambahkan data."
-                                : "Coba gunakan kata kunci lain."}
-                            </p>
-                          )}
+                          <IconButton label="Hapus" danger onClick={() => openDeleteModal(member)}>
+                            <Trash2 size={16} strokeWidth={1.8} />
+                          </IconButton>
                         </div>
                       </td>
                     </tr>
-                  )}
-                </tbody>
-              </table>
+                  );
+                })}
+
+                {/* EMPTY STATE */}
+
+                {filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-5 py-16 text-center">
+                      <div className="flex flex-col items-center">
+                        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#EAF4EA] text-[#2E7D32]">
+                          <Users size={20} strokeWidth={1.8} />
+                        </div>
+
+                        <p className="text-[14px] font-semibold text-[#111827]">
+                          {loading
+                            ? "Memuat data..."
+                            : members.length === 0
+                              ? "Belum ada data peneliti"
+                              : "Peneliti tidak ditemukan"}
+                        </p>
+
+                        {!loading && (
+                          <p className="mt-1 text-[12px] text-[#6B7280]">
+                            {members.length === 0
+                              ? "Klik Tambah Peneliti untuk menambahkan data."
+                              : "Coba gunakan kata kunci lain."}
+                          </p>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* FOOTER + PAGINASI */}
+
+          <div className="flex flex-col gap-3 px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <p className="text-[12px] text-[#6B7280]">
+                Menampilkan{" "}
+                <span className="font-semibold text-[#111827]">
+                  {showingFrom}-{showingTo}
+                </span>{" "}
+                dari {filtered.length} peneliti
+                {filtered.length !== members.length &&
+                  ` (total ${members.length})`}
+              </p>
+
+              <label className="flex items-center gap-2 text-[12px] text-[#6B7280]">
+                Per halaman
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(1);
+                  }}
+                  aria-label="Jumlah data per halaman"
+                  className="h-8 rounded-lg border border-[#E6ECE7] bg-white px-2.5 text-[12px] font-medium text-[#374151] outline-none transition hover:border-[#2E7D32] focus:border-[#2E7D32] focus:ring-4 focus:ring-[#2E7D32]/10"
+                >
+                  {PAGE_SIZE_OPTIONS.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
 
-            {/* FOOTER + PAGINASI */}
-
-            <div className="flex flex-col gap-3 border-t border-[#EEF2EF] px-5 py-3.5 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <p className="text-[12px] text-[#5E6B58]">
-                  Menampilkan{" "}
-                  <span className="font-medium text-[#1F2A1A]">
-                    {showingFrom}-{showingTo}
-                  </span>{" "}
-                  dari {filtered.length} peneliti
-                  {filtered.length !== members.length &&
-                    ` (total ${members.length})`}
-                </p>
-
-                <label className="flex items-center gap-2 text-[12px] text-[#5E6B58]">
-                  Per halaman
-                  <select
-                    value={pageSize}
-                    onChange={(e) => {
-                      setPageSize(Number(e.target.value));
-                      setPage(1);
-                    }}
-                    aria-label="Jumlah data per halaman"
-                    className="h-8 rounded-full border border-[#D9E2D3] bg-white px-3 text-[12px] font-medium text-[#1F2A1A] outline-none transition hover:border-[#8DC26F] focus:border-[#31551F] focus:ring-4 focus:ring-[#31551F]/10"
-                  >
-                    {PAGE_SIZE_OPTIONS.map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <Pagination
-                page={currentPage}
-                totalPages={totalPages}
-                onChange={setPage}
-              />
-            </div>
+            <Pagination
+              page={currentPage}
+              totalPages={totalPages}
+              onChange={setPage}
+            />
           </div>
         </div>
       </div>
@@ -1118,14 +1115,14 @@ export default function ProfilPenelitiAdminPage() {
                 onSelect={(id) => setOrderIds((current) => [...current, id])}
               />
 
-              <p className="mt-2 text-[11.5px] text-[#8A948E]">
+              <p className="mt-2 text-[11.5px] text-[#9CA3AF]">
                 {orderIds.length} peneliti di daftar urutan
               </p>
             </div>
 
             <div className="min-h-[160px] flex-1 overflow-y-auto px-5 pb-5 pt-3 sm:px-6">
               {orderIds.length === 0 && (
-                <p className="mt-4 text-center text-[12.5px] text-[#8A948E]">
+                <p className="mt-4 text-center text-[12.5px] text-[#9CA3AF]">
                   Belum ada yang diatur. Semua peneliti tampil sesuai abjad.
                 </p>
               )}
@@ -1138,17 +1135,17 @@ export default function ProfilPenelitiAdminPage() {
                   return (
                     <li
                       key={id}
-                      className="flex items-center gap-2 rounded-2xl border border-[#D9E2D3] px-3.5 py-2.5"
+                      className="flex items-center gap-2 rounded-xl border border-[#E6ECE7] px-3.5 py-2.5"
                     >
-                      <span className="w-6 shrink-0 text-[13px] font-semibold text-[#31551F]">
+                      <span className="w-6 shrink-0 text-[13px] font-semibold text-[#2E7D32]">
                         {index + 1}
                       </span>
 
                       <div className="min-w-0 flex-1">
-                        <p className="break-words text-[13px] font-semibold text-[#1F2A1A]">
+                        <p className="break-words text-[13px] font-semibold text-[#111827]">
                           {member.name}
                         </p>
-                        <p className="text-[12px] text-[#5E6B58]">{member.prodi}</p>
+                        <p className="text-[12px] text-[#6B7280]">{member.prodi}</p>
                       </div>
 
                       <button
@@ -1195,7 +1192,7 @@ export default function ProfilPenelitiAdminPage() {
               )}
             </div>
 
-            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[#EEF2EF] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[#E6ECE7] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
               <button
                 type="button"
                 onClick={closeModal}
@@ -1235,9 +1232,9 @@ export default function ProfilPenelitiAdminPage() {
               {/* FOTO */}
 
               <div>
-                <label className="mb-1.5 block text-[12px] font-medium text-[#5E6B58]">
+                <p className="mb-1.5 text-[12px] font-medium text-[#6B7280]">
                   Foto
-                </label>
+                </p>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
                   <PersonPhoto photo={form.photo} name={form.name} width={120} />
@@ -1263,7 +1260,7 @@ export default function ProfilPenelitiAdminPage() {
                       )}
                     </div>
 
-                    <p className="mt-2 text-[11.5px] leading-5 text-[#8A948E]">
+                    <p className="mt-2 text-[11.5px] leading-5 text-[#9CA3AF]">
                       Semua ukuran dan resolusi bisa diunggah. Foto otomatis
                       dipotong ke rasio 4:5 (potret).
                     </p>
@@ -1320,10 +1317,10 @@ export default function ProfilPenelitiAdminPage() {
                   />
                 </FormField>
 
-                <p className="mt-2 text-[11.5px] leading-5 text-[#8A948E]">
+                <p className="mt-2 text-[11.5px] leading-5 text-[#9CA3AF]">
                   ID SINTA diambil otomatis dari tautan.{" "}
                   {getSintaId(form.links) ? (
-                    <span className="font-semibold text-[#31551F]">
+                    <span className="font-semibold text-[#2E7D32]">
                       Terdeteksi: {getSintaId(form.links)}
                     </span>
                   ) : (
@@ -1344,7 +1341,7 @@ export default function ProfilPenelitiAdminPage() {
               )}
             </div>
 
-            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[#EEF2EF] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[#E6ECE7] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
               <button
                 type="button"
                 onClick={closeModal}
@@ -1389,14 +1386,14 @@ export default function ProfilPenelitiAdminPage() {
                 <PersonPhoto photo={selected.photo} name={selected.name} width={140} />
 
                 <div className="min-w-0 text-center sm:text-left">
-                  <h3 className="break-words text-[17px] font-semibold leading-[1.4] text-[#1F2A1A]">
+                  <h3 className="break-words text-[17px] font-bold leading-[1.4] text-[#111827]">
                     {selected.name}
                   </h3>
-                  <p className="mt-1 text-[12.5px] leading-6 text-[#5E6B58]">
+                  <p className="mt-1 text-[12.5px] leading-6 text-[#6B7280]">
                     {selected.prodi}
                   </p>
                   {getSintaId(selected.links) && (
-                    <p className="mt-1 text-[12px] font-medium text-[#8A948E]">
+                    <p className="mt-1 text-[12px] font-medium text-[#9CA3AF]">
                       ID : {getSintaId(selected.links)}
                     </p>
                   )}
@@ -1415,7 +1412,7 @@ export default function ProfilPenelitiAdminPage() {
                     <ExternalLink size={12} strokeWidth={2} aria-hidden />
                   </a>
                 ) : (
-                  <p className="text-[13px] text-[#8A948E]">Belum diisi.</p>
+                  <p className="text-[13px] text-[#9CA3AF]">Belum diisi.</p>
                 )}
               </DetailBlock>
             </div>
@@ -1436,7 +1433,7 @@ export default function ProfilPenelitiAdminPage() {
           error={saveError}
         >
           Data peneliti{" "}
-          <span className="font-medium text-[#1F2A1A]">{selected.name}</span>{" "}
+          <span className="font-medium text-[#111827]">{selected.name}</span>{" "}
           akan dihapus secara permanen dan tidak dapat dipulihkan.
         </ConfirmDelete>
       )}
@@ -1468,7 +1465,7 @@ function CariPeneliti({
         <Search
           size={16}
           strokeWidth={1.8}
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8B9690]"
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]"
         />
 
         <input
@@ -1482,7 +1479,7 @@ function CariPeneliti({
       </div>
 
       {keyword && (
-        <ul className="mt-2 max-h-52 overflow-y-auto rounded-xl border border-[#D9E2D3] p-1">
+        <ul className="mt-2 max-h-52 overflow-y-auto rounded-xl border border-[#E6ECE7] p-1">
           {results.map((m) => (
             <li key={m.id}>
               <button
@@ -1491,24 +1488,24 @@ function CariPeneliti({
                   onSelect(m.id);
                   setQuery("");
                 }}
-                className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-[#EEF4EA]"
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-[#F5FAF5]"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-medium text-[#1F2A1A]">
+                  <span className="block text-[13px] font-medium text-[#111827]">
                     {m.name}
                   </span>
-                  <span className="block text-[11.5px] text-[#5E6B58]">
+                  <span className="block text-[11.5px] text-[#6B7280]">
                     {m.prodi}
                   </span>
                 </span>
 
-                <Plus size={15} strokeWidth={2} className="shrink-0 text-[#31551F]" />
+                <Plus size={15} strokeWidth={2} className="shrink-0 text-[#2E7D32]" />
               </button>
             </li>
           ))}
 
           {results.length === 0 && (
-            <li className="px-3 py-2.5 text-[12.5px] text-[#8A948E]">
+            <li className="px-3 py-2.5 text-[12.5px] text-[#9CA3AF]">
               Tidak ditemukan, atau sudah ada di daftar urutan.
             </li>
           )}
@@ -1532,7 +1529,7 @@ function Pagination({
   onChange: (page: number) => void;
 }) {
   const arrow =
-    "flex h-8 w-8 items-center justify-center rounded-full border border-[#D9E2D3] bg-white text-[#31551F] transition hover:bg-[#EEF4EA] disabled:pointer-events-none disabled:opacity-40";
+    "flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6ECE7] bg-white text-[#2E7D32] transition hover:bg-[#EAF4EA] disabled:pointer-events-none disabled:opacity-40";
 
   return (
     <nav
@@ -1551,7 +1548,7 @@ function Pagination({
 
       {pageList(page, totalPages).map((item, i) =>
         item === "…" ? (
-          <span key={`gap-${i}`} className="px-1 text-[12px] text-[#A3AE9E]">
+          <span key={`gap-${i}`} className="px-1 text-[12px] text-[#9CA3AF]">
             …
           </span>
         ) : (
@@ -1561,10 +1558,10 @@ function Pagination({
             onClick={() => onChange(item)}
             aria-label={`Halaman ${item}`}
             aria-current={item === page ? "page" : undefined}
-            className={`h-8 min-w-8 rounded-full px-2.5 text-[12px] font-semibold transition ${
+            className={`h-8 min-w-8 rounded-lg px-2.5 text-[12px] font-semibold transition ${
               item === page
-                ? "border border-[#31551F] bg-[#31551F] text-white"
-                : "border border-[#D9E2D3] bg-white text-[#4A5646] hover:border-[#31551F] hover:text-[#31551F]"
+                ? "border border-[#2E7D32] bg-[#2E7D32] text-white"
+                : "border border-[#E6ECE7] bg-white text-[#374151] hover:border-[#2E7D32] hover:text-[#2E7D32]"
             }`}
           >
             {item}
@@ -1606,17 +1603,17 @@ function PersonPhoto({
       src={photo}
       alt={name}
       style={style}
-      className="shrink-0 rounded-xl border border-[#D9E2D3] object-cover object-top"
+      className="shrink-0 rounded-xl border border-[#E6ECE7] object-cover object-top"
     />
   ) : (
     <div
       style={style}
-      className="flex shrink-0 items-center justify-center rounded-xl border border-[#D9E2D3] bg-[#EEF4EA]"
+      className="flex shrink-0 items-center justify-center rounded-xl border border-[#E6ECE7] bg-[#EAF4EA]"
     >
       <UserRound
         size={Math.round(width * 0.4)}
         strokeWidth={1.5}
-        className="text-[#31551F]"
+        className="text-[#2E7D32]"
       />
     </div>
   );
@@ -1637,10 +1634,10 @@ function FormSection({
 }) {
   return (
     <section>
-      <div className="mb-3 flex items-end justify-between gap-3 border-b border-[#EEF2EF] pb-2.5">
+      <div className="mb-3 flex items-end justify-between gap-3 border-b border-[#E6ECE7] pb-2.5">
         <div className="min-w-0">
-          <h3 className="text-[14px] font-semibold text-[#1F2A1A]">{title}</h3>
-          {hint && <p className="mt-0.5 text-[11.5px] text-[#8A948E]">{hint}</p>}
+          <h3 className="text-[14px] font-bold text-[#111827]">{title}</h3>
+          {hint && <p className="mt-0.5 text-[11.5px] text-[#9CA3AF]">{hint}</p>}
         </div>
       </div>
 
@@ -1658,7 +1655,7 @@ function DetailBlock({
 }) {
   return (
     <div>
-      <h4 className="mb-2 border-b border-[#EEF2EF] pb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#3F6B28]">
+      <h4 className="mb-2 border-b border-[#E6ECE7] pb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#2E7D32]">
         {title}
       </h4>
       {children}
@@ -1687,10 +1684,10 @@ function IconButton({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+      className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
         danger
           ? "text-[#D34B4B] hover:bg-[#FFF1F1]"
-          : "text-[#5E6B58] hover:bg-[#EEF4EA] hover:text-[#1F2A1A]"
+          : "text-[#6B7280] hover:bg-[#EAF4EA] hover:text-[#2E7D32]"
       }`}
     >
       {children}
@@ -1713,7 +1710,7 @@ function ModalShell({
 }) {
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto bg-[#1A251F]/35 p-3 backdrop-blur-[2px] sm:p-4"
+      className="fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto bg-[#111827]/35 p-3 backdrop-blur-[2px] sm:p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -1721,7 +1718,7 @@ function ModalShell({
       <div
         role="dialog"
         aria-modal="true"
-        className={`my-auto w-full ${maxWidth} overflow-hidden rounded-[24px] bg-white shadow-[0_24px_70px_rgba(0,0,0,0.18)]`}
+        className={`my-auto w-full ${maxWidth} overflow-hidden rounded-2xl bg-white shadow-[0_24px_70px_rgba(0,0,0,0.18)]`}
       >
         {children}
       </div>
@@ -1739,20 +1736,20 @@ function ModalHeader({
   onClose: () => void;
 }) {
   return (
-    <div className="flex shrink-0 items-start justify-between border-b border-[#EEF2EF] px-5 py-4 sm:px-6 sm:py-5">
+    <div className="flex shrink-0 items-start justify-between border-b border-[#E6ECE7] px-5 py-4 sm:px-6 sm:py-5">
       <div className="min-w-0 pr-3">
-        <h2 className="text-[16px] font-semibold text-[#1F2A1A] sm:text-[18px]">
+        <h2 className="text-[16px] font-bold text-[#111827] sm:text-[18px]">
           {title}
         </h2>
 
-        <p className="mt-1 text-[12px] leading-5 text-[#5E6B58]">{subtitle}</p>
+        <p className="mt-1 text-[12px] leading-5 text-[#6B7280]">{subtitle}</p>
       </div>
 
       <button
         type="button"
         onClick={onClose}
         aria-label="Tutup"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#8B9690] transition hover:bg-[#EEF4EA]"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9CA3AF] transition hover:bg-[#EAF4EA] hover:text-[#2E7D32]"
       >
         <X size={17} strokeWidth={1.8} />
       </button>
@@ -1782,13 +1779,13 @@ function ConfirmDelete({
   return (
     <ModalShell onClose={loading ? () => {} : onCancel} maxWidth="max-w-[420px]">
       <div className="px-6 py-7 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FFF1F1]">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#FFF1F1]">
           <Trash2 size={21} strokeWidth={2} className="text-[#DC2626]" />
         </div>
 
-        <h3 className="mt-5 text-[17px] font-semibold text-[#1F2A1A]">{title}</h3>
+        <h3 className="mt-5 text-[17px] font-bold text-[#111827]">{title}</h3>
 
-        <p className="mx-auto mt-2 max-w-[340px] break-words text-[13px] leading-[22px] text-[#5E6B58]">
+        <p className="mx-auto mt-2 max-w-[340px] break-words text-[13px] leading-[22px] text-[#6B7280]">
           {children}
         </p>
 
@@ -1802,7 +1799,7 @@ function ConfirmDelete({
         )}
       </div>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-[#EEF2EF] px-6 py-4 sm:flex-row sm:justify-center">
+      <div className="flex flex-col-reverse gap-2 border-t border-[#E6ECE7] px-6 py-4 sm:flex-row sm:justify-center">
         <button
           type="button"
           onClick={onCancel}
@@ -1827,6 +1824,8 @@ function ConfirmDelete({
 
 /* =========================================================
    FORM FIELD
+   Label membungkus input, jadi klik label memfokuskan isian
+   dan pembaca layar tahu label milik input yang mana.
 ========================================================= */
 
 function FormField({
@@ -1841,19 +1840,19 @@ function FormField({
   children: ReactNode;
 }) {
   return (
-    <div>
-      <label className="mb-1.5 flex items-baseline justify-between gap-2 text-[12px] font-medium text-[#5E6B58]">
+    <label className="block">
+      <span className="mb-1.5 flex items-baseline justify-between gap-2 text-[12px] font-medium text-[#6B7280]">
         <span>
           {label}
           {required && <span className="ml-0.5 text-[#D84A4A]">*</span>}
         </span>
 
         {hint && (
-          <span className="text-[11px] font-normal text-[#8A948E]">{hint}</span>
+          <span className="text-[11px] font-normal text-[#9CA3AF]">{hint}</span>
         )}
-      </label>
+      </span>
 
       {children}
-    </div>
+    </label>
   );
 }

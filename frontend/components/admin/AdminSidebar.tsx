@@ -239,26 +239,27 @@ export default function AdminSidebar() {
     <>
     <aside
       aria-label="Menu admin"
-      className={`${poppins.className} fixed bottom-0 left-0 top-[84px] z-[90] flex w-[210px] flex-col border-r-[1.5px] border-[#E0E0E0] bg-white ${
+      className={`${poppins.className} fixed bottom-0 left-0 top-[84px] z-[90] flex w-[210px] flex-col border-r border-[#E6ECE7] bg-white ${
         ready
           ? "transition-[transform,visibility] duration-300 ease-out motion-reduce:transition-none"
           : ""
       } ${sidebarOpen ? "" : "invisible -translate-x-full"}`}
     >
       {/* PROFILE */}
-      <div className="shrink-0 border-b-[1.5px] border-[#E0E0E0] px-[14px] py-[10px]">
-        <div className="flex items-center gap-[10px]">
-          <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E8F5E9] text-[#2E7D32]">
-            <UserCircle size={27} strokeWidth={1.7} />
+      <div className="shrink-0 px-[12px] pt-[14px]">
+        <div className="flex items-center gap-[10px] px-[8px] py-[4px]">
+          <div className="flex h-[36px] w-[36px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EBF5EC] text-[#43A047]">
+            <UserCircle size={24} strokeWidth={1.7} />
           </div>
 
           <div className="min-w-0">
             <p
               title={adminName || "Admin"}
-              className="truncate text-[13px] font-semibold leading-4 text-[#34423A]"
+              className="truncate text-[13px] font-semibold leading-4 text-[#111827]"
             >
               {adminName || "Admin"}
             </p>
+            <p className="text-[11px] leading-4 text-[#8A94A6]">Administrator</p>
           </div>
         </div>
       </div>
@@ -279,8 +280,8 @@ export default function AdminSidebar() {
                 aria-current={isActive ? "page" : undefined}
                 className={`group flex items-center gap-[10px] rounded-[8px] px-[12px] py-[9px] text-[13px] font-medium no-underline transition-all duration-150 ${
                   isActive
-                    ? "bg-[#E8F5E9] text-[#2E7D32]"
-                    : "text-[#666666] hover:bg-[#F5F7F5] hover:text-[#2E7D32]"
+                    ? "bg-[#EBF5EC] text-[#2E7D32]"
+                    : "text-[#666666] hover:bg-[#F5F8F5] hover:text-[#2E7D32]"
                 }`}
               >
                 <Icon size={17} strokeWidth={1.8} className="shrink-0" />
@@ -303,7 +304,7 @@ export default function AdminSidebar() {
                 type="button"
                 onClick={() => toggleMenu(item.label)}
                 aria-expanded={isOpen}
-                className={`group flex w-full items-center justify-between rounded-[8px] border-0 bg-transparent px-[12px] py-[9px] text-[13px] font-medium transition-all duration-150 hover:bg-[#F5F7F5] hover:text-[#2E7D32] ${
+                className={`group flex w-full items-center justify-between rounded-[8px] border-0 bg-transparent px-[12px] py-[9px] text-[13px] font-medium transition-all duration-150 hover:bg-[#F5F8F5] hover:text-[#2E7D32] ${
                   hasActiveChild ? "text-[#2E7D32]" : "text-[#666666]"
                 }`}
               >
@@ -324,7 +325,7 @@ export default function AdminSidebar() {
 
               {/* SUBMENU */}
               {isOpen && (
-                <div className="ml-[18px] mt-[2px] border-l border-[#E5E7E5] pl-[10px]">
+                <div className="ml-[18px] mt-[2px] border-l border-[#E6ECE7] pl-[10px]">
                   {item.children.map((child) => {
                     const isActive = child.href === activeHref;
 
@@ -335,8 +336,8 @@ export default function AdminSidebar() {
                         aria-current={isActive ? "page" : undefined}
                         className={`relative flex items-center rounded-[7px] px-[10px] py-[7px] text-[12px] font-medium no-underline transition-all duration-150 ${
                           isActive
-                            ? "bg-[#E8F5E9] text-[#2E7D32]"
-                            : "text-[#777777] hover:bg-[#F5F7F5] hover:text-[#2E7D32]"
+                            ? "bg-[#EBF5EC] text-[#2E7D32]"
+                            : "text-[#777777] hover:bg-[#F5F8F5] hover:text-[#2E7D32]"
                         }`}
                       >
                         {child.label}
@@ -351,7 +352,7 @@ export default function AdminSidebar() {
       </nav>
 
       {/* LOGOUT */}
-      <div className="shrink-0 border-t-[1.5px] border-[#E0E0E0] p-[10px]">
+      <div className="shrink-0 border-t border-[#E6ECE7] p-[10px]">
         <button
           type="button"
           onClick={() => setConfirmOpen(true)}

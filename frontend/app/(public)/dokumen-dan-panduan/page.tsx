@@ -15,6 +15,8 @@ import {
   ChevronDown,
   Download,
   FileText,
+  FolderOpen,
+  RotateCcw,
   Search,
 } from "lucide-react";
 
@@ -76,6 +78,8 @@ type DocumentItem = {
   /* tanggal tampil di kartu, contoh: "1 April 2026".
      Kalau kosong, yang tampil hanya tahun. */
   date?: string;
+  /* "YYYY-MM-DD" untuk mengurutkan */
+  dateValue: string;
   /* keterangan singkat; ikut dicari di kolom pencarian
      (belum tampil di kartu) */
   description?: string;
@@ -94,7 +98,7 @@ type ApiDokumen = {
   id: number;
   judul: string;
   kategori: string;
-  tahun: string;
+  tahun: string | number;
   tanggal: string | null;
   keterangan: string | null;
   format: string | null;
@@ -130,17 +134,31 @@ function formatDate(value: string) {
   return `${Number(day)} ${MONTH_NAMES[Number(month) - 1] ?? ""} ${year}`;
 }
 
+/* hanya http(s), "www.", atau path "/..." yang boleh jadi link file.
+   Selain itu (mis. javascript:) dianggap belum tersedia. */
+function safeHref(url: string | null): string {
+  const value = (url ?? "").trim();
+  if (/^https?:\/\//i.test(value)) return value;
+  if (/^www\./i.test(value)) return `https://${value}`;
+  if (/^\/(?![\/\\])/.test(value)) return value;
+  return "#";
+}
+
 function fromApi(item: ApiDokumen): DocumentItem {
+  /* Laravel bisa mengirim "2026-04-29T00:00:00.000000Z" */
+  const dateValue = (item.tanggal ?? "").slice(0, 10);
+
   return {
     id: String(item.id),
     title: item.judul,
     category: item.kategori as DocumentCategory,
-    year: item.tahun,
-    date: item.tanggal ? formatDate(item.tanggal) : undefined,
+    year: String(item.tahun),
+    date: formatDate(dateValue) || undefined,
+    dateValue,
     description: item.keterangan ?? undefined,
     format: item.format ?? undefined,
     size: item.ukuran ?? undefined,
-    href: item.link_file,
+    href: safeHref(item.link_file),
   };
 }
 
@@ -295,7 +313,7 @@ function ScrollProgress() {
     >
       <div
         ref={barRef}
-        className="h-full origin-left scale-x-0 bg-gradient-to-r from-[#31551F] to-[#8DC26F]"
+        className="h-full origin-left scale-x-0 bg-[#31551F]"
       />
     </div>
   );
@@ -305,34 +323,31 @@ function ScrollProgress() {
    KOMPONEN KECIL
 ========================================================= */
 
-/* Judul bagian (rata kiri, tanpa garis dekoratif) */
+/* Judul bagian (sama dengan halaman Penelitian) */
 function SectionTitle({
-  eyebrow,
   title,
   description,
 }: {
-  eyebrow?: string;
   title: string;
   description?: string;
 }) {
-  /* kata terakhir judul emas, sama dengan Beranda */
   const words = title.split(" ");
   const last = words.pop();
 
   return (
-    <Reveal className="mb-12 md:mb-16">
-      {eyebrow && (
-        <p className="mb-4 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-[#8A5A12]">
-          {eyebrow}
-        </p>
-      )}
+    <Reveal className="mb-8 md:mb-10">
+      <div className="flex items-center gap-3.5 md:gap-4">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EAF3E4] text-[#4C7A34] md:h-14 md:w-14">
+          <FolderOpen size={26} strokeWidth={1.8} aria-hidden />
+        </span>
 
-      <h2 className="max-w-[720px] text-[26px] font-bold leading-[1.25] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
-        {words.join(" ")} <span className="text-[#8A5A12]">{last}</span>
-      </h2>
+        <h2 className="max-w-[640px] text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-[#1F2A1A] sm:text-[30px] md:text-[34px]">
+          {words.join(" ")} <span className="text-[#4C8E32]">{last}</span>
+        </h2>
+      </div>
 
       {description && (
-        <p className="mt-4 max-w-[620px] text-[14px] leading-[1.85] text-[#5E6B58]">
+        <p className="mt-3 max-w-[560px] text-[14px] leading-[1.75] text-[#5E6B58]">
           {description}
         </p>
       )}
@@ -340,45 +355,25 @@ function SectionTitle({
   );
 }
 
-/* Label kolom. Pakai <label> hanya bila terhubung ke input (htmlFor),
-   kalau tidak cukup <span> supaya HTML tetap valid. */
-function FieldLabel({
-  htmlFor,
-  children,
-}: {
-  htmlFor?: string;
-  children: ReactNode;
-}) {
-  const className =
-    "mb-2.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#31551F]";
-
-  return htmlFor ? (
-    <label htmlFor={htmlFor} className={className}>
-      {children}
-    </label>
-  ) : (
-    <span className={className}>{children}</span>
-  );
-}
-
-function SelectField({
-  id,
+/* Dropdown filter (sama dengan halaman Penelitian) */
+function FilterSelect({
+  label,
   value,
   options,
   onChange,
 }: {
-  id: string;
+  label: string;
   value: string;
-  options: string[];
+  options: readonly string[];
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="relative">
+    <span className="relative block">
       <select
-        id={id}
+        aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-11 w-full appearance-none rounded-xl border border-[#D9E2D3] bg-white px-4 pr-10 text-[13.5px] text-[#1F2A1A] outline-none transition-all duration-300 hover:border-[#8DC26F] focus:border-[#31551F] focus:ring-2 focus:ring-[#EEF4EA]"
+        className="h-11 w-full appearance-none rounded-xl border border-[#D9E2D3] bg-white pl-4 pr-10 text-[13px] outline-none focus:border-[#31551F]"
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -386,14 +381,12 @@ function SelectField({
           </option>
         ))}
       </select>
-
       <ChevronDown
-        size={16}
-        strokeWidth={1.8}
+        size={15}
         aria-hidden
         className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#5E6B58]"
       />
-    </div>
+    </span>
   );
 }
 
@@ -410,7 +403,7 @@ function EmptyState({
 }) {
   return (
     <Reveal>
-      <div className="mt-10 rounded-2xl border border-[#D9E2D3] bg-white px-6 py-16 text-center md:py-20">
+      <div className="rounded-2xl border border-[#D9E2D3] bg-white px-6 py-16 text-center md:py-20">
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#EEF4EA] text-[#31551F]">
           <Search size={26} strokeWidth={1.6} aria-hidden />
         </span>
@@ -458,16 +451,28 @@ function DocumentCard({ item }: { item: DocumentItem }) {
   /* selama link masih "#", jangan buka tab baru / lompat ke atas */
   const isPlaceholder = item.href === "#";
 
-  const label = `Unduh ${item.title}${item.format ? ` (${item.format})` : ""}`;
+  const label = isPlaceholder
+    ? `${item.title} (file belum tersedia)`
+    : `Unduh ${item.title}${item.format ? ` (${item.format})` : ""}`;
+
+  /* tanpa file: bukan link, tanpa efek hover */
+  const Card = isPlaceholder ? "div" : "a";
 
   return (
-    <a
-      href={item.href}
-      aria-label={label}
+    <Card
       {...(isPlaceholder
-        ? { onClick: (e) => e.preventDefault() }
-        : { target: "_blank", rel: "noopener noreferrer" })}
-      className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-[#D9E2D3] bg-white p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#8DC26F] hover:shadow-[0_12px_28px_rgba(49,85,31,0.10)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
+        ? {}
+        : {
+            href: item.href,
+            target: "_blank",
+            rel: "noopener noreferrer",
+            "aria-label": label,
+          })}
+      className={`relative flex h-full flex-col overflow-hidden rounded-xl border border-[#D9E2D3] bg-white p-6 ${
+        isPlaceholder
+          ? ""
+          : "group transition-all duration-300 hover:-translate-y-0.5 hover:border-[#8DC26F] hover:shadow-[0_12px_28px_rgba(49,85,31,0.10)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F]"
+      }`}
     >
       {/* garis aksen kiri saat hover */}
       <span
@@ -502,12 +507,14 @@ function DocumentCard({ item }: { item: DocumentItem }) {
           )}
         </div>
 
-        <Download
-          size={17}
-          strokeWidth={1.9}
-          aria-hidden
-          className="shrink-0 text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]"
-        />
+        {!isPlaceholder && (
+          <Download
+            size={17}
+            strokeWidth={1.9}
+            aria-hidden
+            className="shrink-0 text-[#1F2A1A] transition-colors duration-300 group-hover:text-[#31551F]"
+          />
+        )}
       </div>
 
       {/* JUDUL */}
@@ -521,15 +528,21 @@ function DocumentCard({ item }: { item: DocumentItem }) {
           {item.category}
         </span>
 
-        <span
-          aria-hidden
-          className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#31551F] transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100 md:group-focus-visible:opacity-100"
-        >
-          Unduh
-          <ArrowRight size={13} strokeWidth={2} />
-        </span>
+        {isPlaceholder ? (
+          <span className="text-[11px] font-medium text-[#5E6B58]">
+            Belum tersedia
+          </span>
+        ) : (
+          <span
+            aria-hidden
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#31551F] transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100 md:group-focus-visible:opacity-100"
+          >
+            Unduh
+            <ArrowRight size={13} strokeWidth={2} />
+          </span>
+        )}
       </div>
-    </a>
+    </Card>
   );
 }
 
@@ -608,7 +621,13 @@ export default function DokumenPanduanPage() {
 
         return matchCategory && matchYear && matchSearch;
       })
-      .sort((a, b) => b.year.localeCompare(a.year));
+      /* tahun terbaru, lalu tanggal terbaru, lalu data terbaru */
+      .sort(
+        (a, b) =>
+          b.year.localeCompare(a.year) ||
+          b.dateValue.localeCompare(a.dateValue) ||
+          Number(b.id) - Number(a.id)
+      );
   }, [documents, search, category, year]);
 
   const hasActiveFilter =
@@ -655,7 +674,7 @@ export default function DokumenPanduanPage() {
             <h1 className="text-[36px] font-semibold uppercase leading-[1.15] tracking-[0.04em] [text-wrap:balance] sm:text-[44px] md:text-[52px]">
               {"Dokumen & Panduan".split(" ").map((word, index) => (
                 <span key={`${word}-${index}`}>
-                  <span className="kata text-[#F5C96B]" style={delayStyle(120 + index * 80)}>
+                  <span className="kata text-[#CDEBB5]" style={delayStyle(120 + index * 80)}>
                     {word}
                   </span>{" "}
                 </span>
@@ -663,7 +682,7 @@ export default function DokumenPanduanPage() {
             </h1>
 
             <p
-              className="timbul mx-auto mt-5 max-w-[850px] text-[14px] font-normal leading-[1.8] text-white/90 [text-shadow:0_1px_12px_rgba(12,32,6,0.35)] sm:text-[15px]"
+              className="timbul mx-auto mt-5 max-w-[560px] text-[14px] font-normal leading-[1.8] text-white/90 [text-shadow:0_1px_12px_rgba(12,32,6,0.35)] sm:text-[15px]"
               style={delayStyle(320)}
             >
               Buku panduan, template, formulir, dan dokumen resmi P3M yang
@@ -676,109 +695,67 @@ export default function DokumenPanduanPage() {
       {/* =====================================================
           DAFTAR DOKUMEN
       ====================================================== */}
-      <section id="dokumen" className="scroll-mt-20 bg-white py-20 md:py-28">
+      <section id="dokumen" className="scroll-mt-20 bg-white py-16 md:py-20">
         <div className="mx-auto max-w-[1120px] px-5 md:px-7">
           <SectionTitle
-            eyebrow="Unduhan P3M"
-            title="Daftar Dokumen"
-            description="Unduh buku panduan, template, formulir, dan dokumen resmi untuk pengusulan serta pelaksanaan penelitian dan pengabdian."
+            title="Daftar dokumen"
+            description={
+              loading || loadError
+                ? "Buku panduan, template, formulir, dan dokumen resmi P3M."
+                : `Temukan ${filtered.length} dokumen untuk penelitian dan pengabdian.`
+            }
           />
 
           {/* ---------- FILTER ---------- */}
-          <Reveal>
-            <div className="rounded-2xl border border-[#D9E2D3] bg-white p-5 shadow-[0_8px_30px_rgba(31,42,26,0.05)] md:p-8">
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-[1fr_220px] md:gap-6">
-                <div>
-                  <FieldLabel htmlFor="filter-cari">Pencarian</FieldLabel>
+          <div className="mb-8 rounded-2xl border border-[#D9E2D3] bg-[#F8FAF6] p-4">
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-[1fr_240px_170px]">
+              <label className="relative block md:col-span-2 lg:col-span-1">
+                <Search
+                  size={16}
+                  aria-hidden
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#5E6B58]"
+                />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Cari nama dokumen..."
+                  aria-label="Cari dokumen"
+                  autoComplete="off"
+                  className="h-11 w-full rounded-xl border border-[#D9E2D3] bg-white pl-11 pr-4 text-[13px] outline-none focus:border-[#31551F]"
+                />
+              </label>
 
-                  <div className="relative">
-                    <Search
-                      size={16}
-                      strokeWidth={1.8}
-                      aria-hidden
-                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#5E6B58]"
-                    />
+              <FilterSelect
+                label="Jenis dokumen"
+                value={category}
+                options={documentCategories}
+                onChange={setCategory}
+              />
 
-                    <input
-                      id="filter-cari"
-                      type="text"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Cari nama dokumen..."
-                      autoComplete="off"
-                      className="h-11 w-full rounded-xl border border-[#D9E2D3] bg-white pl-11 pr-4 text-[13.5px] text-[#1F2A1A] outline-none transition-all duration-300 placeholder:text-[#A3AE9E] hover:border-[#8DC26F] focus:border-[#31551F] focus:ring-2 focus:ring-[#EEF4EA]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <FieldLabel htmlFor="filter-tahun">Tahun</FieldLabel>
-
-                  <SelectField
-                    id="filter-tahun"
-                    value={year}
-                    options={years}
-                    onChange={setYear}
-                  />
-                </div>
-              </div>
-
-              <div className="mt-6 border-t border-[#E7EDE3] pt-6 md:mt-7 md:pt-7">
-                <FieldLabel>Jenis Dokumen</FieldLabel>
-
-                <div
-                  role="group"
-                  aria-label="Jenis dokumen"
-                  className="flex flex-wrap gap-2.5"
-                >
-                  {documentCategories.map((type) => {
-                    const isActive = type === category;
-
-                    return (
-                      <button
-                        key={type}
-                        type="button"
-                        onClick={() => setCategory(type)}
-                        aria-pressed={isActive}
-                        className={`rounded-full border px-4 py-2 text-[12.5px] font-medium transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#31551F] ${
-                          isActive
-                            ? "border-[#31551F] bg-[#31551F] text-white"
-                            : "border-[#D9E2D3] bg-white text-[#4A5646] hover:border-[#8DC26F] hover:bg-[#F6F9F3] hover:text-[#31551F]"
-                        }`}
-                      >
-                        {type}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              <FilterSelect
+                label="Tahun"
+                value={year}
+                options={years}
+                onChange={setYear}
+              />
             </div>
-          </Reveal>
-
-          {/* ---------- INFO HASIL ---------- */}
-          <div className="mt-10 flex items-center justify-between gap-4">
-            <p aria-live="polite" className="text-[13px] text-[#5E6B58]">
-              Menampilkan{" "}
-              <span className="font-semibold text-[#1F2A1A]">
-                {filtered.length}
-              </span>{" "}
-              dokumen
-            </p>
 
             {hasActiveFilter && (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="text-[12.5px] font-semibold text-[#31551F] transition-colors duration-300 hover:text-[#3F6B28]"
+                className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#3F6B28]"
               >
-                Reset Filter
+                <RotateCcw size={14} aria-hidden />
+                Reset filter
               </button>
             )}
           </div>
 
           {/* ---------- DAFTAR ---------- */}
           {filtered.length > 0 ? (
-            <div className="mt-6 grid gap-5 sm:grid-cols-2 md:gap-6 lg:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 md:gap-6 lg:grid-cols-3">
               {filtered.map((item, index) => (
                 <Reveal
                   key={item.id}
